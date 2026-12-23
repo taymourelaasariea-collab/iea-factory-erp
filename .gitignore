@@ -1,0 +1,6 @@
+.DS_Store
+Thumbs.db
+~$*.xlsx
+node_modules/
+.env*
+__pycache__/

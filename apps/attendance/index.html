@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لوحة متابعة الحضور</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="root"></div>
+
+<template id="app-template">
+<div class="app" dir="rtl" style="width: 100%; max-width: 560px; margin: 0 auto; box-sizing: border-box; display: flex; flex-direction: column; background: #F4F3EF; color: #1B1B18; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; overflow: hidden">
+
+  <header style="background: #FFFFFF; border-bottom: 1px solid #E3E1DA; padding: 12px 16px 10px; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 10px">
+      <button onClick="{{ goBack }}" aria-label="رجوع" style="min-height: 44px; min-width: 44px; display: flex; align-items: center; gap: 4px; border: 1px solid #D9D7D0; background: #FFFFFF; color: {{ backFg }}; border-radius: 12px; padding: 0 10px; font-size: 14px; font-weight: 700"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>{{ backLabel }}</button>
+      <div style="display: flex; flex-direction: column">
+        <div style="font-size: 17px; font-weight: 700">أستاذ تيمور</div>
+        <div style="font-size: 13px; color: #5F5E58">المدير العام · GM-1-CEO · المصنع كله</div>
+      </div>
+      </div>
+      <span style="background: #E8F3EC; color: #1F6A34; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 600; white-space: nowrap">متصل · 10:45</span>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+      <div style="font-size: 13px; color: #5F5E58">الأربعاء 16 ديسمبر</div>
+      <div role="group" aria-label="الوردية" style="display: flex; background: #EFEDE7; border-radius: 12px; padding: 3px; gap: 3px">
+        <sc-for list="{{ shifts }}" as="s" hint-placeholder-count="2">
+          <button onClick="{{ s.pick }}" aria-pressed="{{ s.on }}" style="min-height: 44px; border: none; border-radius: 10px; padding: 0 12px; font-size: 13px; font-weight: 700; background: {{ s.bg }}; color: {{ s.fg }}">{{ s.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+  </header>
+
+  <sc-if value="{{ isDay }}" hint-placeholder-val="{{ true }}">
+    <div style="background: #FBE9E7; color: #A11E14; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px">
+      <span><strong>3 غياب من غير إذن</strong> · عربية سمير رجب اتأخرت 28 دقيقة</span>
+      <button onClick="{{ goLate }}" style="min-height: 44px; border: 1px solid #A11E14; background: #FFFFFF; color: #A11E14; border-radius: 10px; padding: 0 12px; font-size: 13px; font-weight: 600">التفاصيل</button>
+    </div>
+  </sc-if>
+
+  <main style="flex: 1 1 auto; overflow-y: auto; padding: 14px 14px 18px; display: flex; flex-direction: column; gap: 12px">
+
+    <sc-if value="{{ isNight }}" hint-placeholder-val="{{ false }}">
+      <section class="card" style="display: flex; flex-direction: column; gap: 8px; padding: 22px 18px">
+        <h2 style="margin: 0; font-size: 17px; font-weight: 700">وردية الليل مش شغالة</h2>
+        <div style="font-size: 14px; line-height: 1.6; color: #3D3C38">المصنع شغال نهار بس دلوقتي (السادة 7:30 لـ 7:30، الويفر 7 لـ 7). لما وردية الليل تتفعل، حضورها وعربياتها وحركة البوابة بتاعتها هيظهروا هنا بنفس الشكل.</div>
+        <div style="font-size: 13px; color: #5F5E58">التفعيل من إعدادات الورديات: مواعيد الوردية، وعربيات الليل وميعاد وصول كل عربية.</div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ isToday }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <div class="card" style="display: flex; flex-direction: column; gap: 2px">
+            <div style="font-size: 13px; color: #5F5E58">حاضرين</div>
+            <div style="font-size: 32px; font-weight: 700; line-height: 1.15">110 <span style="font-size: 15px; color: #5F5E58; font-weight: 500">من 115</span></div>
+            <div style="font-size: 12px; color: #5F5E58">النسبة <bdi>96%</bdi> · إمبارح <bdi>94%</bdi></div>
+          </div>
+          <div class="card" style="display: flex; flex-direction: column; gap: 2px">
+            <div style="font-size: 13px; color: #5F5E58">متأخرين</div>
+            <div style="font-size: 32px; font-weight: 700; line-height: 1.15; color: #8A4500">17</div>
+            <div style="font-size: 12px; color: #5F5E58">13 مع عربية سمير رجب · 3 لوحدهم</div>
+          </div>
+          <div class="card" style="display: flex; flex-direction: column; gap: 2px">
+            <div style="font-size: 13px; color: #5F5E58">غايبين</div>
+            <div style="font-size: 32px; font-weight: 700; line-height: 1.15; color: #A11E14">5</div>
+            <div style="font-size: 12px; color: #5F5E58">2 بلّغوا · 3 من غير إذن</div>
+          </div>
+          <div class="card" style="display: flex; flex-direction: column; gap: 2px">
+            <div style="font-size: 13px; color: #5F5E58">برة بإذن دلوقتي</div>
+            <div style="font-size: 32px; font-weight: 700; line-height: 1.15">2</div>
+            <div style="font-size: 12px; color: #5F5E58">غير 2 في إجازة متوافق عليها</div>
+          </div>
+        </div>
+
+        <div class="card" style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <div style="font-size: 13px; color: #5F5E58">عمالة مكتب البراء (مش ثابتة)</div>
+            <div style="font-size: 13px; color: #5F5E58">3 نظافة · 8 إنتاج · 6 وشوش جديدة متسجلين بالبطاقة</div>
+          </div>
+          <div style="font-size: 28px; font-weight: 700; white-space: nowrap">11 <span style="font-size: 14px; color: #8A4500; font-weight: 600">من 12</span></div>
+        </div>
+
+        <section class="card" aria-labelledby="bus-h" style="display: flex; flex-direction: column; gap: 4px">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px">
+            <h2 id="bus-h" style="margin: 0; font-size: 16px; font-weight: 700">العربيات</h2>
+            <span style="font-size: 12px; color: #5F5E58">ويفر 6:45 · سادة 7:15</span>
+          </div>
+          <div style="font-size: 12px; color: #5F5E58; margin-bottom: 4px">لازم توصل قبل وردية ركابها بربع ساعة، وأقصى سماح 5 دقايق. وآخر اليوم لازم تسجل انصراف عند الأمن في ميعاد الانصراف (ويفر 7:00 · سادة 7:30)، ولو ما سجلتش تتحسب نص ساعة تأخير.</div>
+          <sc-for list="{{ buses }}" as="b" hint-placeholder-count="8">
+            <div style="display: flex; flex-direction: column; gap: 3px; padding: 9px 0; border-top: 1px solid #EFEDE7">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+                <div style="display: flex; align-items: baseline; gap: 6px; min-width: 0">
+                  <span style="font-size: 15px; font-weight: 700">{{ b.name }}</span>
+                  <span style="font-size: 12px; color: #5F5E58">{{ b.from }}</span>
+                </div>
+                <span style="font-size: 15px; font-weight: 700; color: {{ b.countColor }}; white-space: nowrap">{{ b.present }} من {{ b.expected }}</span>
+              </div>
+              <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+                <span style="border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; background: {{ b.bg }}; color: {{ b.fg }}">{{ b.status }}</span>
+                <sc-if value="{{ b.note }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #5F5E58">{{ b.note }}</span></sc-if>
+              </div>
+              <sc-if value="{{ b.hasList }}" hint-placeholder-val="{{ false }}"><button onClick="{{ b.open }}" style="align-self: flex-start; min-height: 40px; border: 1px solid #D9D7D0; background: #FFFFFF; color: #0E6B63; border-radius: 10px; padding: 0 12px; font-size: 13px; font-weight: 600">أسامي الركاب ({{ b.expected }})</button></sc-if>
+            </div>
+          </sc-for>
+        </section>
+
+        <section class="card" aria-labelledby="mix-h" style="display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+            <h2 id="mix-h" style="margin: 0; font-size: 16px; font-weight: 700">الصبح ده جه إزاي</h2>
+            <span style="font-size: 12px; color: #5F5E58">سماح 5 دقايق</span>
+          </div>
+          <div role="img" aria-label="في المعاد 76، في وقت السماح 15، متأخر 17، غايب 5" style="display: flex; height: 30px; border-radius: 8px; overflow: hidden; font-size: 12px; font-weight: 700">
+            <div style="width: 67.3%; background: #0E6B63; color: #FFFFFF; display: flex; align-items: center; justify-content: center">76</div>
+            <div style="width: 13.3%; background: #9FC7C2; color: #1B1B18; display: flex; align-items: center; justify-content: center">15</div>
+            <div style="width: 15%; background: #E08A1E; color: #1B1B18; display: flex; align-items: center; justify-content: center">17</div>
+            <div style="flex-grow: 1; background: #C9372C; color: #FFFFFF; display: flex; align-items: center; justify-content: center">5</div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #5F5E58">
+            <span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #0E6B63"></span> في المعاد 76</span>
+            <span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #9FC7C2"></span> في السماح 15</span>
+            <span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #E08A1E"></span> متأخر 17</span>
+            <span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #C9372C"></span> غايب 5</span>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="area-h" style="display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+            <h2 id="area-h" style="margin: 0; font-size: 16px; font-weight: 700">الحضور في كل مكان</h2>
+            <span class="guess">الأعداد تخمين</span>
+          </div>
+          <sc-for list="{{ areas }}" as="a" hint-placeholder-count="7">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <div style="display: flex; justify-content: space-between; font-size: 14px">
+                <span style="font-weight: 600">{{ a.name }} <span style="font-size: 12px; color: #5F5E58; font-weight: 400">{{ a.code }}</span></span>
+                <span style="font-weight: 700; color: {{ a.color }}">{{ a.present }} من {{ a.expected }}</span>
+              </div>
+              <div style="height: 8px; background: #EFEDE7; border-radius: 99px; overflow: hidden">
+                <div style="height: 8px; border-radius: 99px; width: {{ a.pct }}; background: {{ a.bar }}"></div>
+              </div>
+              <sc-if value="{{ a.note }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size: 12px; color: {{ a.color }}">{{ a.note }}</div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </section>
+
+        <section class="card" aria-labelledby="act-h" style="display: flex; flex-direction: column; gap: 8px">
+          <h2 id="act-h" style="margin: 0; font-size: 16px; font-weight: 700">محتاج تصرف</h2>
+          <div style="background: #FBE9E7; color: #A11E14; border-radius: 12px; padding: 10px 12px; font-size: 14px">عربية سمير رجب وصلت 7:43 بدل 7:15، ودي رابع مرة الشهر ده. 13 فرد اتأخروا معاها، والخصم عليها النهارده 325 ج.</div>
+          <div style="background: #FBE9E7; color: #A11E14; border-radius: 12px; padding: 10px 12px; font-size: 14px">محمد عبد الله عبد الحليم (طحن سكر) فاتته عربية الشيخ مصطفى ووصل لوحده 8:22، وسادة 2 فضل ناقص عامل ساعة إلا تمن.</div>
+          <div style="background: #FDF0DC; color: #8A4500; border-radius: 12px; padding: 10px 12px; font-size: 14px">عمر عوض محمد زاد عن ساعة البريك بـ 12 دقيقة، وهتتحسب عليه تأخير.</div>
+          <div style="background: #FDF0DC; color: #8A4500; border-radius: 12px; padding: 10px 12px; font-size: 14px">مكتب البراء بعت الـ 11 كاملين، منهم 6 جداد.</div>
+          <div style="background: #FDF0DC; color: #8A4500; border-radius: 12px; padding: 10px 12px; font-size: 14px">3 طلبات إجازة مستنية، واحد منهم عندك (5 أيام · عمر عوض محمد).</div>
+          <div style="background: #E6EEF8; color: #1D4E89; border-radius: 12px; padding: 10px 12px; font-size: 14px">الـ HR: عاملين جداد اتضافوا من البوابة على عربية سمير رجب ومستنيين اعتماد. وواحد اتعلّم إنه بطّل ييجي من 12/12، فمبقاش بيتحسب غايب.</div>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isLate }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <section class="card" aria-labelledby="abs-h" style="display: flex; flex-direction: column; gap: 8px">
+          <h2 id="abs-h" style="margin: 0; font-size: 16px; font-weight: 700">غايبين النهارده · 5</h2>
+          <div style="font-size: 12px; color: #5F5E58">اضغط على أي اسم تفتح بطاقته</div>
+          <sc-for list="{{ absent }}" as="p" hint-placeholder-count="5">
+            <button onClick="{{ p.open }}" style="width: 100%; border: none; background: transparent; padding: 0; text-align: right; color: inherit; font-family: inherit; display: block">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid #EFEDE7">
+              <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                <div style="font-size: 15px; font-weight: 600">{{ p.name }}</div>
+                <div style="font-size: 12px; color: #5F5E58">{{ p.role }} · {{ p.bus }}</div>
+                <div style="font-size: 12px; color: #5F5E58">{{ p.detail }}</div>
+              </div>
+              <span style="border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; background: {{ p.bg }}; color: {{ p.fg }}">{{ p.status }}</span>
+            </div>
+          </button>
+          </sc-for>
+        </section>
+
+        <section class="card" aria-labelledby="busl-h" style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+            <h2 id="busl-h" style="margin: 0; font-size: 16px; font-weight: 700">عربيات اتأخرت · 1</h2>
+            <span style="font-size: 12px; color: #5F5E58">عن ميعادها</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #EFEDE7">
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <div style="font-size: 15px; font-weight: 600">عربية سمير رجب · الفيوم</div>
+              <div style="font-size: 12px; color: #5F5E58">وصلت 7:43 بدل 7:15 · 14 فرد · السواق قال زحمة من غير إثبات، فمش عذر قهري</div>
+              <div style="font-size: 12px; color: #A11E14">رابع مرة الشهر ده · خصم 325 ج (13 دقيقة بعد 7:30)</div>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: center; min-width: 52px">
+              <div style="font-size: 22px; font-weight: 700; color: #A11E14">28</div>
+              <div style="font-size: 11px; color: #5F5E58">دقيقة</div>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #3D3C38; background: #F4F3EF; border-radius: 10px; padding: 10px 12px">
+            <strong style="font-size: 13px">قواعد الخصم</strong>
+            <span>• العربية كلها اتأخرت: الخصم على السواق مش الركاب، 1,500 ج للساعة بالدقيقة من بداية الوردية.</span>
+            <span>• عذر قهري (حادثة، شبورة): مفيش خصم، بشرط إثبات: صورة وقت المشكلة أو شهادة اللي كانوا في العربية.</span>
+            <span>• مكتب البراء اتأخر: الخصم على المكتب = 400 ج ÷ 12 ساعة × وقت التأخير × عدد العمال. مثلاً 11 عامل اتأخروا ربع ساعة = 92 ج.</span>
+            <span>• العامل فاتته العربية وغاب: يتخصم منه تمن كرسيه (أجرة العربية في اليوم ÷ 14).</span>
+            <span>• فاتته العربية وجه بمواصلات: مفيش خصم كرسي، بس تأخيره بيتخصم من ساعات شغله.</span>
+            <span>• انصراف العربية: لازم تسجل انصراف عند الأمن في ميعاد الانصراف (ويفر 7:00 · سادة 7:30). التأخير عن ميعاد الانصراف بيتحسب زي تأخير الحضور بنفس الشروط: على السواق، 1,500 ج للساعة بالدقيقة، والعذر القهري بإثبات. لو ما جاتش تسجل انصراف تتحسب نص ساعة تأخير (750 ج).</span>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="late-h" style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+            <h2 id="late-h" style="margin: 0; font-size: 16px; font-weight: 700">اتأخروا لوحدهم · 3</h2>
+            <span style="font-size: 12px; color: #5F5E58">بتتخصم من ساعات شغله</span>
+          </div>
+          <sc-for list="{{ late }}" as="p" hint-placeholder-count="3">
+            <button onClick="{{ p.open }}" style="width: 100%; border: none; background: transparent; padding: 0; text-align: right; color: inherit; font-family: inherit; display: block">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #EFEDE7">
+              <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                <div style="font-size: 15px; font-weight: 600">{{ p.name }}</div>
+                <div style="font-size: 12px; color: #5F5E58">{{ p.role }} · وصل {{ p.time }}</div>
+                <div style="font-size: 12px; color: {{ p.repColor }}">{{ p.rep }}</div>
+              </div>
+              <div style="display: flex; flex-direction: column; align-items: center; min-width: 52px">
+                <div style="font-size: 22px; font-weight: 700; color: {{ p.minColor }}">{{ p.mins }}</div>
+                <div style="font-size: 11px; color: #5F5E58">دقيقة</div>
+              </div>
+            </div>
+          </button>
+          </sc-for>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isGate }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <div class="card" style="padding: 10px 12px; display: flex; flex-direction: column"><span style="font-size: 12px; color: #5F5E58">جوه المصنع</span><span style="font-size: 26px; font-weight: 700">116</span><span style="font-size: 11px; color: #5F5E58">105 موظف · 11 البراء</span></div>
+          <div class="card" style="padding: 10px 12px; display: flex; flex-direction: column"><span style="font-size: 12px; color: #5F5E58">زوار جوه</span><span style="font-size: 26px; font-weight: 700">1</span><span style="font-size: 11px; color: #5F5E58">من 10:22</span></div>
+          <div class="card" style="padding: 10px 12px; display: flex; flex-direction: column"><span style="font-size: 12px; color: #5F5E58">نقل جوه</span><span style="font-size: 26px; font-weight: 700">1</span><span style="font-size: 11px; color: #5F5E58">سكر · T1</span></div>
+        </div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+          <sc-for list="{{ filters }}" as="f" hint-placeholder-count="5">
+            <button onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="min-height: 44px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; border: 1px solid {{ f.border }}; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button>
+          </sc-for>
+        </div>
+        <section class="card" aria-label="سجل البوابة" style="display: flex; flex-direction: column; padding-top: 4px; padding-bottom: 4px">
+          <sc-for list="{{ gateRows }}" as="g" hint-placeholder-count="8">
+            <div style="display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #EFEDE7">
+              <div style="font-size: 14px; font-weight: 700; min-width: 42px">{{ g.time }}</div>
+              <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto">
+                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+                  <span style="border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; background: {{ g.bg }}; color: {{ g.fg }}">{{ g.kind }}</span>
+                  <span style="font-size: 12px; color: #5F5E58">{{ g.gate }}</span>
+                </div>
+                <div style="font-size: 14px; font-weight: 600">{{ g.title }}</div>
+                <div style="font-size: 12px; color: #5F5E58">{{ g.detail }}</div>
+              </div>
+            </div>
+          </sc-for>
+          <div style="font-size: 12px; color: #5F5E58; padding: 10px 0">كل حركة متسجلة من فرد الأمن على البوابة باسمه ووقتها.</div>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isMonth }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <div class="card"><div style="font-size: 13px; color: #5F5E58">متوسط الحضور</div><div style="font-size: 30px; font-weight: 700">94%</div><div style="font-size: 12px; color: #5F5E58">14 يوم شغل في ديسمبر</div></div>
+          <div class="card"><div style="font-size: 13px; color: #5F5E58">تأخير العربيات</div><div style="font-size: 30px; font-weight: 700; color: #8A4500">7 مرات</div><div style="font-size: 12px; color: #5F5E58">خصم 1,750 ج · منهم 4 لعربية سمير رجب</div></div>
+          <div class="card"><div style="font-size: 13px; color: #5F5E58">غياب من غير إذن</div><div style="font-size: 30px; font-weight: 700; color: #A11E14">19</div><div style="font-size: 12px; color: #5F5E58">يوم · 11 شخص</div></div>
+          <div class="card"><div style="font-size: 13px; color: #5F5E58">حضور كامل</div><div style="font-size: 30px; font-weight: 700; color: #1F6A34">64</div><div style="font-size: 12px; color: #5F5E58">من غير ولا تأخير</div></div>
+        </div>
+
+        <section class="card" aria-labelledby="days-h" style="display: flex; flex-direction: column; gap: 8px">
+          <h2 id="days-h" style="margin: 0; font-size: 16px; font-weight: 700">نسبة الحضور كل يوم</h2>
+          <div style="font-size: 12px; color: #5F5E58">الخط المتقطع = الهدف 95% · البرتقاني = أيام السبت</div>
+          <div role="img" aria-label="{{ daysLabel }}" style="position: relative; height: 130px; display: flex; align-items: flex-end; gap: 4px; border-bottom: 1px solid #D9D7D0">
+            <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 108px; border-top: 2px dashed #9A9890"></div>
+            <sc-for list="{{ days }}" as="d" hint-placeholder-count="14">
+              <div style="flex: 1 1 0; border-radius: 4px 4px 0 0; height: {{ d.h }}; background: {{ d.bg }}"></div>
+            </sc-for>
+          </div>
+          <div style="display: flex; gap: 4px; font-size: 10px; color: #5F5E58; text-align: center">
+            <sc-for list="{{ days }}" as="d" hint-placeholder-count="14"><span style="flex: 1 1 0">{{ d.day }}</span></sc-for>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="idea-h" style="display: flex; flex-direction: column; gap: 6px; background: #EAF3F2; border-color: #C5DEDB">
+          <h2 id="idea-h" style="margin: 0; font-size: 16px; font-weight: 700; color: #0B5A53">ملاحظة من الشريك</h2>
+          <div style="font-size: 14px; line-height: 1.6">عربية سمير رجب اتأخرت 4 مرات في 14 يوم، وكل مرة معاها 14 لـ 16 فرد. ده حوالي 700 دقيقة شغل ضايعة الشهر ده. يستاهل نكلم السواق، أو نقدّم ميعاد طلوعه من الفيوم ربع ساعة، والخصم وصل 1,025 ج لحد دلوقتي، فلو اتكررت يبقى نراجع التعاقد معاه.</div>
+          <div style="font-size: 14px; line-height: 1.6">والسبت أقل يوم حضور في الأسبوعين (88% و89%).</div>
+        </section>
+
+        <section class="card" aria-labelledby="watch-h" style="display: flex; flex-direction: column; gap: 6px">
+          <h2 id="watch-h" style="margin: 0; font-size: 16px; font-weight: 700">محتاجين متابعة</h2>
+          <sc-for list="{{ watch }}" as="w" hint-placeholder-count="4">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #EFEDE7">
+              <div style="display: flex; flex-direction: column; gap: 2px">
+                <div style="font-size: 15px; font-weight: 600">{{ w.name }}</div>
+                <div style="font-size: 12px; color: #5F5E58">{{ w.role }}</div>
+              </div>
+              <div style="font-size: 13px; font-weight: 600; color: #A11E14; text-align: left">{{ w.stat }}</div>
+            </div>
+          </sc-for>
+          <div style="font-size: 12px; color: #5F5E58">التأخير بيتخصم من ساعات الشغل، ولو اتأخر 3 أيام ورا بعض فيه جزا حسب اللايحة. <span class="guess">لسه مستنيين اللايحة</span></div>
+        </section>
+      </div>
+    </sc-if>
+
+
+    <sc-if value="{{ isBus }}" hint-placeholder-val="{{ false }}">
+      <section class="card" style="display: flex; flex-direction: column; gap: 6px">
+        <h2 style="margin: 0; font-size: 18px; font-weight: 700">{{ busV.title }}</h2>
+        <div style="font-size: 13px; color: #5F5E58">{{ busV.sub }}</div>
+        <div style="font-size: 12px; color: #5F5E58">اضغط على أي اسم تفتح بطاقته</div>
+        <sc-for list="{{ busV.rows }}" as="r" hint-placeholder-count="16">
+          <button onClick="{{ r.open }}" style="width: 100%; border: none; background: transparent; padding: 0; text-align: right; color: inherit; font-family: inherit; display: block">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #EFEDE7">
+              <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                <div style="font-size: 15px; font-weight: 600">{{ r.no }}. {{ r.name }}</div>
+                <div style="font-size: 12px; color: #5F5E58">{{ r.job }}</div>
+              </div>
+              <span style="border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; background: {{ r.bg }}; color: {{ r.fg }}">{{ r.st }}</span>
+            </div>
+          </button>
+        </sc-for>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ isCard }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <section class="card" style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px">
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <h2 style="margin: 0; font-size: 20px; font-weight: 700">{{ card.name }}</h2>
+              <div style="font-size: 13px; color: #5F5E58">{{ card.code }} · {{ card.job }} · {{ card.place }}</div>
+              <div style="font-size: 13px; color: #5F5E58">{{ card.bus }} · وردية {{ card.shift }}</div>
+            </div>
+            <span style="font-size: 12px; color: #5F5E58; white-space: nowrap">بطاقة العامل</span>
+          </div>
+          <div style="border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; background: {{ card.stBg }}; color: {{ card.stFg }}">الحالة دلوقتي: {{ card.st }}</div>
+          <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span>البريك النهارده (ساعة في اليوم)</span><span style="font-weight: 700; color: {{ card.brkColor }}">{{ card.brk }}</span></div>
+          <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span>الصلاة (فترتين × 10 د)</span><span style="font-weight: 700">{{ card.pray }}</span></div>
+          <sc-if value="{{ card.restOn }}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: #1D4E89">راحة استثنائية: {{ card.rest }}</div></sc-if>
+        </section>
+
+        <section class="card" style="display: flex; flex-direction: column; gap: 8px">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 700">آخر 6 أيام شغل</h3>
+          <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; text-align: center">
+            <sc-for list="{{ card.week }}" as="w" hint-placeholder-count="6">
+              <div style="display: flex; flex-direction: column; gap: 3px; align-items: center">
+                <div style="width: 100%; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: {{ w.bg }}; color: {{ w.fg }}">{{ w.k }}</div>
+                <span style="font-size: 11px; color: #5F5E58">{{ w.d }}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="font-size: 11px; color: #5F5E58">ح حاضر · م متأخر · غ غايب · ج إجازة</div>
+          <sc-if value="{{ card.streakOn }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size: 13px; font-weight: 600; color: #A11E14">متأخر {{ card.streak }} أيام ورا بعض · عليه جزا حسب اللايحة</div>
+          </sc-if>
+        </section>
+
+        <section class="card" style="display: flex; flex-direction: column; gap: 8px">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 700">ديسمبر لحد النهارده</h3>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <div style="background: #F4F3EF; border-radius: 10px; padding: 8px 10px"><div style="font-size: 12px; color: #5F5E58">حضور</div><div style="font-size: 18px; font-weight: 700">{{ card.present }}</div></div>
+            <div style="background: #F4F3EF; border-radius: 10px; padding: 8px 10px"><div style="font-size: 12px; color: #5F5E58">تأخير</div><div style="font-size: 18px; font-weight: 700">{{ card.late }}</div></div>
+            <div style="background: #F4F3EF; border-radius: 10px; padding: 8px 10px"><div style="font-size: 12px; color: #5F5E58">غياب</div><div style="font-size: 18px; font-weight: 700">{{ card.absent }}</div></div>
+            <div style="background: #F4F3EF; border-radius: 10px; padding: 8px 10px"><div style="font-size: 12px; color: #5F5E58">أذونات خروج</div><div style="font-size: 18px; font-weight: 700">{{ card.perms }}</div></div>
+            <div style="background: #F4F3EF; border-radius: 10px; padding: 8px 10px"><div style="font-size: 12px; color: #5F5E58">انصراف بدري</div><div style="font-size: 18px; font-weight: 700">{{ card.early }}</div></div>
+            <div style="background: #F4F3EF; border-radius: 10px; padding: 8px 10px"><div style="font-size: 12px; color: #5F5E58">أوفرتايم</div><div style="font-size: 18px; font-weight: 700">{{ card.ot }}</div></div>
+          </div>
+        </section>
+
+        <section class="card" style="display: flex; flex-direction: column; gap: 6px">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 700">الإجازات</h3>
+          <div style="display: flex; justify-content: space-between; font-size: 14px"><span>السنوية ({{ card.ent }} يوم)</span><span style="font-weight: 700">{{ card.annual }}</span></div>
+          <div style="display: flex; justify-content: space-between; font-size: 14px"><span>العارضة (7 في السنة)</span><span style="font-weight: 700">{{ card.casual }}</span></div>
+          <div style="display: flex; justify-content: space-between; font-size: 14px"><span>المرضي السنة دي</span><span style="font-weight: 700">{{ card.sick }}</span></div>
+          <div style="display: flex; justify-content: space-between; font-size: 14px"><span>الشهر ده</span><span style="font-weight: 700">{{ card.monthLeave }}</span></div>
+          <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14px"><span>الجاية</span><span style="font-weight: 700; text-align: left">{{ card.nextLeave }}</span></div>
+        </section>
+
+        <section class="card" style="display: flex; flex-direction: column; gap: 4px">
+          <h3 style="margin: 0 0 4px; font-size: 15px; font-weight: 700">الجزاءات</h3>
+          <sc-for list="{{ card.pens }}" as="x" hint-placeholder-count="2">
+            <div style="display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid #EFEDE7; font-size: 13px">
+              <span><strong>{{ x.t }}</strong> · {{ x.why }}</span><span style="color: #5F5E58; white-space: nowrap">{{ x.d }}</span>
+            </div>
+          </sc-for>
+          <sc-if value="{{ card.noPens }}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #1F6A34">مفيش جزاءات</div></sc-if>
+          <div style="font-size: 12px; color: #5F5E58; padding-top: 4px">غياب من غير إذن السنة دي: {{ card.absYear }} · الإنذار عند 10 أيام ورا بعض أو 20 متفرقين. أيام الخصم الشهر ده: {{ card.dedDays }} من 5 بالكتير.</div>
+        </section>
+
+        <section class="card" style="display: flex; flex-direction: column; gap: 4px">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 700">بياناته</h3>
+          <div style="font-size: 13px; color: #3D3C38">اتعيّن {{ card.hired }} · {{ card.svc }}</div>
+          <div style="font-size: 13px; color: #3D3C38">المشرف المباشر: {{ card.sup }} · مدير الإدارة: {{ card.mgr }}</div>
+          <div style="font-size: 13px; color: #3D3C38">ملاحظات: {{ card.notes }}</div>
+        </section>
+        <div style="font-size: 12px; color: #5F5E58">بيشوف البطاقة: الأمن والمشرف والمهندس والمدير لناسهم بس، والمدير العام والـ HR (ياسمين أشرف) للكل.</div>
+      </div>
+    </sc-if>
+    <div style="font-size: 12px; color: #5F5E58; text-align: center">بيانات وهمية للعرض · الأرقام بتتحسب من حركات البوابة نفسها</div>
+  </main>
+
+  <nav aria-label="أقسام اللوحة" style="background: #FFFFFF; border-top: 1px solid #E3E1DA; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 6px 10px; gap: 4px">
+    <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+      <button onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="min-height: 56px; border: none; border-radius: 12px; font-size: 13px; font-weight: 700; line-height: 1.3; padding: 4px; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</button>
+    </sc-for>
+  </nav>
+</div>
+</template>
+
+<script src="../shared/vendor/react.production.min.js"></script>
+<script src="../shared/vendor/react-dom.production.min.js"></script>
+<script src="../shared/runtime.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

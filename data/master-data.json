@@ -1,0 +1,3346 @@
+{
+ "source": "Recipes Nov 17.xlsx (laptop ERP context folder)",
+ "extracted": "2026-12-17",
+ "basis": "كميات العجنة الواحدة بالكيلو",
+ "raw_material_groups": {
+  "FLR": "دقيق ونشويات",
+  "FAT": "دهون وزيوت",
+  "SWT": "سكريات ومحليات",
+  "CHM": "أملاح ومواد رفع ومستحلبات",
+  "DRY": "ألبان وبيض",
+  "COC": "كاكاو",
+  "FLV": "نكهات وإسنسات",
+  "CLR": "ألوان",
+  "INC": "مكونات طبيعية للطعم"
+ },
+ "raw_materials": [
+  {
+   "code": "RM-FLR-01",
+   "name": "دقيق",
+   "group": "FLR",
+   "group_name": "دقيق ونشويات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-BTR",
+    "SF-DGH-RB-ORG",
+    "SF-DGH-RB-CNT",
+    "SF-DGH-RB-MLK",
+    "SF-DGH-KK",
+    "SF-DGH-SB-PLN",
+    "SF-DGH-SB-CCO",
+    "SF-DGH-PL-BTR",
+    "SF-DGH-SML-VAN",
+    "SF-DGH-SML-BTR",
+    "SF-DGH-SML-CIN",
+    "SF-DGH-SME-VAN",
+    "SF-DGH-SME-BTR",
+    "SF-DGH-SME-CIN",
+    "SF-BAT-WF"
+   ],
+   "pack_unit": "شيكارة",
+   "pack_kg": 50,
+   "pack_note": "تأكيد المالك 17 ديسمبر"
+  },
+  {
+   "code": "RM-FLR-02",
+   "name": "دقيق ذرة",
+   "group": "FLR",
+   "group_name": "دقيق ونشويات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-PL-BTR"
+   ],
+   "pack_unit": "شيكارة",
+   "pack_kg": 50,
+   "pack_note": "تأكيد المالك 17 ديسمبر"
+  },
+  {
+   "code": "RM-FLR-03",
+   "name": "نشا ذرة",
+   "group": "FLR",
+   "group_name": "دقيق ونشويات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-CRM-MX-VAN"
+   ]
+  },
+  {
+   "code": "RM-FAT-01",
+   "name": "شورتنج",
+   "group": "FAT",
+   "group_name": "دهون وزيوت",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-BTR",
+    "SF-DGH-RB-ORG",
+    "SF-DGH-RB-CNT",
+    "SF-DGH-RB-MLK",
+    "SF-DGH-KK",
+    "SF-DGH-SB-PLN",
+    "SF-DGH-SB-CCO",
+    "SF-DGH-PL-BTR",
+    "SF-DGH-SML-VAN",
+    "SF-DGH-SML-BTR",
+    "SF-DGH-SML-CIN",
+    "SF-DGH-SME-VAN",
+    "SF-DGH-SME-BTR",
+    "SF-DGH-SME-CIN",
+    "SF-CRM-MX-VAN",
+    "SF-CRM-MX-CHO",
+    "SF-CRM-KW-VAN",
+    "SF-CRM-KW-STR",
+    "SF-CRM-KW-CHO"
+   ],
+   "pack_unit": "كرتونة",
+   "pack_kg": 25,
+   "pack_note": "تأكيد المالك 17 ديسمبر"
+  },
+  {
+   "code": "RM-FAT-02",
+   "name": "زيت أولين",
+   "group": "FAT",
+   "group_name": "دهون وزيوت",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-BAT-WF"
+   ]
+  },
+  {
+   "code": "RM-FAT-03",
+   "name": "سمنة جنة",
+   "group": "FAT",
+   "group_name": "دهون وزيوت",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-BTR"
+   ],
+   "pack_unit": "صفيحة",
+   "pack_kg": 11,
+   "pack_note": "تأكيد المالك 17 ديسمبر"
+  },
+  {
+   "code": "RM-FAT-04",
+   "name": "زبدة",
+   "group": "FAT",
+   "group_name": "دهون وزيوت",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-BTR",
+    "SF-DGH-PL-BTR"
+   ],
+   "pack_unit": "كرتونة",
+   "pack_kg": 25,
+   "pack_note": "تأكيد المالك 17 ديسمبر"
+  },
+  {
+   "code": "RM-SWT-01",
+   "name": "سكر",
+   "group": "SWT",
+   "group_name": "سكريات ومحليات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-BTR",
+    "SF-DGH-RB-ORG",
+    "SF-DGH-RB-CNT",
+    "SF-DGH-RB-MLK",
+    "SF-DGH-KK",
+    "SF-DGH-SB-PLN",
+    "SF-DGH-SB-CCO",
+    "SF-DGH-PL-BTR",
+    "SF-DGH-SML-VAN",
+    "SF-DGH-SML-BTR",
+    "SF-DGH-SML-CIN",
+    "SF-DGH-SME-VAN",
+    "SF-DGH-SME-BTR",
+    "SF-DGH-SME-CIN",
+    "SF-CRM-MX-VAN",
+    "SF-CRM-MX-CHO",
+    "SF-CRM-KW-VAN",
+    "SF-CRM-KW-STR",
+    "SF-CRM-KW-CHO"
+   ]
+  },
+  {
+   "code": "RM-SWT-02",
+   "name": "فركتوز",
+   "group": "SWT",
+   "group_name": "سكريات ومحليات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-BTR",
+    "SF-DGH-RB-ORG",
+    "SF-DGH-RB-CNT",
+    "SF-DGH-RB-MLK",
+    "SF-DGH-KK",
+    "SF-DGH-SB-PLN",
+    "SF-DGH-SB-CCO",
+    "SF-DGH-PL-BTR",
+    "SF-DGH-SML-VAN",
+    "SF-DGH-SML-BTR",
+    "SF-DGH-SML-CIN",
+    "SF-DGH-SME-VAN",
+    "SF-DGH-SME-BTR",
+    "SF-DGH-SME-CIN"
+   ]
+  },
+  {
+   "code": "RM-SWT-03",
+   "name": "ديكستروز مائي",
+   "group": "SWT",
+   "group_name": "سكريات ومحليات",
+   "unit": "كجم",
+   "used_in_current_recipes": false,
+   "used_in": []
+  },
+  {
+   "code": "RM-SWT-04",
+   "name": "عسل أسود",
+   "group": "SWT",
+   "group_name": "سكريات ومحليات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-SML-CIN",
+    "SF-DGH-SME-CIN"
+   ],
+   "pack_unit": "كجم",
+   "pack_kg": 1,
+   "pack_note": "بيتعد بالكيلو"
+  },
+  {
+   "code": "RM-CHM-01",
+   "name": "ملح طعام",
+   "group": "CHM",
+   "group_name": "أملاح ومواد رفع ومستحلبات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-BTR",
+    "SF-DGH-RB-ORG",
+    "SF-DGH-RB-CNT",
+    "SF-DGH-RB-MLK",
+    "SF-DGH-KK",
+    "SF-DGH-SB-PLN",
+    "SF-DGH-SB-CCO",
+    "SF-DGH-PL-BTR",
+    "SF-DGH-SML-VAN",
+    "SF-DGH-SML-BTR",
+    "SF-DGH-SML-CIN",
+    "SF-DGH-SME-VAN",
+    "SF-DGH-SME-BTR",
+    "SF-DGH-SME-CIN",
+    "SF-BAT-WF",
+    "SF-CRM-MX-CHO",
+    "SF-CRM-KW-CHO"
+   ]
+  },
+  {
+   "code": "RM-CHM-02",
+   "name": "بيكربونات صوديوم",
+   "group": "CHM",
+   "group_name": "أملاح ومواد رفع ومستحلبات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-BTR",
+    "SF-DGH-RB-ORG",
+    "SF-DGH-RB-CNT",
+    "SF-DGH-RB-MLK",
+    "SF-DGH-KK",
+    "SF-DGH-SB-PLN",
+    "SF-DGH-SB-CCO",
+    "SF-DGH-PL-BTR",
+    "SF-DGH-SML-VAN",
+    "SF-DGH-SML-BTR",
+    "SF-DGH-SML-CIN",
+    "SF-DGH-SME-VAN",
+    "SF-DGH-SME-BTR",
+    "SF-DGH-SME-CIN",
+    "SF-BAT-WF"
+   ]
+  },
+  {
+   "code": "RM-CHM-03",
+   "name": "بيكربونات أمونيوم",
+   "group": "CHM",
+   "group_name": "أملاح ومواد رفع ومستحلبات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-BTR",
+    "SF-DGH-RB-ORG",
+    "SF-DGH-RB-CNT",
+    "SF-DGH-RB-MLK",
+    "SF-DGH-KK",
+    "SF-DGH-SB-PLN",
+    "SF-DGH-SB-CCO",
+    "SF-DGH-PL-BTR",
+    "SF-DGH-SML-VAN",
+    "SF-DGH-SML-BTR",
+    "SF-DGH-SML-CIN",
+    "SF-DGH-SME-VAN",
+    "SF-DGH-SME-BTR",
+    "SF-DGH-SME-CIN",
+    "SF-BAT-WF"
+   ]
+  },
+  {
+   "code": "RM-CHM-04",
+   "name": "بيروفوسفات صوديوم",
+   "group": "CHM",
+   "group_name": "أملاح ومواد رفع ومستحلبات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-CNT",
+    "SF-DGH-RB-MLK",
+    "SF-DGH-KK",
+    "SF-DGH-PL-BTR",
+    "SF-DGH-SML-VAN",
+    "SF-DGH-SML-BTR",
+    "SF-DGH-SML-CIN",
+    "SF-DGH-SME-VAN",
+    "SF-DGH-SME-BTR",
+    "SF-DGH-SME-CIN"
+   ]
+  },
+  {
+   "code": "RM-CHM-05",
+   "name": "ملح ليمون",
+   "group": "CHM",
+   "group_name": "أملاح ومواد رفع ومستحلبات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-ORG"
+   ]
+  },
+  {
+   "code": "RM-CHM-06",
+   "name": "لسيثين",
+   "group": "CHM",
+   "group_name": "أملاح ومواد رفع ومستحلبات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-BTR",
+    "SF-DGH-RB-ORG",
+    "SF-DGH-RB-CNT",
+    "SF-DGH-RB-MLK",
+    "SF-DGH-KK",
+    "SF-DGH-PL-BTR",
+    "SF-BAT-WF",
+    "SF-CRM-MX-VAN",
+    "SF-CRM-MX-CHO",
+    "SF-CRM-KW-VAN",
+    "SF-CRM-KW-STR",
+    "SF-CRM-KW-CHO"
+   ]
+  },
+  {
+   "code": "RM-DRY-01",
+   "name": "لبن منزوع الدسم",
+   "group": "DRY",
+   "group_name": "ألبان وبيض",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-BTR",
+    "SF-DGH-RB-MLK",
+    "SF-DGH-PL-BTR",
+    "SF-CRM-MX-VAN",
+    "SF-CRM-MX-CHO"
+   ]
+  },
+  {
+   "code": "RM-DRY-02",
+   "name": "شرش لبن",
+   "group": "DRY",
+   "group_name": "ألبان وبيض",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-MLK",
+    "SF-DGH-PL-BTR",
+    "SF-DGH-SML-VAN",
+    "SF-DGH-SML-BTR",
+    "SF-DGH-SML-CIN",
+    "SF-DGH-SME-VAN",
+    "SF-DGH-SME-BTR",
+    "SF-DGH-SME-CIN",
+    "SF-CRM-MX-CHO"
+   ]
+  },
+  {
+   "code": "RM-DRY-03",
+   "name": "بيض بودر",
+   "group": "DRY",
+   "group_name": "ألبان وبيض",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-BTR"
+   ]
+  },
+  {
+   "code": "RM-COC-01",
+   "name": "كاكاو شعبي",
+   "group": "COC",
+   "group_name": "كاكاو",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-SB-CCO",
+    "SF-CRM-KW-CHO"
+   ]
+  },
+  {
+   "code": "RM-COC-02",
+   "name": "كاكاو تيبكو",
+   "group": "COC",
+   "group_name": "كاكاو",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-CRM-MX-CHO",
+    "SF-CRM-KW-CHO"
+   ]
+  },
+  {
+   "code": "RM-FLV-01",
+   "name": "فانيليا بودر",
+   "group": "FLV",
+   "group_name": "نكهات وإسنسات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-BTR",
+    "SF-DGH-RB-CNT",
+    "SF-DGH-RB-MLK",
+    "SF-DGH-KK",
+    "SF-DGH-SB-PLN",
+    "SF-DGH-SML-VAN",
+    "SF-DGH-SME-VAN",
+    "SF-CRM-MX-VAN",
+    "SF-CRM-KW-VAN",
+    "SF-CRM-KW-STR",
+    "SF-CRM-KW-CHO"
+   ]
+  },
+  {
+   "code": "RM-FLV-02",
+   "name": "فانيليا كريستال",
+   "group": "FLV",
+   "group_name": "نكهات وإسنسات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-CRM-MX-CHO"
+   ]
+  },
+  {
+   "code": "RM-FLV-03",
+   "name": "إسنس فانيليا",
+   "group": "FLV",
+   "group_name": "نكهات وإسنسات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-SML-VAN",
+    "SF-DGH-SML-BTR",
+    "SF-DGH-SME-VAN",
+    "SF-DGH-SME-BTR"
+   ]
+  },
+  {
+   "code": "RM-FLV-04",
+   "name": "إسنس زبدة",
+   "group": "FLV",
+   "group_name": "نكهات وإسنسات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-BTR",
+    "SF-DGH-RB-MLK",
+    "SF-DGH-KK",
+    "SF-DGH-PL-BTR",
+    "SF-DGH-SML-BTR",
+    "SF-DGH-SME-BTR"
+   ]
+  },
+  {
+   "code": "RM-FLV-05",
+   "name": "إسنس لبن",
+   "group": "FLV",
+   "group_name": "نكهات وإسنسات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-MLK",
+    "SF-CRM-MX-CHO",
+    "SF-CRM-KW-VAN",
+    "SF-CRM-KW-STR",
+    "SF-CRM-KW-CHO"
+   ]
+  },
+  {
+   "code": "RM-FLV-06",
+   "name": "إسنس قرفة",
+   "group": "FLV",
+   "group_name": "نكهات وإسنسات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-SML-CIN",
+    "SF-DGH-SME-CIN"
+   ]
+  },
+  {
+   "code": "RM-FLV-07",
+   "name": "مكسب طعم جوز هند",
+   "group": "FLV",
+   "group_name": "نكهات وإسنسات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-CNT"
+   ]
+  },
+  {
+   "code": "RM-FLV-08",
+   "name": "مكسب طعم برتقال",
+   "group": "FLV",
+   "group_name": "نكهات وإسنسات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-ORG"
+   ]
+  },
+  {
+   "code": "RM-FLV-09",
+   "name": "مكسب طعم فراولة",
+   "group": "FLV",
+   "group_name": "نكهات وإسنسات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-CRM-KW-STR"
+   ]
+  },
+  {
+   "code": "RM-FLV-10",
+   "name": "مكسب طعم بندق",
+   "group": "FLV",
+   "group_name": "نكهات وإسنسات",
+   "unit": "كجم",
+   "used_in_current_recipes": false,
+   "used_in": []
+  },
+  {
+   "code": "RM-FLV-11",
+   "name": "مكسب طعم موز",
+   "group": "FLV",
+   "group_name": "نكهات وإسنسات",
+   "unit": "كجم",
+   "used_in_current_recipes": false,
+   "used_in": []
+  },
+  {
+   "code": "RM-FLV-12",
+   "name": "مكسب طعم كاكاو",
+   "group": "FLV",
+   "group_name": "نكهات وإسنسات",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-CRM-KW-CHO"
+   ]
+  },
+  {
+   "code": "RM-CLR-01",
+   "name": "لون كراميل",
+   "group": "CLR",
+   "group_name": "ألوان",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-SB-CCO"
+   ]
+  },
+  {
+   "code": "RM-CLR-02",
+   "name": "لون أسود",
+   "group": "CLR",
+   "group_name": "ألوان",
+   "unit": "كجم",
+   "used_in_current_recipes": false,
+   "used_in": []
+  },
+  {
+   "code": "RM-CLR-03",
+   "name": "لون أحمر",
+   "group": "CLR",
+   "group_name": "ألوان",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-CRM-KW-STR"
+   ]
+  },
+  {
+   "code": "RM-CLR-04",
+   "name": "لون أصفر",
+   "group": "CLR",
+   "group_name": "ألوان",
+   "unit": "كجم",
+   "used_in_current_recipes": false,
+   "used_in": []
+  },
+  {
+   "code": "RM-INC-01",
+   "name": "مركز برتقال",
+   "group": "INC",
+   "group_name": "مكونات طبيعية للطعم",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-ORG"
+   ],
+   "pack_unit": "برميل",
+   "pack_kg": 270,
+   "pack_note": "المالك 17 ديسمبر: بيجي براميل 270 كجم، يتحضّر في غرفة التحضير؛ الرصيد والجرد والخصم بالكيلو",
+   "prep_room": true
+  },
+  {
+   "code": "RM-INC-02",
+   "name": "جوز هند مبشور",
+   "group": "INC",
+   "group_name": "مكونات طبيعية للطعم",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-RB-CNT"
+   ]
+  },
+  {
+   "code": "RM-INC-03",
+   "name": "قرفة",
+   "group": "INC",
+   "group_name": "مكونات طبيعية للطعم",
+   "unit": "كجم",
+   "used_in_current_recipes": true,
+   "used_in": [
+    "SF-DGH-SML-CIN",
+    "SF-DGH-SME-CIN"
+   ]
+  }
+ ],
+ "products": [
+  {
+   "code": "FG-RB-BTR",
+   "name": "ريتش بيك زبدة",
+   "line": "BIS",
+   "brand": "RB",
+   "recipes": [
+    "SF-DGH-RB-BTR"
+   ],
+   "mould_count": 16,
+   "mould_note": "عدد البسكوت في عرض الإسطمبة، مؤقت (المالك 17 ديسمبر)",
+   "weight_tol_g": {
+    "below": 0.1,
+    "above": 0
+   },
+   "weight_note": "المطلوب هو الحد الأقصى، والمسموح لحد 0.1 جم تحته (المالك 17 ديسمبر)",
+   "mould": "MLD-RB-RND",
+   "owner": "F",
+   "packaging": [
+    "PM-CTN-RB-BTR",
+    "PM-BOX-RB-BTR",
+    "PM-FLM-RB-BTR"
+   ]
+  },
+  {
+   "code": "FG-RB-ORG",
+   "name": "ريتش بيك برتقال",
+   "line": "BIS",
+   "brand": "RB",
+   "recipes": [
+    "SF-DGH-RB-ORG"
+   ],
+   "mould_count": 20,
+   "mould_note": "عدد البسكوت في عرض الإسطمبة، مؤقت (المالك 17 ديسمبر)",
+   "weight_tol_g": {
+    "below": 0.1,
+    "above": 0
+   },
+   "weight_note": "المطلوب هو الحد الأقصى، والمسموح لحد 0.1 جم تحته (المالك 17 ديسمبر)",
+   "mould": "MLD-RB-RCT",
+   "owner": "F",
+   "packaging": [
+    "PM-CTN-RB-ORG",
+    "PM-BOX-RB-ORG",
+    "PM-FLM-RB-ORG"
+   ]
+  },
+  {
+   "code": "FG-RB-CNT",
+   "name": "ريتش بيك جوز هند",
+   "line": "BIS",
+   "brand": "RB",
+   "recipes": [
+    "SF-DGH-RB-CNT"
+   ],
+   "mould_count": 20,
+   "mould_note": "عدد البسكوت في عرض الإسطمبة، مؤقت (المالك 17 ديسمبر)",
+   "weight_tol_g": {
+    "below": 0.1,
+    "above": 0
+   },
+   "weight_note": "المطلوب هو الحد الأقصى، والمسموح لحد 0.1 جم تحته (المالك 17 ديسمبر)",
+   "mould": "MLD-RB-RCT",
+   "owner": "F",
+   "packaging": [
+    "PM-CTN-RB-CNT",
+    "PM-BOX-RB-CNT",
+    "PM-FLM-RB-CNT"
+   ]
+  },
+  {
+   "code": "FG-RB-MLK",
+   "name": "ريتش بيك حليب",
+   "line": "BIS",
+   "brand": "RB",
+   "recipes": [
+    "SF-DGH-RB-MLK"
+   ],
+   "mould_count": 20,
+   "mould_note": "عدد البسكوت في عرض الإسطمبة، مؤقت (المالك 17 ديسمبر)",
+   "weight_tol_g": {
+    "below": 0.1,
+    "above": 0
+   },
+   "weight_note": "المطلوب هو الحد الأقصى، والمسموح لحد 0.1 جم تحته (المالك 17 ديسمبر)",
+   "mould": "MLD-RB-RCT",
+   "owner": "F",
+   "packaging": [
+    "PM-CTN-RB-MLK",
+    "PM-BOX-RB-MLK",
+    "PM-FLM-RB-MLK"
+   ]
+  },
+  {
+   "code": "FG-KK",
+   "name": "كوكا",
+   "line": "BIS",
+   "brand": "KK",
+   "recipes": [
+    "SF-DGH-KK"
+   ],
+   "mould_count": 20,
+   "mould_note": "عدد البسكوت في عرض الإسطمبة، مؤقت (المالك 17 ديسمبر)",
+   "weight_tol_g": {
+    "below": 0.1,
+    "above": 0
+   },
+   "weight_note": "المطلوب هو الحد الأقصى، والمسموح لحد 0.1 جم تحته (المالك 17 ديسمبر)",
+   "mould": "MLD-KK",
+   "owner": "F",
+   "packaging": [
+    "PM-CTN-KK",
+    "PM-BOX-KK",
+    "PM-FLM-KK"
+   ]
+  },
+  {
+   "code": "FG-SB-PLN",
+   "name": "سايب سادة",
+   "line": "BIS",
+   "brand": "SB",
+   "recipes": [
+    "SF-DGH-SB-PLN"
+   ],
+   "weight_check": false,
+   "weight_note": "السايب بيتباع بالوزن: مفيش وزن بسكوتة، المتابعة بعدد العجنات (المالك)",
+   "mould": "MLD-SB-VAR",
+   "owner": "F",
+   "packaging": []
+  },
+  {
+   "code": "FG-SB-CCO",
+   "name": "سايب كاكاو",
+   "line": "BIS",
+   "brand": "SB",
+   "recipes": [
+    "SF-DGH-SB-CCO"
+   ],
+   "weight_check": false,
+   "weight_note": "السايب بيتباع بالوزن: مفيش وزن بسكوتة، المتابعة بعدد العجنات (المالك)",
+   "mould": "MLD-SB-VAR",
+   "owner": "F",
+   "packaging": []
+  },
+  {
+   "code": "FG-PL-BTR",
+   "name": "بلانيت زبدة",
+   "line": "BIS",
+   "brand": "PL",
+   "recipes": [
+    "SF-DGH-PL-BTR"
+   ],
+   "weight_tol_g": {
+    "below": 0.1,
+    "above": 0
+   },
+   "weight_note": "المطلوب هو الحد الأقصى، والمسموح لحد 0.1 جم تحته (المالك 17 ديسمبر)",
+   "piece_g": 6,
+   "mould_count": 20,
+   "mould_note": "عدد البسكوت في عرض الإسطمبة، مؤقت (المالك 17 ديسمبر)",
+   "made_for": "فرايداي",
+   "made_for_note": "بلانيت بيتصنع لشركة فرايداي (المالك 17 ديسمبر)",
+   "mould": "MLD-MX-RCT",
+   "owner": "FR",
+   "packaging": [
+    "PM-CTN-PL",
+    "PM-BOX-PL-BTR",
+    "PM-FLM-PL-BTR"
+   ]
+  },
+  {
+   "code": "FG-SML-VAN",
+   "name": "سماش محلي فانيليا",
+   "line": "BIS",
+   "brand": "SML",
+   "recipes": [
+    "SF-DGH-SML-VAN"
+   ],
+   "mould_count": 15,
+   "mould_note": "عدد البسكوت في عرض الإسطمبة، مؤقت (المالك 17 ديسمبر)",
+   "weight_tol_g": {
+    "below": 0.1,
+    "above": 0
+   },
+   "weight_note": "المطلوب هو الحد الأقصى، والمسموح لحد 0.1 جم تحته (المالك 17 ديسمبر)",
+   "mould": "MLD-SM",
+   "owner": "SM",
+   "packaging": []
+  },
+  {
+   "code": "FG-SML-BTR",
+   "name": "سماش محلي زبدة",
+   "line": "BIS",
+   "brand": "SML",
+   "recipes": [
+    "SF-DGH-SML-BTR"
+   ],
+   "mould_count": 15,
+   "mould_note": "عدد البسكوت في عرض الإسطمبة، مؤقت (المالك 17 ديسمبر)",
+   "weight_tol_g": {
+    "below": 0.1,
+    "above": 0
+   },
+   "weight_note": "المطلوب هو الحد الأقصى، والمسموح لحد 0.1 جم تحته (المالك 17 ديسمبر)",
+   "mould": "MLD-SM",
+   "owner": "SM",
+   "packaging": []
+  },
+  {
+   "code": "FG-SML-CIN",
+   "name": "سماش محلي قرفة",
+   "line": "BIS",
+   "brand": "SML",
+   "recipes": [
+    "SF-DGH-SML-CIN"
+   ],
+   "mould_count": 15,
+   "mould_note": "عدد البسكوت في عرض الإسطمبة، مؤقت (المالك 17 ديسمبر)",
+   "weight_tol_g": {
+    "below": 0.1,
+    "above": 0
+   },
+   "weight_note": "المطلوب هو الحد الأقصى، والمسموح لحد 0.1 جم تحته (المالك 17 ديسمبر)",
+   "mould": "MLD-SM",
+   "owner": "SM",
+   "packaging": []
+  },
+  {
+   "code": "FG-SME-VAN",
+   "name": "سماش تصدير فانيليا",
+   "line": "BIS",
+   "brand": "SME",
+   "recipes": [
+    "SF-DGH-SME-VAN"
+   ],
+   "mould_count": 15,
+   "mould_note": "عدد البسكوت في عرض الإسطمبة، مؤقت (المالك 17 ديسمبر)",
+   "weight_tol_g": {
+    "below": 0.1,
+    "above": 0
+   },
+   "weight_note": "المطلوب هو الحد الأقصى، والمسموح لحد 0.1 جم تحته (المالك 17 ديسمبر)",
+   "mould": "MLD-SM",
+   "owner": "SM",
+   "packaging": []
+  },
+  {
+   "code": "FG-SME-BTR",
+   "name": "سماش تصدير زبدة",
+   "line": "BIS",
+   "brand": "SME",
+   "recipes": [
+    "SF-DGH-SME-BTR"
+   ],
+   "mould_count": 15,
+   "mould_note": "عدد البسكوت في عرض الإسطمبة، مؤقت (المالك 17 ديسمبر)",
+   "weight_tol_g": {
+    "below": 0.1,
+    "above": 0
+   },
+   "weight_note": "المطلوب هو الحد الأقصى، والمسموح لحد 0.1 جم تحته (المالك 17 ديسمبر)",
+   "mould": "MLD-SM",
+   "owner": "SM",
+   "packaging": []
+  },
+  {
+   "code": "FG-SME-CIN",
+   "name": "سماش تصدير قرفة",
+   "line": "BIS",
+   "brand": "SME",
+   "recipes": [
+    "SF-DGH-SME-CIN"
+   ],
+   "mould_count": 15,
+   "mould_note": "عدد البسكوت في عرض الإسطمبة، مؤقت (المالك 17 ديسمبر)",
+   "weight_tol_g": {
+    "below": 0.1,
+    "above": 0
+   },
+   "weight_note": "المطلوب هو الحد الأقصى، والمسموح لحد 0.1 جم تحته (المالك 17 ديسمبر)",
+   "mould": "MLD-SM",
+   "owner": "SM",
+   "packaging": []
+  },
+  {
+   "code": "FG-MX-VAN",
+   "name": "ماكسيمام ويفر فانيليا",
+   "line": "WF",
+   "brand": "MX",
+   "recipes": [
+    "SF-BAT-WF",
+    "SF-CRM-MX-VAN"
+   ],
+   "pack_g": 33,
+   "owner": "F",
+   "packaging": [
+    "PM-CTN-MX-VAN",
+    "PM-BOX-MX-VAN",
+    "PM-FLM-MX-VAN"
+   ]
+  },
+  {
+   "code": "FG-MX-CHO",
+   "name": "ماكسيمام ويفر شيكولاتة",
+   "line": "WF",
+   "brand": "MX",
+   "recipes": [
+    "SF-BAT-WF",
+    "SF-CRM-MX-CHO"
+   ],
+   "pack_g": 33,
+   "owner": "F",
+   "packaging": [
+    "PM-CTN-MX-CHO",
+    "PM-BOX-MX-CHO",
+    "PM-FLM-MX-CHO"
+   ]
+  },
+  {
+   "code": "FG-KW-VAN",
+   "name": "كوكا ويفر فانيليا",
+   "line": "WF",
+   "brand": "KW",
+   "recipes": [
+    "SF-BAT-WF",
+    "SF-CRM-KW-VAN"
+   ],
+   "owner": "F",
+   "packaging": [
+    "PM-FLM-KW-VAN",
+    "PM-BOX-KW-VAN-L",
+    "PM-BOX-KW-VAN-E",
+    "PM-CTN-KW-VAN-L",
+    "PM-CTN-KW-VAN-E"
+   ]
+  },
+  {
+   "code": "FG-KW-STR",
+   "name": "كوكا ويفر فراولة",
+   "line": "WF",
+   "brand": "KW",
+   "recipes": [
+    "SF-BAT-WF",
+    "SF-CRM-KW-STR"
+   ],
+   "owner": "F",
+   "packaging": [
+    "PM-FLM-KW-STR",
+    "PM-BOX-KW-STR-L",
+    "PM-BOX-KW-STR-E",
+    "PM-CTN-KW-STR-L",
+    "PM-CTN-KW-STR-E"
+   ]
+  },
+  {
+   "code": "FG-KW-CHO",
+   "name": "كوكا ويفر شيكولاتة",
+   "line": "WF",
+   "brand": "KW",
+   "recipes": [
+    "SF-BAT-WF",
+    "SF-CRM-KW-CHO"
+   ],
+   "owner": "F",
+   "packaging": [
+    "PM-FLM-KW-CHO",
+    "PM-BOX-KW-CHO-L",
+    "PM-BOX-KW-CHO-E",
+    "PM-CTN-KW-CHO-L",
+    "PM-CTN-KW-CHO-E"
+   ]
+  },
+  {
+   "code": "FG-KZ-VHZ",
+   "name": "كيميتزو بسكوت فانيليا حشو بندق",
+   "line": "BIS",
+   "brand": "KZ",
+   "kind": "sandwich",
+   "made_for": "اكسكلوسيف",
+   "mould": "MLD-KZ",
+   "recipes": [],
+   "note": "بسكوت سندوتش محشي كريمة، تبع شركة اكسكلوسيف (المالك 19 ديسمبر). التركيبة لسه مش موجودة.",
+   "owner": "EX",
+   "packaging": []
+  },
+  {
+   "code": "FG-KZ-CVN",
+   "name": "كيميتزو بسكوت شوكولاتة حشو فانيليا",
+   "line": "BIS",
+   "brand": "KZ",
+   "kind": "sandwich",
+   "made_for": "اكسكلوسيف",
+   "mould": "MLD-KZ",
+   "recipes": [],
+   "note": "بسكوت سندوتش محشي كريمة، تبع شركة اكسكلوسيف (المالك 19 ديسمبر). التركيبة لسه مش موجودة.",
+   "owner": "EX",
+   "packaging": []
+  },
+  {
+   "code": "FG-KZ-DCH",
+   "name": "كيميتزو بسكوتة فانيليا وبسكوتة شوكولاتة حشو شوكولاتة",
+   "line": "BIS",
+   "brand": "KZ",
+   "kind": "sandwich",
+   "made_for": "اكسكلوسيف",
+   "mould": "MLD-KZ",
+   "recipes": [],
+   "note": "بسكوت سندوتش محشي كريمة، تبع شركة اكسكلوسيف (المالك 19 ديسمبر). التركيبة لسه مش موجودة.",
+   "owner": "EX",
+   "packaging": []
+  },
+  {
+   "code": "FG-MM",
+   "name": "ماي مور",
+   "line": "BIS",
+   "brand": "MM",
+   "recipes": [],
+   "note": "منتج جديد من قائمة رصيد 20 ديسمبر، لا تركيبة بعد",
+   "owner": "F",
+   "packaging": []
+  },
+  {
+   "code": "FG-PL-CNT",
+   "name": "بلانيت جوز هند",
+   "line": "BIS",
+   "brand": "PL",
+   "recipes": [],
+   "note": "منتج جديد من قائمة رصيد 20 ديسمبر، لا تركيبة بعد",
+   "owner": "FR",
+   "packaging": [
+    "PM-CTN-PL",
+    "PM-BOX-PL-CNT",
+    "PM-FLM-PL-CNT"
+   ]
+  }
+ ],
+ "recipes": [
+  {
+   "code": "SF-BAT-WF",
+   "name": "عجين ويفر (مشترك ماكسيمام وكوكا ويفر)",
+   "kind": "BAT",
+   "line": "WF",
+   "for_product": null,
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 50
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.15
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 0.18
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 0.05
+    },
+    {
+     "rm": "RM-CHM-06",
+     "kg": 0.5
+    },
+    {
+     "rm": "RM-FAT-02",
+     "kg": 0.8
+    }
+   ],
+   "total_kg": 51.68,
+   "net_kg": 36,
+   "pack_g": 33,
+   "yield_by_brand": {
+    "MX": 40.28,
+    "KW": 27.34
+   }
+  },
+  {
+   "code": "SF-DGH-RB-BTR",
+   "name": "عجينة ريتش بيك زبدة",
+   "kind": "DGH",
+   "line": "BIS",
+   "for_product": "FG-RB-BTR",
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 150
+    },
+    {
+     "rm": "RM-FAT-01",
+     "kg": 18
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 50
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.83
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 1
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 2.3
+    },
+    {
+     "rm": "RM-SWT-02",
+     "kg": 6
+    },
+    {
+     "rm": "RM-FLV-01",
+     "kg": 0.02
+    },
+    {
+     "rm": "RM-FLV-04",
+     "kg": 0.25
+    },
+    {
+     "rm": "RM-DRY-01",
+     "kg": 3
+    },
+    {
+     "rm": "RM-CHM-06",
+     "kg": 0.15
+    },
+    {
+     "rm": "RM-FAT-03",
+     "kg": 18
+    },
+    {
+     "rm": "RM-FAT-04",
+     "kg": 5
+    },
+    {
+     "rm": "RM-DRY-03",
+     "kg": 0.65
+    }
+   ],
+   "total_kg": 255.2,
+   "net_kg": 222.278,
+   "yield": 53.6,
+   "piece_g": 6.4,
+   "pieces_per_batch": 34731
+  },
+  {
+   "code": "SF-DGH-RB-ORG",
+   "name": "عجينة ريتش بيك برتقال",
+   "kind": "DGH",
+   "line": "BIS",
+   "for_product": "FG-RB-ORG",
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 150
+    },
+    {
+     "rm": "RM-FAT-01",
+     "kg": 33
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 49
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.45
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 1
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 2.75
+    },
+    {
+     "rm": "RM-SWT-02",
+     "kg": 6
+    },
+    {
+     "rm": "RM-FLV-08",
+     "kg": 0.515
+    },
+    {
+     "rm": "RM-INC-01",
+     "kg": 2.5
+    },
+    {
+     "rm": "RM-CHM-06",
+     "kg": 0.15
+    },
+    {
+     "rm": "RM-CHM-05",
+     "kg": 0.3
+    }
+   ],
+   "total_kg": 245.665,
+   "net_kg": 212.144,
+   "yield": 41.62,
+   "piece_g": 5.9,
+   "pieces_per_batch": 35957,
+   "piece_note": "المالك 20 ديسمبر: وزن القطعة اتغير من 5.7 لـ 5.9 جم؛ العائد اتحسب تاني (القطع ÷ 864)"
+  },
+  {
+   "code": "SF-DGH-RB-CNT",
+   "name": "عجينة ريتش بيك جوز هند",
+   "kind": "DGH",
+   "line": "BIS",
+   "for_product": "FG-RB-CNT",
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 150
+    },
+    {
+     "rm": "RM-FAT-01",
+     "kg": 31
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 39
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.1
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 1
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 2.3
+    },
+    {
+     "rm": "RM-SWT-02",
+     "kg": 9
+    },
+    {
+     "rm": "RM-FLV-01",
+     "kg": 0.1
+    },
+    {
+     "rm": "RM-FLV-07",
+     "kg": 0.45
+    },
+    {
+     "rm": "RM-CHM-06",
+     "kg": 0.2
+    },
+    {
+     "rm": "RM-CHM-04",
+     "kg": 0.1
+    },
+    {
+     "rm": "RM-INC-02",
+     "kg": 4
+    }
+   ],
+   "total_kg": 237.25,
+   "net_kg": 204.163,
+   "yield": 40.05,
+   "piece_g": 5.9,
+   "pieces_per_batch": 34604,
+   "piece_note": "المالك 20 ديسمبر: وزن القطعة اتغير من 5.7 لـ 5.9 جم؛ العائد اتحسب تاني (القطع ÷ 864)"
+  },
+  {
+   "code": "SF-DGH-RB-MLK",
+   "name": "عجينة ريتش بيك حليب",
+   "kind": "DGH",
+   "line": "BIS",
+   "for_product": "FG-RB-MLK",
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 150
+    },
+    {
+     "rm": "RM-FAT-01",
+     "kg": 32
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 39
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.23
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 1
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 2.3
+    },
+    {
+     "rm": "RM-SWT-02",
+     "kg": 6
+    },
+    {
+     "rm": "RM-FLV-01",
+     "kg": 0.1
+    },
+    {
+     "rm": "RM-FLV-04",
+     "kg": 0.1
+    },
+    {
+     "rm": "RM-FLV-05",
+     "kg": 0.25
+    },
+    {
+     "rm": "RM-DRY-02",
+     "kg": 4
+    },
+    {
+     "rm": "RM-DRY-01",
+     "kg": 4
+    },
+    {
+     "rm": "RM-CHM-06",
+     "kg": 0.2
+    },
+    {
+     "rm": "RM-CHM-04",
+     "kg": 0.2
+    }
+   ],
+   "total_kg": 239.38,
+   "net_kg": 207.359,
+   "yield": 40.68,
+   "piece_g": 5.9,
+   "pieces_per_batch": 35146,
+   "piece_note": "المالك 20 ديسمبر: وزن القطعة اتغير من 5.7 لـ 5.9 جم؛ العائد اتحسب تاني (القطع ÷ 864)"
+  },
+  {
+   "code": "SF-DGH-KK",
+   "name": "عجينة كوكا",
+   "kind": "DGH",
+   "line": "BIS",
+   "for_product": "FG-KK",
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 150
+    },
+    {
+     "rm": "RM-FAT-01",
+     "kg": 26
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 45
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.23
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 1
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 2.3
+    },
+    {
+     "rm": "RM-SWT-02",
+     "kg": 6
+    },
+    {
+     "rm": "RM-FLV-01",
+     "kg": 0.25
+    },
+    {
+     "rm": "RM-FLV-04",
+     "kg": 0.25
+    },
+    {
+     "rm": "RM-CHM-06",
+     "kg": 0.2
+    },
+    {
+     "rm": "RM-CHM-04",
+     "kg": 0.2
+    }
+   ],
+   "total_kg": 231.43,
+   "net_kg": 199.915,
+   "yield": 46.28,
+   "piece_g": 5,
+   "pieces_per_batch": 39983
+  },
+  {
+   "code": "SF-DGH-SB-PLN",
+   "name": "عجينة سايب سادة",
+   "kind": "DGH",
+   "line": "BIS",
+   "for_product": "FG-SB-PLN",
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 150
+    },
+    {
+     "rm": "RM-FAT-01",
+     "kg": 26
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 39
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.1
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 1
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 2.3
+    },
+    {
+     "rm": "RM-SWT-02",
+     "kg": 10
+    },
+    {
+     "rm": "RM-FLV-01",
+     "kg": 0.2
+    }
+   ],
+   "total_kg": 228.6,
+   "net_kg": 197.899
+  },
+  {
+   "code": "SF-DGH-SB-CCO",
+   "name": "عجينة سايب كاكاو",
+   "kind": "DGH",
+   "line": "BIS",
+   "for_product": "FG-SB-CCO",
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 150
+    },
+    {
+     "rm": "RM-FAT-01",
+     "kg": 26
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 44
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.2
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 1
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 2.3
+    },
+    {
+     "rm": "RM-SWT-02",
+     "kg": 10
+    },
+    {
+     "rm": "RM-CLR-01",
+     "kg": 3
+    },
+    {
+     "rm": "RM-COC-01",
+     "kg": 3
+    }
+   ],
+   "total_kg": 239.5,
+   "net_kg": 205.556
+  },
+  {
+   "code": "SF-DGH-PL-BTR",
+   "name": "عجينة بلانيت زبدة",
+   "kind": "DGH",
+   "line": "BIS",
+   "for_product": "FG-PL-BTR",
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 150
+    },
+    {
+     "rm": "RM-FAT-01",
+     "kg": 35
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 41.5
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.3
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 1.12
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 2.25
+    },
+    {
+     "rm": "RM-SWT-02",
+     "kg": 8
+    },
+    {
+     "rm": "RM-FLV-04",
+     "kg": 0.375
+    },
+    {
+     "rm": "RM-DRY-02",
+     "kg": 2.15
+    },
+    {
+     "rm": "RM-DRY-01",
+     "kg": 2.15
+    },
+    {
+     "rm": "RM-CHM-06",
+     "kg": 0.48
+    },
+    {
+     "rm": "RM-CHM-04",
+     "kg": 0.225
+    },
+    {
+     "rm": "RM-FAT-04",
+     "kg": 6.4
+    },
+    {
+     "rm": "RM-FLR-02",
+     "kg": 9.6
+    }
+   ],
+   "total_kg": 259.55,
+   "piece_g": 6
+  },
+  {
+   "code": "SF-DGH-SML-VAN",
+   "name": "عجينة سماش محلي فانيليا",
+   "kind": "DGH",
+   "line": "BIS",
+   "for_product": "FG-SML-VAN",
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 150
+    },
+    {
+     "rm": "RM-FAT-01",
+     "kg": 27
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 41
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.2
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 1
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 3.5
+    },
+    {
+     "rm": "RM-SWT-02",
+     "kg": 7.5
+    },
+    {
+     "rm": "RM-FLV-01",
+     "kg": 0.25
+    },
+    {
+     "rm": "RM-FLV-03",
+     "kg": 0.15
+    },
+    {
+     "rm": "RM-DRY-02",
+     "kg": 0.6
+    },
+    {
+     "rm": "RM-CHM-04",
+     "kg": 0.15
+    }
+   ],
+   "total_kg": 231.35,
+   "net_kg": 199.6,
+   "yield": 44.97,
+   "piece_g": 6.85,
+   "pieces_per_batch": 29139
+  },
+  {
+   "code": "SF-DGH-SML-BTR",
+   "name": "عجينة سماش محلي زبدة",
+   "kind": "DGH",
+   "line": "BIS",
+   "for_product": "FG-SML-BTR",
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 150
+    },
+    {
+     "rm": "RM-FAT-01",
+     "kg": 27
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 41
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.2
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 1
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 3.5
+    },
+    {
+     "rm": "RM-SWT-02",
+     "kg": 7.5
+    },
+    {
+     "rm": "RM-FLV-03",
+     "kg": 0.05
+    },
+    {
+     "rm": "RM-FLV-04",
+     "kg": 0.275
+    },
+    {
+     "rm": "RM-DRY-02",
+     "kg": 0.6
+    },
+    {
+     "rm": "RM-CHM-04",
+     "kg": 0.15
+    }
+   ],
+   "total_kg": 231.275,
+   "net_kg": 199.4,
+   "yield": 44.92,
+   "piece_g": 6.85,
+   "pieces_per_batch": 29109
+  },
+  {
+   "code": "SF-DGH-SML-CIN",
+   "name": "عجينة سماش محلي قرفة",
+   "kind": "DGH",
+   "line": "BIS",
+   "for_product": "FG-SML-CIN",
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 150
+    },
+    {
+     "rm": "RM-FAT-01",
+     "kg": 27
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 36.5
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.05
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 1
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 3.5
+    },
+    {
+     "rm": "RM-SWT-02",
+     "kg": 7.5
+    },
+    {
+     "rm": "RM-FLV-06",
+     "kg": 0.15
+    },
+    {
+     "rm": "RM-INC-03",
+     "kg": 0.8
+    },
+    {
+     "rm": "RM-DRY-02",
+     "kg": 0.6
+    },
+    {
+     "rm": "RM-CHM-04",
+     "kg": 0.15
+    },
+    {
+     "rm": "RM-SWT-04",
+     "kg": 5
+    }
+   ],
+   "total_kg": 232.25,
+   "net_kg": 199.747,
+   "yield": 45,
+   "piece_g": 6.85,
+   "pieces_per_batch": 29160
+  },
+  {
+   "code": "SF-DGH-SME-VAN",
+   "name": "عجينة سماش تصدير فانيليا",
+   "kind": "DGH",
+   "line": "BIS",
+   "for_product": "FG-SME-VAN",
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 150
+    },
+    {
+     "rm": "RM-FAT-01",
+     "kg": 31.5
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 34.5
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.1
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 1
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 3
+    },
+    {
+     "rm": "RM-SWT-02",
+     "kg": 7.5
+    },
+    {
+     "rm": "RM-FLV-01",
+     "kg": 0.25
+    },
+    {
+     "rm": "RM-FLV-03",
+     "kg": 0.15
+    },
+    {
+     "rm": "RM-DRY-02",
+     "kg": 0.6
+    },
+    {
+     "rm": "RM-CHM-04",
+     "kg": 0.15
+    }
+   ],
+   "total_kg": 228.75,
+   "net_kg": 197.6,
+   "yield": 44.52,
+   "piece_g": 6.85,
+   "pieces_per_batch": 28847
+  },
+  {
+   "code": "SF-DGH-SME-BTR",
+   "name": "عجينة سماش تصدير زبدة",
+   "kind": "DGH",
+   "line": "BIS",
+   "for_product": "FG-SME-BTR",
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 150
+    },
+    {
+     "rm": "RM-FAT-01",
+     "kg": 31.5
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 34.5
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.1
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 1
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 3
+    },
+    {
+     "rm": "RM-SWT-02",
+     "kg": 7.5
+    },
+    {
+     "rm": "RM-FLV-03",
+     "kg": 0.05
+    },
+    {
+     "rm": "RM-FLV-04",
+     "kg": 0.275
+    },
+    {
+     "rm": "RM-DRY-02",
+     "kg": 0.6
+    },
+    {
+     "rm": "RM-CHM-04",
+     "kg": 0.15
+    }
+   ],
+   "total_kg": 228.675,
+   "net_kg": 197.4,
+   "yield": 44.47,
+   "piece_g": 6.85,
+   "pieces_per_batch": 28818
+  },
+  {
+   "code": "SF-DGH-SME-CIN",
+   "name": "عجينة سماش تصدير قرفة",
+   "kind": "DGH",
+   "line": "BIS",
+   "for_product": "FG-SME-CIN",
+   "ingredients": [
+    {
+     "rm": "RM-FLR-01",
+     "kg": 150
+    },
+    {
+     "rm": "RM-FAT-01",
+     "kg": 31
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 30
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.05
+    },
+    {
+     "rm": "RM-CHM-02",
+     "kg": 1
+    },
+    {
+     "rm": "RM-CHM-03",
+     "kg": 3
+    },
+    {
+     "rm": "RM-SWT-02",
+     "kg": 7.5
+    },
+    {
+     "rm": "RM-FLV-06",
+     "kg": 0.15
+    },
+    {
+     "rm": "RM-INC-03",
+     "kg": 0.8
+    },
+    {
+     "rm": "RM-DRY-02",
+     "kg": 0.6
+    },
+    {
+     "rm": "RM-CHM-04",
+     "kg": 0.15
+    },
+    {
+     "rm": "RM-SWT-04",
+     "kg": 5
+    }
+   ],
+   "total_kg": 229.25,
+   "net_kg": 197.247,
+   "yield": 44.44,
+   "piece_g": 6.85,
+   "pieces_per_batch": 28795
+  },
+  {
+   "code": "SF-CRM-MX-VAN",
+   "name": "كريمة ماكسيمام فانيليا",
+   "kind": "CRM",
+   "line": "WF",
+   "for_product": "FG-MX-VAN",
+   "ingredients": [
+    {
+     "rm": "RM-FAT-01",
+     "kg": 30
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 45
+    },
+    {
+     "rm": "RM-FLV-01",
+     "kg": 0.12
+    },
+    {
+     "rm": "RM-DRY-01",
+     "kg": 6
+    },
+    {
+     "rm": "RM-CHM-06",
+     "kg": 0.2
+    },
+    {
+     "rm": "RM-FLR-03",
+     "kg": 2.5
+    }
+   ],
+   "total_kg": 83.82,
+   "net_kg": 82.144,
+   "yield": 55.49,
+   "pack_g": 33
+  },
+  {
+   "code": "SF-CRM-MX-CHO",
+   "name": "كريمة ماكسيمام شيكولاتة",
+   "kind": "CRM",
+   "line": "WF",
+   "for_product": "FG-MX-CHO",
+   "ingredients": [
+    {
+     "rm": "RM-FAT-01",
+     "kg": 33
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 55
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.2
+    },
+    {
+     "rm": "RM-FLV-05",
+     "kg": 0.18
+    },
+    {
+     "rm": "RM-DRY-02",
+     "kg": 1.5
+    },
+    {
+     "rm": "RM-DRY-01",
+     "kg": 1.5
+    },
+    {
+     "rm": "RM-CHM-06",
+     "kg": 0.18
+    },
+    {
+     "rm": "RM-COC-02",
+     "kg": 5
+    },
+    {
+     "rm": "RM-FLV-02",
+     "kg": 0.02
+    }
+   ],
+   "total_kg": 96.58,
+   "net_kg": 94.648,
+   "yield": 63.94,
+   "pack_g": 33
+  },
+  {
+   "code": "SF-CRM-KW-VAN",
+   "name": "كريمة كوكا ويفر فانيليا",
+   "kind": "CRM",
+   "line": "WF",
+   "for_product": "FG-KW-VAN",
+   "ingredients": [
+    {
+     "rm": "RM-FAT-01",
+     "kg": 37.5
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 93.75
+    },
+    {
+     "rm": "RM-FLV-01",
+     "kg": 0.3
+    },
+    {
+     "rm": "RM-FLV-05",
+     "kg": 0.3
+    },
+    {
+     "rm": "RM-CHM-06",
+     "kg": 0.5
+    }
+   ],
+   "total_kg": 132.35,
+   "net_kg": 129.703,
+   "yield": 76
+  },
+  {
+   "code": "SF-CRM-KW-STR",
+   "name": "كريمة كوكا ويفر فراولة",
+   "kind": "CRM",
+   "line": "WF",
+   "for_product": "FG-KW-STR",
+   "ingredients": [
+    {
+     "rm": "RM-FAT-01",
+     "kg": 37.5
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 93.75
+    },
+    {
+     "rm": "RM-FLV-01",
+     "kg": 0.2
+    },
+    {
+     "rm": "RM-FLV-09",
+     "kg": 0.3
+    },
+    {
+     "rm": "RM-FLV-05",
+     "kg": 0.3
+    },
+    {
+     "rm": "RM-CLR-03",
+     "kg": 0.25
+    },
+    {
+     "rm": "RM-CHM-06",
+     "kg": 0.5
+    }
+   ],
+   "total_kg": 132.8,
+   "net_kg": 130.144,
+   "yield": 76.3
+  },
+  {
+   "code": "SF-CRM-KW-CHO",
+   "name": "كريمة كوكا ويفر شيكولاتة",
+   "kind": "CRM",
+   "line": "WF",
+   "for_product": "FG-KW-CHO",
+   "ingredients": [
+    {
+     "rm": "RM-FAT-01",
+     "kg": 37.5
+    },
+    {
+     "rm": "RM-SWT-01",
+     "kg": 93.75
+    },
+    {
+     "rm": "RM-CHM-01",
+     "kg": 0.05
+    },
+    {
+     "rm": "RM-FLV-01",
+     "kg": 0.125
+    },
+    {
+     "rm": "RM-FLV-12",
+     "kg": 0.25
+    },
+    {
+     "rm": "RM-COC-01",
+     "kg": 3
+    },
+    {
+     "rm": "RM-FLV-05",
+     "kg": 0.3
+    },
+    {
+     "rm": "RM-CHM-06",
+     "kg": 0.5
+    },
+    {
+     "rm": "RM-COC-02",
+     "kg": 2
+    }
+   ],
+   "total_kg": 137.475,
+   "net_kg": 134.726,
+   "yield": 79
+  }
+ ],
+ "lines": {
+  "BIS": "خط البسكوت السادة (S1/S2 في تطبيق العجان)",
+  "WF": "خط الويفر"
+ },
+ "open_questions": [
+  "وحدة «عائد العجنة»: كراتين أم شيء آخر؟",
+  "بلانيت زبدة: لا يوجد صافي وزن ولا عائد ولا وزن قطعة في الملف (حسبنا الإجمالي 259.55 كجم)",
+  "سايب سادة وكاكاو: لا يوجد عائد ولا وزن قطعة",
+  "أوزان العبوات (جم) لكل منتج غير موجودة إلا ويفر ماكسيمام 33 جم",
+  "عائد عجين الويفر مختلف بين ماكسيمام (40.28) وكوكا ويفر (27.34) رغم أن التركيبة واحدة",
+  "المنتجات الساندوتش وباقي النكهات (شوفان، عالي البروتين، حبوب كاملة) غير موجودة في الملف",
+  "تركيبات كيميتزو (البسكوت والحشو) وعدد البسكوت في الإسطمبة ووزن القطعة",
+  "أكياس شفاف للبرانيك: لأي استعمال؟",
+  "ماي مور وبلانيت جوز هند: محتاجين التركيبة ووزن القطعة",
+  "أرصدة بالسالب في الموجود فعليًا (فركتوز ‎-191، لسيثين ‎-140، شرش لبن ‎-15): غالبًا صرف متسجل أكتر من الوارد، محتاجة جرد",
+  "زبدة طبيعي عند فرايداي اعتبرناها نفس RM-FAT-04 زبدة",
+  "خامات مالهاش رصيد في الملف (فانيليا كريستال للمصنع، إسنس فانيليا/قرفة، قرفة، مكسب طعم كاكاو) وأرصدة اكسكلوسيف",
+  "كوكا ويفر شيكولاتة وفراولة: الملف فيه رقم واحد جنبه «تصدير»؛ اعتبرناه تصدير والمحلي مش متسجل. صح؟",
+  "منتجات غزل (الحاج فيصل): الأسماء والتركيبات والإسطمبات ووزن الكرتونة، وعدد العجنات للطن بعد ما التركيبات توصل",
+  "عدد العلب في الكرتونة وكمية ورق التغليف (كجم) للكرتونة لكل منتج (الحقل pack_per_carton، بيستعمله تطبيق مدير الإنتاج لحساب نقص التعبئة)"
+ ],
+ "moulds": [
+  {
+   "code": "MLD-RB-RND",
+   "name": "ريتش مدور صغير",
+   "products": [
+    "FG-RB-BTR"
+   ]
+  },
+  {
+   "code": "MLD-RB-RCT",
+   "name": "ريتش بيك مستطيل",
+   "products": [
+    "FG-RB-ORG",
+    "FG-RB-CNT",
+    "FG-RB-MLK"
+   ]
+  },
+  {
+   "code": "MLD-SM",
+   "name": "سماش (محلي وتصدير)",
+   "products": [
+    "FG-SML-VAN",
+    "FG-SML-BTR",
+    "FG-SML-CIN",
+    "FG-SME-VAN",
+    "FG-SME-BTR",
+    "FG-SME-CIN"
+   ]
+  },
+  {
+   "code": "MLD-MX-RCT",
+   "name": "ماكس مستطيل",
+   "products": [
+    "FG-PL-BTR"
+   ]
+  },
+  {
+   "code": "MLD-SB-VAR",
+   "name": "السايب: إسطمبات متنوعة",
+   "products": [
+    "FG-SB-PLN",
+    "FG-SB-CCO"
+   ],
+   "note": "كل تشغيلة ممكن تبقى على إسطمبة مختلفة"
+  },
+  {
+   "code": "MLD-KZ",
+   "name": "كيميتزو",
+   "products": [
+    "FG-KZ-VHZ",
+    "FG-KZ-CVN",
+    "FG-KZ-DCH"
+   ]
+  },
+  {
+   "code": "MLD-KK",
+   "name": "كوكا (إسطمبة مستقلة)",
+   "products": [
+    "FG-KK"
+   ]
+  }
+ ],
+ "changeover": {
+  "wash_min": 15,
+  "mould_change_min": 25,
+  "parallel": true,
+  "rule": "تغيير الإسطمبة والغسيل بيحصلوا في نفس الوقت (التوقف 25 د). لو المنتج الجاي على نفس الإسطمبة: غسيل بس 15 د.",
+  "source": "المالك 19 ديسمبر 2026",
+  "end_of_day_clean_min": 15
+ },
+ "owners": [
+  {
+   "code": "F",
+   "name": "المصنع"
+  },
+  {
+   "code": "SM",
+   "name": "سماش"
+  },
+  {
+   "code": "FR",
+   "name": "فرايداي"
+  },
+  {
+   "code": "EX",
+   "name": "اكسكلوسيف"
+  },
+  {
+   "code": "FS",
+   "name": "الحاج فيصل",
+   "note": "علامة غزل (الاسم غالبًا غزل). تشغيل بسكوت سايب في كراتين غزل، الطلب بالطن (3 إلى 5 طن)، عادة على خط سادة 2 (S2) لأن إسطمبات شغله على ماكينة التشكيل الإيطالي. التركيبات وأسماء المنتجات والإسطمبات لسه هتيجي من المالك (22 ديسمبر)."
+  }
+ ],
+ "packaging_materials": [
+  {
+   "code": "PM-BAG-CLR",
+   "name": "اكياس شفاف للبرانيك",
+   "group": "BAG",
+   "group_name": "أكياس",
+   "unit": "كجم",
+   "use": "بيتحط فيها الوزنات جوه غرفة التوزيع (المالك 22 ديسمبر)"
+  },
+  {
+   "code": "PM-BAG-MIX",
+   "name": "اكياس للمعجن",
+   "group": "BAG",
+   "group_name": "أكياس",
+   "unit": "كجم",
+   "use": "أكياس كبيرة بيضا بتتحط جوه بريك بلاستيك تحت ماكينات التغليف، بيتلم فيها البسكوت الريورك (الفرز) طول اليوم وبعدين بيتفضى في شكاير كبيرة (المالك 22 ديسمبر)"
+  },
+  {
+   "code": "PM-BOX-KK",
+   "name": "علب كوكا",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة"
+  },
+  {
+   "code": "PM-BOX-KW-CHO-E",
+   "name": "علب كوكا ويفر شيكولاتة تصدير",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة",
+   "market": "E"
+  },
+  {
+   "code": "PM-BOX-KW-CHO-L",
+   "name": "علب كوكا ويفر شيكولاتة محلي",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة",
+   "market": "L"
+  },
+  {
+   "code": "PM-BOX-KW-STR-E",
+   "name": "علب كوكا ويفر فراولة تصدير",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة",
+   "market": "E"
+  },
+  {
+   "code": "PM-BOX-KW-STR-L",
+   "name": "علب كوكا ويفر فراولة محلي",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة",
+   "market": "L"
+  },
+  {
+   "code": "PM-BOX-KW-VAN-E",
+   "name": "علب كوكا ويفر فانيليا تصدير",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة",
+   "market": "E"
+  },
+  {
+   "code": "PM-BOX-KW-VAN-L",
+   "name": "علب كوكا ويفر فانيليا محلي",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة",
+   "market": "L"
+  },
+  {
+   "code": "PM-BOX-MX-CHO",
+   "name": "علب ويفر ماكسيمام شيكولاتة",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة"
+  },
+  {
+   "code": "PM-BOX-MX-VAN",
+   "name": "علب ويفر ماكسيمام فانيليا",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة"
+  },
+  {
+   "code": "PM-BOX-PL-BTR",
+   "name": "علب بلانت زبدة",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة"
+  },
+  {
+   "code": "PM-BOX-PL-CNT",
+   "name": "علب بلانت جوزهند",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة"
+  },
+  {
+   "code": "PM-BOX-RB-BTR",
+   "name": "علب ريتش بيك زبدة",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة"
+  },
+  {
+   "code": "PM-BOX-RB-CNT",
+   "name": "علب ريتش بيك بجوز الهند",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة"
+  },
+  {
+   "code": "PM-BOX-RB-MLK",
+   "name": "علب ريتش بيك بالحليب",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة"
+  },
+  {
+   "code": "PM-BOX-RB-ORG",
+   "name": "علب ريتش بيك برتقال",
+   "group": "BOX",
+   "group_name": "علب",
+   "unit": "علبة"
+  },
+  {
+   "code": "PM-CTN-GZL",
+   "name": "كرتون غزل",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة",
+   "owner_hint": "FS",
+   "use": "بسكوت سايب للحاج فيصل (علامة غزل)"
+  },
+  {
+   "code": "PM-CTN-KK",
+   "name": "كرتون كوكا",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة"
+  },
+  {
+   "code": "PM-CTN-KW-CHO-E",
+   "name": "كرتون كوكا ويفر شيكولاتة تصدير",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة",
+   "market": "E"
+  },
+  {
+   "code": "PM-CTN-KW-CHO-L",
+   "name": "كرتون كوكا ويفر شيكولاتة محلي",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة",
+   "market": "L"
+  },
+  {
+   "code": "PM-CTN-KW-STR-E",
+   "name": "كرتون كوكا ويفر فراولة تصدير",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة",
+   "market": "E"
+  },
+  {
+   "code": "PM-CTN-KW-STR-L",
+   "name": "كرتون كوكا ويفر فراولة محلي",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة",
+   "market": "L"
+  },
+  {
+   "code": "PM-CTN-KW-VAN-E",
+   "name": "كرتون كوكا ويفر فانيليا تصدير",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة",
+   "market": "E"
+  },
+  {
+   "code": "PM-CTN-KW-VAN-L",
+   "name": "كرتون كوكا ويفر فانيليا محلي",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة",
+   "market": "L"
+  },
+  {
+   "code": "PM-CTN-MX-CHO",
+   "name": "كرتون ويفر ماكسيمام شيكولاتة",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة"
+  },
+  {
+   "code": "PM-CTN-MX-VAN",
+   "name": "كرتون ويفر ماكسيمام فانيليا",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة"
+  },
+  {
+   "code": "PM-CTN-PL",
+   "name": "كرتون بلانت",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة"
+  },
+  {
+   "code": "PM-CTN-RB-BTR",
+   "name": "كرتون ريتش بيك زبدة",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة"
+  },
+  {
+   "code": "PM-CTN-RB-CNT",
+   "name": "كرتون ريتش بيك بجوز الهند",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة"
+  },
+  {
+   "code": "PM-CTN-RB-MLK",
+   "name": "كرتون ريتش بيك بالحليب",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة"
+  },
+  {
+   "code": "PM-CTN-RB-ORG",
+   "name": "كرتون ريتش بيك برتقال",
+   "group": "CTN",
+   "group_name": "كراتين",
+   "unit": "كرتونة"
+  },
+  {
+   "code": "PM-FLM-KK",
+   "name": "ورق تغليف كوكا",
+   "group": "FLM",
+   "group_name": "ورق تغليف (رول)",
+   "unit": "كجم"
+  },
+  {
+   "code": "PM-FLM-KW-CHO",
+   "name": "ورق تغليف كوكا ويفر شيكولاتة",
+   "group": "FLM",
+   "group_name": "ورق تغليف (رول)",
+   "unit": "كجم",
+   "market": "L+E",
+   "note": "رصيد واحد للمحلي والتصدير (المالك 22 ديسمبر)"
+  },
+  {
+   "code": "PM-FLM-KW-STR",
+   "name": "ورق تغليف كوكا ويفر فراولة",
+   "group": "FLM",
+   "group_name": "ورق تغليف (رول)",
+   "unit": "كجم",
+   "market": "L+E",
+   "note": "رصيد واحد للمحلي والتصدير (المالك 22 ديسمبر)"
+  },
+  {
+   "code": "PM-FLM-KW-VAN",
+   "name": "ورق تغليف كوكا ويفر فانيليا",
+   "group": "FLM",
+   "group_name": "ورق تغليف (رول)",
+   "unit": "كجم",
+   "market": "L+E",
+   "note": "رصيد واحد للمحلي والتصدير (المالك 22 ديسمبر)"
+  },
+  {
+   "code": "PM-FLM-MX-CHO",
+   "name": "ورق تغليف ويفر ماكسيمام شيكولاتة",
+   "group": "FLM",
+   "group_name": "ورق تغليف (رول)",
+   "unit": "كجم"
+  },
+  {
+   "code": "PM-FLM-MX-VAN",
+   "name": "ورق تغليف ويفر ماكسيمام فانيليا",
+   "group": "FLM",
+   "group_name": "ورق تغليف (رول)",
+   "unit": "كجم"
+  },
+  {
+   "code": "PM-FLM-PL-BTR",
+   "name": "ورق تغليف بلانت زبدة",
+   "group": "FLM",
+   "group_name": "ورق تغليف (رول)",
+   "unit": "كجم"
+  },
+  {
+   "code": "PM-FLM-PL-CNT",
+   "name": "ورق تغليف بلانت جوزهند",
+   "group": "FLM",
+   "group_name": "ورق تغليف (رول)",
+   "unit": "كجم"
+  },
+  {
+   "code": "PM-FLM-RB-BTR",
+   "name": "ورق تغليف ريتش بيك زبدة",
+   "group": "FLM",
+   "group_name": "ورق تغليف (رول)",
+   "unit": "كجم"
+  },
+  {
+   "code": "PM-FLM-RB-CNT",
+   "name": "ورق تغليف ريتش بيك بجوزالهند",
+   "group": "FLM",
+   "group_name": "ورق تغليف (رول)",
+   "unit": "كجم"
+  },
+  {
+   "code": "PM-FLM-RB-MLK",
+   "name": "ورق تغليف ريتش بيك بالحليب",
+   "group": "FLM",
+   "group_name": "ورق تغليف (رول)",
+   "unit": "كجم"
+  },
+  {
+   "code": "PM-FLM-RB-ORG",
+   "name": "ورق تغليف ريتش بيك برتقال",
+   "group": "FLM",
+   "group_name": "ورق تغليف (رول)",
+   "unit": "كجم"
+  },
+  {
+   "code": "PM-TAP-NAR",
+   "name": "بكر لازق-رفيع",
+   "group": "TAP",
+   "group_name": "لاصق",
+   "unit": "بكرة"
+  },
+  {
+   "code": "PM-TAP-WID",
+   "name": "لاصق عريض",
+   "group": "TAP",
+   "group_name": "لاصق",
+   "unit": "بكرة"
+  }
+ ],
+ "stock_snapshot": {
+  "as_of": "2026-12-22",
+  "source": "قائمة الخامات ومواد التعبئة والتغليف والمنتج التام.xlsx",
+  "owner_note": "الرصيد بالسالب لمالك = استعمل من خامة مالك تاني ومديون له (مثلًا المصنع استعمل دقيق سماش). المجموع = الموجود فعليًا في أرض المصنع. سماش وفرايداي بنشتغل لهم مصنعية وبيوردوا خاماتهم؛ أحيانًا بنديهم من خاماتنا (بنحاسبهم أو بيعوضونا بخامات بديلة)، وأحيانًا بنستعمل خاماتهم لما نتزنق أو المخزن مفيهوش مكان وبعدين نعوضهم (المالك 22 ديسمبر).",
+  "raw_materials": [
+   {
+    "code": "RM-FLR-01",
+    "unit": "كجم",
+    "by_owner": {
+     "F": -9402.629,
+     "SM": 11578.15,
+     "FR": 16750
+    },
+    "physical_total": 18925.521
+   },
+   {
+    "code": "RM-FAT-01",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 2343.463,
+     "SM": -1593.827,
+     "FR": 4200
+    },
+    "physical_total": 4949.636
+   },
+   {
+    "code": "RM-SWT-01",
+    "unit": "كجم",
+    "by_owner": {
+     "F": -891.868,
+     "SM": 1950.403,
+     "FR": 5155
+    },
+    "physical_total": 6213.535
+   },
+   {
+    "code": "RM-CHM-01",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 119.005,
+     "SM": -12.6,
+     "FR": 32.2
+    },
+    "physical_total": 138.605
+   },
+   {
+    "code": "RM-CHM-02",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 196.285,
+     "SM": -39.867,
+     "FR": 125.6
+    },
+    "physical_total": 282.018
+   },
+   {
+    "code": "RM-CHM-03",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 2232.573,
+     "SM": -95.773,
+     "FR": 296.3
+    },
+    "physical_total": 2433.1
+   },
+   {
+    "code": "RM-SWT-02",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 62.665,
+     "SM": -253.777,
+     "FR": 740
+    },
+    "physical_total": 548.888
+   },
+   {
+    "code": "RM-FLV-01",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 11.709,
+     "SM": -6.753
+    },
+    "physical_total": 4.956
+   },
+   {
+    "code": "RM-FLV-04",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 113.533,
+     "FR": 34.25
+    },
+    "physical_total": 147.783
+   },
+   {
+    "code": "RM-FLV-07",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 54.583,
+     "FR": 38.1
+    },
+    "physical_total": 92.683
+   },
+   {
+    "code": "RM-FLV-08",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 21.502
+    },
+    "physical_total": 21.502
+   },
+   {
+    "code": "RM-FLV-09",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 0.4
+    },
+    "physical_total": 0.4
+   },
+   {
+    "code": "RM-CLR-01",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 41
+    },
+    "physical_total": 41
+   },
+   {
+    "code": "RM-COC-01",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 27
+    },
+    "physical_total": 27
+   },
+   {
+    "code": "RM-FLV-05",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 47.527
+    },
+    "physical_total": 47.527
+   },
+   {
+    "code": "RM-INC-01",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 250
+    },
+    "physical_total": 250
+   },
+   {
+    "code": "RM-DRY-02",
+    "unit": "كجم",
+    "by_owner": {
+     "F": -15.723,
+     "SM": 0.62,
+     "FR": 238.3
+    },
+    "physical_total": 223.197
+   },
+   {
+    "code": "RM-DRY-01",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 57.167,
+     "SM": 4.36,
+     "FR": 238.3
+    },
+    "physical_total": 299.827
+   },
+   {
+    "code": "RM-CLR-02",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 70.75
+    },
+    "physical_total": 70.75
+   },
+   {
+    "code": "RM-CLR-03",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 0.5
+    },
+    "physical_total": 0.5
+   },
+   {
+    "code": "RM-CHM-06",
+    "unit": "كجم",
+    "by_owner": {
+     "F": -137.646,
+     "SM": -2.85,
+     "FR": 355.2
+    },
+    "physical_total": 214.704
+   },
+   {
+    "code": "RM-CHM-04",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 12.867,
+     "SM": -2.967,
+     "FR": 19.95
+    },
+    "physical_total": 29.85
+   },
+   {
+    "code": "RM-FLR-03",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 79.5
+    },
+    "physical_total": 79.5
+   },
+   {
+    "code": "RM-FLV-10",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 5.6
+    },
+    "physical_total": 5.6
+   },
+   {
+    "code": "RM-SWT-04",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 50.76
+    },
+    "physical_total": 50.76
+   },
+   {
+    "code": "RM-FLV-11",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 2
+    },
+    "physical_total": 2
+   },
+   {
+    "code": "RM-CLR-04",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 2
+    },
+    "physical_total": 2
+   },
+   {
+    "code": "RM-SWT-03",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 25
+    },
+    "physical_total": 25
+   },
+   {
+    "code": "RM-COC-02",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 61
+    },
+    "physical_total": 61
+   },
+   {
+    "code": "RM-FAT-02",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 109.6
+    },
+    "physical_total": 109.6
+   },
+   {
+    "code": "RM-INC-02",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 330,
+     "FR": 675
+    },
+    "physical_total": 1005
+   },
+   {
+    "code": "RM-FAT-03",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 585
+    },
+    "physical_total": 585
+   },
+   {
+    "code": "RM-FAT-04",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 165,
+     "FR": 388
+    },
+    "physical_total": 553
+   },
+   {
+    "code": "RM-DRY-03",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 24.975
+    },
+    "physical_total": 24.975
+   },
+   {
+    "code": "RM-CHM-05",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 34.5
+    },
+    "physical_total": 34.5
+   },
+   {
+    "code": "RM-FLR-02",
+    "unit": "كجم",
+    "by_owner": {
+     "FR": 1122.0
+    },
+    "physical_total": 1122.0
+   },
+   {
+    "code": "RM-FLV-02",
+    "unit": "كجم",
+    "by_owner": {
+     "FR": 14.5
+    },
+    "physical_total": 14.5
+   }
+  ],
+  "packaging": [
+   {
+    "code": "PM-BAG-CLR",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 420
+    }
+   },
+   {
+    "code": "PM-BAG-MIX",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 7
+    }
+   },
+   {
+    "code": "PM-BOX-KK",
+    "unit": "علبة",
+    "by_owner": {
+     "F": 21808
+    }
+   },
+   {
+    "code": "PM-BOX-KW-CHO-E",
+    "unit": "علبة",
+    "by_owner": {
+     "F": 23995
+    }
+   },
+   {
+    "code": "PM-BOX-KW-CHO-L",
+    "unit": "علبة",
+    "by_owner": {},
+    "note": "مفيش رصيد متسجل في الملف"
+   },
+   {
+    "code": "PM-BOX-KW-STR-E",
+    "unit": "علبة",
+    "by_owner": {
+     "F": 11910
+    }
+   },
+   {
+    "code": "PM-BOX-KW-STR-L",
+    "unit": "علبة",
+    "by_owner": {},
+    "note": "مفيش رصيد متسجل في الملف"
+   },
+   {
+    "code": "PM-BOX-KW-VAN-E",
+    "unit": "علبة",
+    "by_owner": {
+     "F": 4150
+    }
+   },
+   {
+    "code": "PM-BOX-KW-VAN-L",
+    "unit": "علبة",
+    "by_owner": {
+     "F": 12333
+    }
+   },
+   {
+    "code": "PM-BOX-MX-CHO",
+    "unit": "علبة",
+    "by_owner": {
+     "F": 44552
+    }
+   },
+   {
+    "code": "PM-BOX-MX-VAN",
+    "unit": "علبة",
+    "by_owner": {
+     "F": 100480
+    }
+   },
+   {
+    "code": "PM-BOX-PL-BTR",
+    "unit": "علبة",
+    "by_owner": {
+     "FR": 65450
+    }
+   },
+   {
+    "code": "PM-BOX-PL-CNT",
+    "unit": "علبة",
+    "by_owner": {
+     "FR": 46718
+    }
+   },
+   {
+    "code": "PM-BOX-RB-BTR",
+    "unit": "علبة",
+    "by_owner": {
+     "F": 33485
+    }
+   },
+   {
+    "code": "PM-BOX-RB-CNT",
+    "unit": "علبة",
+    "by_owner": {
+     "F": 133792
+    }
+   },
+   {
+    "code": "PM-BOX-RB-MLK",
+    "unit": "علبة",
+    "by_owner": {
+     "F": 47149
+    }
+   },
+   {
+    "code": "PM-BOX-RB-ORG",
+    "unit": "علبة",
+    "by_owner": {
+     "F": 27102
+    }
+   },
+   {
+    "code": "PM-CTN-GZL",
+    "unit": "كرتونة",
+    "by_owner": {
+     "F": 1210
+    }
+   },
+   {
+    "code": "PM-CTN-KK",
+    "unit": "كرتونة",
+    "by_owner": {
+     "F": 3028
+    }
+   },
+   {
+    "code": "PM-CTN-KW-CHO-E",
+    "unit": "كرتونة",
+    "by_owner": {
+     "F": 1744
+    }
+   },
+   {
+    "code": "PM-CTN-KW-CHO-L",
+    "unit": "كرتونة",
+    "by_owner": {},
+    "note": "مفيش رصيد متسجل في الملف"
+   },
+   {
+    "code": "PM-CTN-KW-STR-E",
+    "unit": "كرتونة",
+    "by_owner": {
+     "F": 2175
+    }
+   },
+   {
+    "code": "PM-CTN-KW-STR-L",
+    "unit": "كرتونة",
+    "by_owner": {
+     "F": 3350
+    }
+   },
+   {
+    "code": "PM-CTN-KW-VAN-E",
+    "unit": "كرتونة",
+    "by_owner": {
+     "F": 3225
+    }
+   },
+   {
+    "code": "PM-CTN-KW-VAN-L",
+    "unit": "كرتونة",
+    "by_owner": {
+     "F": 4890
+    }
+   },
+   {
+    "code": "PM-CTN-MX-CHO",
+    "unit": "كرتونة",
+    "by_owner": {
+     "F": 5379
+    }
+   },
+   {
+    "code": "PM-CTN-MX-VAN",
+    "unit": "كرتونة",
+    "by_owner": {
+     "F": 12160
+    }
+   },
+   {
+    "code": "PM-CTN-PL",
+    "unit": "كرتونة",
+    "by_owner": {
+     "FR": 6452
+    }
+   },
+   {
+    "code": "PM-CTN-RB-BTR",
+    "unit": "كرتونة",
+    "by_owner": {
+     "F": 4210
+    }
+   },
+   {
+    "code": "PM-CTN-RB-CNT",
+    "unit": "كرتونة",
+    "by_owner": {
+     "F": 8906
+    }
+   },
+   {
+    "code": "PM-CTN-RB-MLK",
+    "unit": "كرتونة",
+    "by_owner": {
+     "F": 13107
+    }
+   },
+   {
+    "code": "PM-CTN-RB-ORG",
+    "unit": "كرتونة",
+    "by_owner": {
+     "F": 2326
+    }
+   },
+   {
+    "code": "PM-FLM-KK",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 10
+    }
+   },
+   {
+    "code": "PM-FLM-KW-CHO",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 422.396
+    }
+   },
+   {
+    "code": "PM-FLM-KW-STR",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 826.32
+    }
+   },
+   {
+    "code": "PM-FLM-KW-VAN",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 9.365
+    }
+   },
+   {
+    "code": "PM-FLM-MX-CHO",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 363.348
+    }
+   },
+   {
+    "code": "PM-FLM-MX-VAN",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 907.681
+    }
+   },
+   {
+    "code": "PM-FLM-PL-BTR",
+    "unit": "كجم",
+    "by_owner": {
+     "FR": 654.031
+    }
+   },
+   {
+    "code": "PM-FLM-PL-CNT",
+    "unit": "كجم",
+    "by_owner": {
+     "FR": 627.789
+    }
+   },
+   {
+    "code": "PM-FLM-RB-BTR",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 862.991
+    }
+   },
+   {
+    "code": "PM-FLM-RB-CNT",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 1727.626
+    }
+   },
+   {
+    "code": "PM-FLM-RB-MLK",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 1466.688
+    }
+   },
+   {
+    "code": "PM-FLM-RB-ORG",
+    "unit": "كجم",
+    "by_owner": {
+     "F": 1635.165
+    }
+   },
+   {
+    "code": "PM-TAP-NAR",
+    "unit": "بكرة",
+    "by_owner": {
+     "F": 567
+    }
+   },
+   {
+    "code": "PM-TAP-WID",
+    "unit": "بكرة",
+    "by_owner": {
+     "F": 296
+    }
+   }
+  ],
+  "finished_goods": [
+   {
+    "code": "FG-RB-MLK",
+    "unit": "كرتونة",
+    "qty": 0
+   },
+   {
+    "code": "FG-RB-CNT",
+    "unit": "كرتونة",
+    "qty": 0
+   },
+   {
+    "code": "FG-RB-BTR",
+    "unit": "كرتونة",
+    "qty": 0
+   },
+   {
+    "code": "FG-RB-ORG",
+    "unit": "كرتونة",
+    "qty": 0
+   },
+   {
+    "code": "FG-MM",
+    "unit": "كرتونة",
+    "qty": 0
+   },
+   {
+    "code": "FG-MX-CHO",
+    "unit": "كرتونة",
+    "qty": 1962
+   },
+   {
+    "code": "FG-MX-VAN",
+    "unit": "كرتونة",
+    "qty": 2949
+   },
+   {
+    "code": "FG-KK",
+    "unit": "كرتونة",
+    "qty": 0
+   },
+   {
+    "code": "FG-KW-CHO",
+    "unit": "كرتونة",
+    "qty": 232
+   },
+   {
+    "code": "FG-KW-VAN",
+    "unit": "كرتونة",
+    "qty": 21
+   },
+   {
+    "code": "FG-KW-STR",
+    "unit": "كرتونة",
+    "qty": 128
+   },
+   {
+    "code": "FG-PL-BTR",
+    "unit": "كرتونة",
+    "qty": 133
+   },
+   {
+    "code": "FG-PL-CNT",
+    "unit": "كرتونة",
+    "qty": 756
+   }
+  ],
+  "unmatched": [],
+  "market_note": "كوكا ويفر: علب وكراتين كل نكهة ليها رصيدين (L محلي / E تصدير)، والورق رصيد واحد. في الملف: الرقم في عمود «مصنع» = محلي والرقم جنبه = تصدير؛ ولو مكتوب جنبه «تصدير» بس، اعتبرنا الرقم كله تصدير والمحلي مش متسجل (قراءتنا)."
+ }
+}

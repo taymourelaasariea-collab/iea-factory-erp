@@ -1,0 +1,1384 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تطبيق مدير الإنتاج</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="root"></div>
+
+<template id="app-template">
+<div class="app ctr" dir="rtl" style="width: 100%; max-width: 560px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; background: #F4F3EF; color: #1B1B18; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; display: flex; flex-direction: column">
+
+<div style="background: #1B1B18; color: #FFFFFF; padding: 7px 18px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; font-weight: 600">
+  <span>{{dateText}}</span>
+  <span style="font-size: 17px; font-weight: 700">{{timeText}}</span>
+</div>
+
+<sc-if value="{{isIn}}" hint-placeholder-val="{{ true }}">
+<div style="background: #FFFFFF; border-bottom: 1px solid #E3E1DA; padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+  <div style="display: flex; flex-direction: column; gap: 2px">
+    <div style="font-size: 17px; font-weight: 700">{{meHead}}</div>
+    <div style="font-size: 13px; color: #5F5E58">{{meSub}}</div>
+  </div>
+  <div style="display: flex; align-items: center; gap: 6px; background: {{netBg}}; color: {{netFg}}; border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 600">
+    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="{{netDot}}"></circle></svg>
+    {{netText}}
+  </div>
+</div>
+<sc-for list="{{gmBanners}}" as="g" hint-placeholder-count="1">
+<div role="alert" style="margin: 10px 16px 0; background: #8A4500; color: #FFFFFF; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+  <span style="font-size: 16px; font-weight: 700">المدير العام عايز يناقشك</span>
+  <span style="font-size: 15px">{{g.title}}</span>
+  <sc-if value="{{g.note}}" hint-placeholder-val="{{ true }}"><span style="font-size: 14px">«{{g.note}}»</span></sc-if>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+    <button type="button" onClick="{{g.going}}" style="height: 44px; padding: 0 16px; border-radius: 12px; border: none; background: #FFFFFF; color: #8A4500; font-size: 15px; font-weight: 700">{{g.goLabel}}</button>
+    <button type="button" onClick="{{g.open}}" style="height: 44px; padding: 0 16px; border-radius: 12px; border: 2px solid #FFFFFF; background: transparent; color: #FFFFFF; font-size: 15px; font-weight: 700">التفاصيل</button>
+  </div>
+</div>
+</sc-for>
+<sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}">
+<div style="position: sticky; top: 0; z-index: 5; background: #F4F3EF; border-bottom: 1px solid #E3E1DA; padding: 8px 12px; display: flex; align-items: center; gap: 10px">
+  <button type="button" onClick="{{goBack}}" aria-label="رجوع خطوة" style="height: 48px; padding: 0 16px; border-radius: 14px; border: 2px solid #D9D7D0; background: #FFFFFF; color: #1B1B18; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 6px">
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+    رجوع
+  </button>
+  <span style="font-size: 14px; color: #5F5E58">{{backTo}}</span>
+</div>
+</sc-if>
+</sc-if>
+
+<div style="flex: 1 0 auto; display: flex; flex-direction: column">
+
+<!-- ===== الدخول ===== -->
+<sc-if value="{{isLogin}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 28px 18px; display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <div style="font-size: 15px; color: #5F5E58">تطبيق المصنع</div>
+    <h1 style="margin: 0; font-size: 28px; font-weight: 700">اكتب رقمك السري</h1>
+    <div style="font-size: 15px; color: #5F5E58">كل واحد له رقم خاص بيه</div>
+  </div>
+  <div dir="ltr" style="display: flex; justify-content: center; gap: 16px; padding: 12px 0">
+    <sc-for list="{{pinDots}}" as="d" hint-placeholder-count="5">
+      <div style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid #1B1B18; background: {{d.bg}}"></div>
+    </sc-for>
+  </div>
+  <sc-if value="{{pinErr}}" hint-placeholder-val="{{ false }}">
+    <div role="alert" style="color: #A11E14; font-size: 15px; font-weight: 600">{{pinErr}}</div>
+  </sc-if>
+  <div dir="ltr" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+    <sc-for list="{{keys}}" as="k" hint-placeholder-count="12">
+      <button type="button" onClick="{{k.press}}" aria-label="{{k.aria}}" style="height: 64px; border-radius: 16px; border: 2px solid #D9D7D0; background: #FFFFFF; color: #1B1B18; font-size: {{k.size}}; font-weight: 700">{{k.label}}</button>
+    </sc-for>
+  </div>
+  <div style="font-size: 13px; color: #5F5E58">للتجربة: <span dir="ltr">22222</span> م. أحمد قطب (مدير الإنتاج) · <span dir="ltr">33333</span> م. إكرامي (نائبه)</div>
+</div>
+</sc-if>
+
+<!-- ===== الرئيسية: عاجل + محتاج قرارك + الخطوط + الأقسام ===== -->
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
+
+  <sc-if value="{{hasUrgent}}" hint-placeholder-val="{{ true }}">
+  <div class="card" style="border: 2px solid #A11E14; background: #FFF7F6">
+    <div style="font-size: 17px; font-weight: 700; color: #A11E14">عاجل · {{urgentN}}</div>
+    <sc-for list="{{urgent}}" as="u" hint-placeholder-count="3">
+      <button type="button" onClick="{{u.go}}" style="min-height: 52px; width: 100%; border-radius: 12px; border: 1px solid #E7B4AE; background: #FFFFFF; color: #1B1B18; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 15px; font-weight: 700; color: #A11E14">{{u.title}}</span>
+        <span style="font-size: 12px; color: #5F5E58">{{u.sub}}</span>
+      </button>
+    </sc-for>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{hasDecide}}" hint-placeholder-val="{{ true }}">
+  <div class="card" style="border: 2px solid #C26A00; background: #FFFBF4">
+    <div style="font-size: 17px; font-weight: 700; color: #8A4500">محتاج قرارك · {{decideTotal}}</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{decide}}" as="d" hint-placeholder-count="4">
+        <button type="button" onClick="{{d.go}}" style="min-height: 44px; padding: 0 14px; border-radius: 12px; border: none; background: #8A4500; color: #FFFFFF; font-size: 15px; font-weight: 700">{{d.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+  </sc-if>
+
+  <div class="sec">الخطوط دلوقتي</div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+    <sc-for list="{{lineCards}}" as="l" hint-placeholder-count="3">
+      <button type="button" onClick="{{l.open}}" style="background: #FFFFFF; border: 2px solid {{l.bd}}; border-radius: 16px; padding: 10px 6px; display: flex; flex-direction: column; gap: 3px; color: #1B1B18">
+        <span style="font-size: 16px; font-weight: 700">{{l.name}}</span>
+        <span style="font-size: 12px; font-weight: 700; color: {{l.fg}}">{{l.state}}</span>
+        <span style="font-size: 12px; color: #5F5E58">{{l.prod}}</span>
+        <span style="font-size: 13px; font-weight: 700">{{l.batch}}</span>
+        <span style="font-size: 12px; color: {{l.lagFg}}">{{l.lag}}</span>
+        <span style="font-size: 12px; color: #5F5E58">{{l.hrs}}</span>
+      </button>
+    </sc-for>
+  </div>
+
+  <button type="button" onClick="{{goAtt}}" class="card" style="cursor: pointer">
+    <span style="font-size: 16px; font-weight: 700">الموارد البشرية اليوم · {{attHead}}</span>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%">
+      <sc-for list="{{attStats}}" as="a" hint-placeholder-count="4">
+        <div style="background: {{a.bg}}; border-radius: 12px; padding: 8px 2px; display: flex; flex-direction: column">
+          <span style="font-size: 20px; font-weight: 700; color: {{a.fg}}">{{a.n}}</span>
+          <span style="font-size: 12px; color: #5F5E58">{{a.label}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <span style="font-size: 13px; color: {{shortFg}}">{{shortText}}</span>
+  </button>
+
+  <div class="sec">الأقسام</div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <sc-for list="{{deptTiles}}" as="t" hint-placeholder-count="11">
+      <button type="button" onClick="{{t.go}}" class="tile" style="border-color: {{t.bd}}">
+        <span>{{t.name}}</span>
+        <span style="font-size: 13px; font-weight: 600; color: {{t.fg}}">{{t.sub}}</span>
+      </button>
+    </sc-for>
+  </div>
+  <div style="font-size: 12px; color: #5F5E58">المخازن والصيانة والجودة والأمن أقسام مستقلة: أرقامها هنا للعرض لحد ما شاشاتهم تتبني وتتربط (لسه).</div>
+  <button type="button" onClick="{{logout}}" style="height: 52px; border-radius: 14px; border: none; background: transparent; color: #A11E14; font-size: 16px; font-weight: 600">مش أنا · خروج</button>
+</div>
+</sc-if>
+
+<!-- ===== فريقي: الموارد البشرية والعمالة ===== -->
+<sc-if value="{{isTeam}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">فريقي</div>
+  <div style="font-size: 13px; color: #5F5E58">{{teamChain}}</div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <sc-for list="{{tiles}}" as="t" hint-placeholder-count="10">
+      <button type="button" onClick="{{t.go}}" class="tile" style="border-color: {{t.bd}}">
+        <span>{{t.name}}</span>
+        <span style="font-size: 13px; font-weight: 600; color: {{t.fg}}">{{t.sub}}</span>
+      </button>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<!-- ===== التوزيع ===== -->
+<sc-if value="{{isDist}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">توزيع الناس على المواقع</div>
+  <div style="font-size: 14px; color: #5F5E58">دوس على أي موقع تغيّر عدده أو تنقل ناس منه وليه. الرقم الكبير = الحاضرين قصاد المطلوب.</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px">
+    <span style="background: #E8F3EC; color: #1F6A34; border-radius: 999px; padding: 4px 10px">تمام</span>
+    <span style="background: #FDF0DC; color: #8A4500; border-radius: 999px; padding: 4px 10px">أقل من المطلوب</span>
+    <span style="background: #FBE6E3; color: #A11E14; border-radius: 999px; padding: 4px 10px">تحت الحد الأدنى</span>
+    <span style="background: #E6EEF8; color: #1D4F8A; border-radius: 999px; padding: 4px 10px">زيادة</span>
+  </div>
+  <sc-for list="{{halls}}" as="h" hint-placeholder-count="3">
+    <div class="sec">{{h.name}}</div>
+    <sc-for list="{{h.sts}}" as="st" hint-placeholder-count="3">
+      <button type="button" onClick="{{st.open}}" style="background: #FFFFFF; border: 2px solid {{st.bd}}; border-radius: 16px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; color: #1B1B18">
+        <span style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 16px; font-weight: 700">{{st.name}}</span>
+          <span style="font-size: 12px; color: #5F5E58">{{st.code}} · {{st.sup}}</span>
+          <span style="font-size: 12px; color: #5F5E58">{{st.roles}}</span>
+        </span>
+        <span style="background: {{st.bg}}; color: {{st.fg}}; border-radius: 12px; padding: 6px 10px; display: flex; flex-direction: column; min-width: 64px">
+          <span style="font-size: 20px; font-weight: 700">{{st.here}}/{{st.need}}</span>
+          <span style="font-size: 11px">{{st.tag}}</span>
+        </span>
+      </button>
+    </sc-for>
+  </sc-for>
+  <div class="card" style="border: 2px dashed #9A988F">
+    <div style="font-size: 17px; font-weight: 700">المجمّع · {{poolCount}}</div>
+    <div style="font-size: 13px; color: #5F5E58">اللي مش متسكنين في موقع النهارده. دوس على الاسم توزّعه.</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{poolPeople}}" as="p" hint-placeholder-count="3">
+        <button type="button" onClick="{{p.open}}" class="chip" style="background: #FFFFFF; color: #1B1B18">{{p.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+  <div class="sec">المهندسين والمشرفين</div>
+  <div style="font-size: 13px; color: #5F5E58">بيتوزعوا زي العمال: دوس على الاسم وغيّر مسؤوليته، أو حط بديل لحد غايب. العجانين بيتنقلوا من شاشة الموقع.</div>
+  <sc-for list="{{leadRows}}" as="p" hint-placeholder-count="7">
+    <button type="button" onClick="{{p.open}}" style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 14px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; color: #1B1B18">
+      <span style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: 700">{{p.name}}</span><span style="font-size: 12px; color: #5F5E58">{{p.sub}}</span></span>
+      <span style="background: {{p.sbg}}; color: {{p.sfg}}; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; flex: 0 0 auto">{{p.att}}</span>
+    </button>
+  </sc-for>
+</div>
+</sc-if>
+
+<!-- ===== موقع واحد ===== -->
+<sc-if value="{{isStation}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="display: flex; flex-direction: column; gap: 2px">
+    <div style="font-size: 24px; font-weight: 700">{{stName}}</div>
+    <div style="font-size: 13px; color: #5F5E58">{{stInfo}}</div>
+  </div>
+  <div style="background: {{stBg}}; color: {{stFg}}; border-radius: 14px; padding: 10px 14px; font-size: 16px; font-weight: 700">{{stStatus}}</div>
+  <div class="card">
+    <sc-for list="{{stSteppers}}" as="x" hint-placeholder-count="2">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+        <span style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 16px; font-weight: 700">{{x.label}}</span>
+          <span style="font-size: 12px; color: #5F5E58">{{x.hint}}</span>
+        </span>
+        <span style="display: flex; align-items: center; gap: 8px">
+          <button type="button" onClick="{{x.minus}}" aria-label="{{x.minusAria}}" class="sbtn" style="width: 48px; padding: 0; font-size: 22px">−</button>
+          <span style="font-size: 24px; font-weight: 700; min-width: 34px">{{x.v}}</span>
+          <button type="button" onClick="{{x.plus}}" aria-label="{{x.plusAria}}" class="sbtn" style="width: 48px; padding: 0; font-size: 22px">+</button>
+        </span>
+      </div>
+    </sc-for>
+  </div>
+  <div class="sec">الناس في الموقع ومهمة كل واحد</div>
+  <sc-for list="{{stPeople}}" as="p" hint-placeholder-count="4">
+    <button type="button" onClick="{{p.open}}" style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; color: #1B1B18">
+      <span style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 16px; font-weight: 700">{{p.name}}</span>
+        <span style="font-size: 12px; color: #5F5E58">{{p.role}}</span>
+        <span style="font-size: 13px">{{p.task}}</span>
+      </span>
+      <span style="background: {{p.sbg}}; color: {{p.sfg}}; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; white-space: nowrap">{{p.att}}</span>
+    </button>
+  </sc-for>
+  <div class="card">
+    <div style="font-size: 16px; font-weight: 700">ضيف حد للموقع ده</div>
+    <div style="font-size: 13px; color: #5F5E58">من المجمّع أو من موقع فيه زيادة. اللي سحبه هينزّل موقعه تحت الحد الأدنى باهت.</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{stAdd}}" as="c" hint-placeholder-count="4">
+        <button type="button" onClick="{{c.pick}}" class="chip" style="background: #FFFFFF; color: {{c.fg}}; border-color: {{c.bd}}; opacity: {{c.op}}">{{c.label}}</button>
+      </sc-for>
+    </div>
+    <sc-if value="{{stAddErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 14px; font-weight: 600">{{stAddErr}}</div></sc-if>
+  </div>
+</div>
+</sc-if>
+
+<!-- ===== كارت الشخص: التسكين والمهمة ===== -->
+<sc-if value="{{isPerson}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="display: flex; flex-direction: column; gap: 2px">
+    <div style="font-size: 24px; font-weight: 700">{{psName}}</div>
+    <div style="font-size: 14px; color: #5F5E58">{{psInfo}}</div>
+    <sc-if value="{{psJobs}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #1D4F8A">{{psJobs}}</div></sc-if>
+    <div style="font-size: 14px; color: #5F5E58">{{psToday}}</div>
+  </div>
+  <div class="card">
+    <div style="font-size: 16px; font-weight: 700">مكانه</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{psSts}}" as="c" hint-placeholder-count="6">
+        <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}; opacity: {{c.op}}">{{c.name}}</button>
+      </sc-for>
+    </div>
+    <sc-if value="{{psStWarn}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 14px; font-weight: 600">{{psStWarn}}</div></sc-if>
+  </div>
+  <div class="card">
+    <div style="font-size: 16px; font-weight: 700">مهمته بالظبط</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{psTasks}}" as="c" hint-placeholder-count="3">
+        <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+      </sc-for>
+    </div>
+    <label style="font-size: 13px; color: #5F5E58" for="pmTaskNote">تفاصيل زيادة (اختياري، زي رقم الماكينة أو المكان)</label>
+    <input id="pmTaskNote" class="field" value="{{psNote}}" onChange="{{setPsNote}}" placeholder="مثلاً: ماكينة تغليف 3">
+  </div>
+  <div class="card" style="background: #F7F6F2">
+    <div style="font-size: 13px; color: #5F5E58">{{psPreviewWho}}</div>
+    <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 3px">
+      <span style="font-size: 16px; font-weight: 700">{{psName}}</span>
+      <span style="font-size: 13px">{{psPrevSt}}</span>
+      <span style="font-size: 14px; font-weight: 700; color: #0E6B63">{{psPrevTask}}</span>
+    </div>
+  </div>
+  <sc-if value="{{psErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 15px; font-weight: 600">{{psErr}}</div></sc-if>
+  <button type="button" onClick="{{savePerson}}" class="pbtn" style="background: {{psSaveBg}}">{{psSaveLabel}}</button>
+</div>
+</sc-if>
+
+<!-- ===== طلبات العمالة ===== -->
+<sc-if value="{{isSup}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">طلبات دعم العمالة</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+    <sc-for list="{{supTabs}}" as="c" hint-placeholder-count="2">
+      <button type="button" onClick="{{c.pick}}" class="chip" style="background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+    </sc-for>
+  </div>
+  <div style="font-size: 13px; color: #5F5E58">{{supHint}}</div>
+  <sc-for list="{{reqCards}}" as="r" hint-placeholder-count="3">
+    <div class="card" style="border: 2px solid {{r.bd}}">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+        <span style="font-size: 17px; font-weight: 700">{{r.title}}</span>
+        <span style="background: {{r.sbg}}; color: {{r.sfg}}; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; white-space: nowrap">{{r.state}}</span>
+      </div>
+      <div style="font-size: 14px">{{r.from}}</div>
+      <div style="font-size: 14px; color: #5F5E58">{{r.detail}}</div>
+      <sc-if value="{{r.done}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; font-weight: 700; color: #1F6A34">{{r.done}}</div></sc-if>
+      <sc-if value="{{r.canAct}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <button type="button" onClick="{{r.act}}" class="pbtn" style="height: 48px; padding: 0 16px; font-size: 16px">{{r.actLabel}}</button>
+          <button type="button" onClick="{{r.reject}}" class="rbtn">{{r.rejLabel}}</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{r.picking}}" hint-placeholder-val="{{ false }}">
+        <div style="background: #F7F6F2; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+          <div style="font-size: 15px; font-weight: 700">{{r.pickHead}}</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{r.cands}}" as="c" hint-placeholder-count="4">
+              <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}; opacity: {{c.op}}">{{c.label}}</button>
+            </sc-for>
+          </div>
+          <sc-if value="{{r.err}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 14px; font-weight: 600">{{r.err}}</div></sc-if>
+          <button type="button" onClick="{{r.send}}" class="pbtn" style="background: {{r.sendBg}}">{{r.sendLabel}}</button>
+        </div>
+      </sc-if>
+    </div>
+  </sc-for>
+</div>
+</sc-if>
+
+<!-- ===== الإجازات ===== -->
+<sc-if value="{{isLv}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">طلبات الإجازات</div>
+  <div style="font-size: 13px; color: #5F5E58">الطلب بيوصلك بعد المشرف المباشر. السنوية لحد 3 أيام والعارضة اعتمادها النهائي عندك، والباقي بيكمل للموارد البشرية والمدير العام حسب اللايحة.</div>
+  <sc-for list="{{lvCards}}" as="r" hint-placeholder-count="3">
+    <div class="card" style="border: 2px solid {{r.bd}}">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+        <span style="font-size: 17px; font-weight: 700">{{r.who}}</span>
+        <span style="background: {{r.sbg}}; color: {{r.sfg}}; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700">{{r.state}}</span>
+      </div>
+      <div style="font-size: 13px; color: #5F5E58">{{r.role}}</div>
+      <div style="font-size: 15px; font-weight: 700">{{r.what}}</div>
+      <div style="font-size: 13px">{{r.bal}}</div>
+      <div style="font-size: 13px; color: #5F5E58">المسار: {{r.path}}</div>
+      <sc-if value="{{r.warn}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 14px; font-weight: 600">{{r.warn}}</div></sc-if>
+      <sc-if value="{{r.open}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <button type="button" onClick="{{r.ok}}" class="pbtn" style="height: 48px; padding: 0 16px; font-size: 16px; background: {{r.okBg}}">{{r.okLabel}}</button>
+          <button type="button" onClick="{{r.no}}" class="rbtn">ارفض</button>
+        </div>
+        <sc-if value="{{r.rejecting}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{r.reasons}}" as="c" hint-placeholder-count="4">
+              <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: #FFFFFF; color: #A11E14; border-color: #E7B4AE">{{c.name}}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </sc-if>
+    </div>
+  </sc-for>
+</div>
+</sc-if>
+
+<!-- ===== الجزاءات ===== -->
+<sc-if value="{{isPn}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">الجزاءات</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+    <sc-for list="{{pnTabs}}" as="c" hint-placeholder-count="3">
+      <button type="button" onClick="{{c.pick}}" class="chip" style="background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+    </sc-for>
+  </div>
+  <div style="font-size: 12px; color: #5F5E58">سلّم الجزاءات مبدئي لحد ما توصل لايحة الجزاءات: لفت نظر ← إنذار كتابي ← خصم ربع يوم ← نص يوم ← يوم ← تحويل للتحقيق.</div>
+
+  <sc-if value="{{pnInbox}}" hint-placeholder-val="{{ true }}">
+    <sc-if value="{{pnInEmpty}}" hint-placeholder-val="{{ false }}"><div style="font-size: 15px; color: #5F5E58">مفيش جزاءات مستنياك.</div></sc-if>
+    <sc-for list="{{pnCards}}" as="r" hint-placeholder-count="3">
+      <div class="card" style="border: 2px solid #C26A00">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <span style="font-size: 17px; font-weight: 700">{{r.who}}</span>
+          <span style="background: #FDF0DC; color: #8A4500; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700">{{r.kind}}</span>
+        </div>
+        <div style="font-size: 13px; color: #5F5E58">{{r.role}}</div>
+        <div style="font-size: 15px">{{r.what}}</div>
+        <div style="font-size: 13px; color: #5F5E58">{{r.by}}</div>
+        <div style="font-size: 13px">{{r.hist}}</div>
+        <div style="background: #F7F6F2; border-radius: 12px; padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <button type="button" onClick="{{r.down}}" class="sbtn" aria-label="خفّف الجزا">خفّف</button>
+          <span style="display: flex; flex-direction: column">
+            <span style="font-size: 12px; color: #5F5E58">{{r.penHead}}</span>
+            <span style="font-size: 16px; font-weight: 700; color: {{r.penFg}}">{{r.pen}}</span>
+          </span>
+          <button type="button" onClick="{{r.up}}" class="sbtn" aria-label="زوّد الجزا">زوّد</button>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <button type="button" onClick="{{r.ok}}" class="pbtn" style="height: 48px; padding: 0 16px; font-size: 16px">{{r.okLabel}}</button>
+          <button type="button" onClick="{{r.no}}" class="rbtn">{{r.noLabel}}</button>
+        </div>
+      </div>
+    </sc-for>
+  </sc-if>
+
+  <sc-if value="{{pnNew}}" hint-placeholder-val="{{ false }}">
+    <div class="card">
+      <div style="font-size: 16px; font-weight: 700">1. مين؟ اختار المكان الأول</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{pnGroups}}" as="c" hint-placeholder-count="6">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{pnPeople}}" as="c" hint-placeholder-count="4">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size: 16px; font-weight: 700">2. المخالفة</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{pnTypes}}" as="c" hint-placeholder-count="6">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+      <sc-if value="{{pnHist}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #8A4500">{{pnHist}}</div></sc-if>
+    </div>
+    <div class="card">
+      <div style="font-size: 16px; font-weight: 700">3. الجزا</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{pnPens}}" as="c" hint-placeholder-count="6">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+      <label for="pmPnNote" style="font-size: 13px; color: #5F5E58">ملاحظة (اختياري)</label>
+      <input id="pmPnNote" class="field" value="{{pnNote}}" onChange="{{setPnNote}}" placeholder="اللي حصل باختصار">
+    </div>
+    <sc-if value="{{pnErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 15px; font-weight: 600">{{pnErr}}</div></sc-if>
+    <button type="button" onClick="{{sendPn}}" class="pbtn" style="background: {{pnSendBg}}">{{pnSendLabel}}</button>
+  </sc-if>
+
+  <sc-if value="{{pnDone}}" hint-placeholder-val="{{ false }}">
+    <sc-for list="{{pnDecided}}" as="r" hint-placeholder-count="3">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <span style="font-size: 16px; font-weight: 700">{{r.who}}</span>
+          <span style="background: {{r.sbg}}; color: {{r.sfg}}; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700">{{r.state}}</span>
+        </div>
+        <div style="font-size: 14px">{{r.what}}</div>
+        <div style="font-size: 16px; font-weight: 700">{{r.pen}}</div>
+        <div style="font-size: 12px; color: #5F5E58">{{r.trail}}</div>
+        <sc-if value="{{r.live}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button type="button" onClick="{{r.down}}" class="sbtn">خفّف</button>
+            <button type="button" onClick="{{r.up}}" class="sbtn">زوّد</button>
+            <button type="button" onClick="{{r.cancel}}" class="rbtn">الغيه</button>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- ===== الحضور والإجازات ===== -->
+<sc-if value="{{isAtt}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">الحضور والإجازات</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+    <sc-for list="{{attTabs}}" as="c" hint-placeholder-count="3">
+      <button type="button" onClick="{{c.pick}}" class="chip" style="background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+    </sc-for>
+  </div>
+  <sc-if value="{{attToday}}" hint-placeholder-val="{{ true }}">
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{attStats}}" as="a" hint-placeholder-count="4">
+        <div style="background: {{a.bg}}; border-radius: 12px; padding: 8px 2px; display: flex; flex-direction: column">
+          <span style="font-size: 20px; font-weight: 700; color: {{a.fg}}">{{a.n}}</span>
+          <span style="font-size: 12px; color: #5F5E58">{{a.label}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <sc-for list="{{attGroups}}" as="g" hint-placeholder-count="3">
+      <div class="sec">{{g.name}}</div>
+      <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 16px; padding: 2px 12px; display: flex; flex-direction: column">
+        <sc-for list="{{g.rows}}" as="p" hint-placeholder-count="4">
+          <button type="button" onClick="{{p.open}}" style="background: transparent; border: none; border-bottom: 1px solid #EFEDE7; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; color: #1B1B18; min-height: 48px">
+            <span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+              <span style="font-size: 15px; font-weight: 700">{{p.name}}</span>
+              <span style="font-size: 12px; color: #5F5E58">{{p.sub}}</span>
+            </span>
+            <span style="background: {{p.sbg}}; color: {{p.sfg}}; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; white-space: nowrap">{{p.att}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-for>
+  </sc-if>
+  <sc-if value="{{attMgr}}" hint-placeholder-val="{{ false }}">
+    <div style="font-size: 13px; color: #5F5E58">المديرين في المصنع دلوقتي (حضور بس؛ التفاصيل عند المدير العام والموارد البشرية).</div>
+    <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 16px; padding: 2px 12px; display: flex; flex-direction: column">
+      <sc-for list="{{mgrRows}}" as="p" hint-placeholder-count="6">
+        <div style="border-bottom: 1px solid #EFEDE7; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <span style="display: flex; flex-direction: column; gap: 1px">
+            <span style="font-size: 15px; font-weight: 700">{{p.name}}</span>
+            <span style="font-size: 12px; color: #5F5E58">{{p.sub}}</span>
+          </span>
+          <span style="background: {{p.sbg}}; color: {{p.sfg}}; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; white-space: nowrap">{{p.att}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+  <sc-if value="{{attLv}}" hint-placeholder-val="{{ false }}">
+    <div style="font-size: 13px; color: #5F5E58">الإجازات المتسجلة في النظام: النهارده والجاية (اللي اتوافق عليها واللي لسه في الطريق).</div>
+    <sc-for list="{{lvList}}" as="r" hint-placeholder-count="4">
+      <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+        <span style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 15px; font-weight: 700">{{r.who}}</span>
+          <span style="font-size: 13px">{{r.what}}</span>
+        </span>
+        <span style="background: {{r.sbg}}; color: {{r.sfg}}; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; white-space: nowrap">{{r.state}}</span>
+      </div>
+    </sc-for>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- ===== طلبات للموارد البشرية ===== -->
+<sc-if value="{{isHr}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">طلب من الموارد البشرية</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+    <sc-for list="{{hrTabs}}" as="c" hint-placeholder-count="3">
+      <button type="button" onClick="{{c.pick}}" class="chip" style="background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+    </sc-for>
+  </div>
+  <sc-if value="{{hrForm}}" hint-placeholder-val="{{ true }}">
+    <div class="card">
+      <div style="font-size: 16px; font-weight: 700">{{hrQ1}}</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{hrKinds}}" as="c" hint-placeholder-count="3">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{hrWhen}}" as="c" hint-placeholder-count="3">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size: 16px; font-weight: 700">{{hrQ2}}</div>
+      <sc-for list="{{hrCounts}}" as="x" hint-placeholder-count="3">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <span style="font-size: 16px; font-weight: 700">{{x.label}}</span>
+          <span style="display: flex; align-items: center; gap: 8px">
+            <button type="button" onClick="{{x.minus}}" aria-label="أقل" class="sbtn" style="width: 48px; padding: 0; font-size: 22px">−</button>
+            <span style="font-size: 22px; font-weight: 700; min-width: 30px">{{x.v}}</span>
+            <button type="button" onClick="{{x.plus}}" aria-label="أكتر" class="sbtn" style="width: 48px; padding: 0; font-size: 22px">+</button>
+          </span>
+        </div>
+      </sc-for>
+    </div>
+    <div class="card">
+      <div style="font-size: 16px; font-weight: 700">السبب</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{hrReasons}}" as="c" hint-placeholder-count="4">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+      <label for="pmHrNote" style="font-size: 13px; color: #5F5E58">ملاحظة (اختياري: مواصفات، خبرة، سن)</label>
+      <input id="pmHrNote" class="field" value="{{hrNote}}" onChange="{{setHrNote}}" placeholder="مثلاً: عنده خبرة تغليف">
+    </div>
+    <sc-if value="{{hrErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 15px; font-weight: 600">{{hrErr}}</div></sc-if>
+    <sc-if value="{{hrHireNote}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #8A4500; font-weight: 600">{{hrHireNote}}</div></sc-if>
+    <button type="button" onClick="{{sendHr}}" class="pbtn" style="background: {{hrSendBg}}">{{hrSendLabel}}</button>
+  </sc-if>
+  <sc-if value="{{hrList}}" hint-placeholder-val="{{ false }}">
+    <sc-for list="{{hrCards}}" as="r" hint-placeholder-count="3">
+      <div class="card" style="border: 2px solid {{r.bd}}">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <span style="font-size: 16px; font-weight: 700">{{r.title}}</span>
+          <span style="background: {{r.sbg}}; color: {{r.sfg}}; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; white-space: nowrap">{{r.state}}</span>
+        </div>
+        <div style="font-size: 14px">{{r.detail}}</div>
+        <div style="font-size: 13px; color: #5F5E58">{{r.trail}}</div>
+        <sc-if value="{{r.demo}}" hint-placeholder-val="{{ false }}">
+          <button type="button" onClick="{{r.demo}}" class="sbtn" style="border-style: dashed; color: #5F5E58">تجربة: الموارد البشرية فتحت الطلب واستلمته</button>
+        </sc-if>
+      </div>
+    </sc-for>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- ===== ساعات الخطوط والعربيات ===== -->
+<sc-if value="{{isHrs}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">أيام وساعات الشغل</div>
+  <div style="font-size: 13px; color: #5F5E58">حسب الخطة: حدد كل خط شغال كام ساعة في كل يوم، والعربيات بتمشي معاه لوحدها، وتقدر تدي عربية إجازة أو تغيّر ساعاتها.</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 6px">
+    <sc-for list="{{hrsDays}}" as="c" hint-placeholder-count="7">
+      <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; min-height: 52px; padding: 0 10px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}; display: flex; flex-direction: column; justify-content: center">
+        <span>{{c.name}}</span>
+        <span style="font-size: 11px; font-weight: 500">{{c.sub}}</span>
+      </button>
+    </sc-for>
+  </div>
+  <sc-if value="{{hrsFri}}" hint-placeholder-val="{{ false }}"><div style="background: #FDF0DC; color: #8A4500; border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 600">{{hrsFri}}</div></sc-if>
+  <div class="sec">الخطوط</div>
+  <sc-for list="{{hrsLines}}" as="l" hint-placeholder-count="3">
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+        <span style="font-size: 17px; font-weight: 700">{{l.name}}</span>
+        <span style="font-size: 13px; color: #5F5E58">{{l.time}}</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{l.opts}}" as="c" hint-placeholder-count="4">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-for>
+  <div class="sec">العربيات</div>
+  <sc-if value="{{busSuggest}}" hint-placeholder-val="{{ false }}">
+    <div style="background: #E6EEF8; color: #1D4F8A; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 14px; font-weight: 600">{{busSuggest}}</span>
+      <button type="button" onClick="{{applySuggest}}" style="height: 44px; border-radius: 12px; border: none; background: #1D4F8A; color: #FFFFFF; font-size: 15px; font-weight: 700">طبّق الاقتراح</button>
+    </div>
+  </sc-if>
+  <sc-for list="{{busRows}}" as="b" hint-placeholder-count="7">
+    <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+        <span style="display: flex; flex-direction: column; gap: 1px">
+          <span style="font-size: 16px; font-weight: 700">{{b.name}}</span>
+          <span style="font-size: 12px; color: #5F5E58">{{b.line}}</span>
+        </span>
+        <span style="font-size: 13px; font-weight: 700; color: {{b.fg}}">{{b.time}}</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{b.opts}}" as="c" hint-placeholder-count="4">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 13px; min-height: 44px; padding: 0 2px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-for>
+  <button type="button" onClick="{{sendHrs}}" class="pbtn">{{hrsSendLabel}}</button>
+  <div style="font-size: 12px; color: #5F5E58">بيوصل للعجانين ومشرفين الخطوط والأمن والموارد البشرية والتخطيط. جوه الـ12 ساعة من غير موافقة؛ السهرة فوق 12 ساعة أو تشغيل الجمعة بيروح للمدير العام يوافق الأول.</div>
+</div>
+</sc-if>
+
+<!-- ===== البريك ===== -->
+<sc-if value="{{isBrk}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">مواعيد البريك</div>
+  <div style="font-size: 13px; color: #5F5E58">البريك ساعة لكل واحد، و«مرن» يعني ياخدها في أي وقت (المهم المجموع ساعة) والمشرف بيظبطها. لو عايز تثبّت لحد ميعاد ساعة كاملة اختار الميعاد. الميعاد اللي يخلي الموقع ينزل تحت الحد الأدنى بيبان باهت. الصلاة والحمام بيتسجلوا عند المشرف زي ما هم.</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+    <sc-for list="{{brkGroups}}" as="c" hint-placeholder-count="5">
+      <button type="button" onClick="{{c.pick}}" class="chip" style="background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+    </sc-for>
+  </div>
+  <sc-for list="{{brkProps}}" as="r" hint-placeholder-count="1">
+    <div class="card" style="border: 2px solid #C26A00; background: #FFFBF4">
+      <div style="font-size: 16px; font-weight: 700; color: #8A4500">اقتراح جديد من {{r.by}}</div>
+      <div style="font-size: 14px">{{r.text}}</div>
+      <sc-if value="{{r.warn}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 14px; font-weight: 600">{{r.warn}}</div></sc-if>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <button type="button" onClick="{{r.ok}}" class="pbtn" style="height: 48px; padding: 0 16px; font-size: 16px; background: {{r.okBg}}">{{r.okLabel}}</button>
+        <button type="button" onClick="{{r.no}}" class="rbtn">ارفض وخلّيه زي ما هو</button>
+      </div>
+    </div>
+  </sc-for>
+  <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px">
+    <sc-for list="{{brkSlotsHead}}" as="h" hint-placeholder-count="5">
+      <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 12px; padding: 6px 2px; display: flex; flex-direction: column">
+        <span style="font-size: 13px; font-weight: 700">{{h.t}}</span>
+        <span style="font-size: 12px; color: #5F5E58">{{h.n}}</span>
+      </div>
+    </sc-for>
+  </div>
+  <sc-for list="{{brkPeople}}" as="p" hint-placeholder-count="5">
+    <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+        <span style="font-size: 15px; font-weight: 700">{{p.name}}</span>
+        <span style="font-size: 12px; color: #5F5E58">{{p.st}}</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px">
+        <sc-for list="{{p.slots}}" as="c" hint-placeholder-count="5">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 13px; min-height: 44px; padding: 0 2px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}; opacity: {{c.op}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-for>
+  <sc-if value="{{brkErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 14px; font-weight: 600">{{brkErr}}</div></sc-if>
+  <button type="button" onClick="{{sendBrk}}" class="pbtn">ابعت مواعيد البريك للمشرفين</button>
+</div>
+</sc-if>
+
+<!-- ===== طلبات المدير العام ===== -->
+<sc-if value="{{isGm}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">طلبات للمدير العام</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+    <sc-for list="{{gmTabs}}" as="c" hint-placeholder-count="2">
+      <button type="button" onClick="{{c.pick}}" class="chip" style="background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+    </sc-for>
+  </div>
+  <sc-if value="{{gmListOn}}" hint-placeholder-val="{{ true }}">
+    <sc-for list="{{gmCards}}" as="r" hint-placeholder-count="3">
+      <div class="card" style="border: 2px solid {{r.bd}}">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <span style="font-size: 12px; color: #5F5E58">{{r.type}} · {{r.t}}</span>
+          <span style="background: {{r.sbg}}; color: {{r.sfg}}; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; white-space: nowrap">{{r.state}}</span>
+        </div>
+        <div style="font-size: 16px; font-weight: 700">{{r.title}}</div>
+        <sc-if value="{{r.detail}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #5F5E58">{{r.detail}}</div></sc-if>
+        <sc-if value="{{r.gmNote}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; font-weight: 600; color: #8A4500">المدير العام: «{{r.gmNote}}»</div></sc-if>
+        <sc-if value="{{r.canMeet}}" hint-placeholder-val="{{ false }}">
+          <button type="button" onClick="{{r.meet}}" class="pbtn" style="height: 48px; font-size: 16px; background: #8A4500">{{r.meetLabel}}</button>
+        </sc-if>
+        <sc-if value="{{r.demoOn}}" hint-placeholder-val="{{ false }}">
+          <div style="border: 2px dashed #D9D7D0; border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 12px; color: #5F5E58">تجربة: رد المدير العام من تطبيقه</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px">
+              <button type="button" onClick="{{r.dOk}}" class="sbtn" style="color: #1F6A34">وافق</button>
+              <button type="button" onClick="{{r.dNo}}" class="sbtn" style="color: #A11E14">رفض</button>
+              <button type="button" onClick="{{r.dTalk}}" class="sbtn" style="color: #8A4500">عايز يناقش</button>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+  </sc-if>
+  <sc-if value="{{gmFormOn}}" hint-placeholder-val="{{ false }}">
+    <div class="card">
+      <div style="font-size: 16px; font-weight: 700">نوع الطلب</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{gmTypes}}" as="c" hint-placeholder-count="6">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+      <label for="pmGmTitle" style="font-size: 15px; font-weight: 700">الطلب في سطر</label>
+      <input id="pmGmTitle" class="field" value="{{gmTitle}}" onChange="{{setGmTitle}}" placeholder="مثلاً: تشغيل الويفر الجمعة 8 ساعات">
+      <label for="pmGmDetail" style="font-size: 13px; color: #5F5E58">التفاصيل والسبب (اختياري)</label>
+      <textarea id="pmGmDetail" class="field" rows="3" onChange="{{setGmDetail}}" placeholder="ليه محتاجينه، والتكلفة لو معروفة">{{gmDetail}}</textarea>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{gmUrg}}" as="c" hint-placeholder-count="2">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <sc-if value="{{gmErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 15px; font-weight: 600">{{gmErr}}</div></sc-if>
+    <button type="button" onClick="{{sendGm}}" class="pbtn" style="background: {{gmSendBg}}">{{gmSendLabel}}</button>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- ===== الخطة ===== -->
+<sc-if value="{{isPlan}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">خطة الإنتاج</div>
+  <div style="font-size: 13px; color: #5F5E58">إنت اللي بتحط خطة اليوم والأسبوع وتبعتها للعجانين من الموبايل أو اللابتوب. الخطة الشهرية بتتعمل مع م. محمد عطية مدير التخطيط (شاشته لسه).</div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+    <sc-for list="{{planTabs}}" as="c" hint-placeholder-count="3">
+      <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; padding: 0 4px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+    </sc-for>
+  </div>
+  <sc-if value="{{isPlanCalc}}" hint-placeholder-val="{{ false }}">
+    <div style="font-size: 13px; color: #5F5E58">اكتب الكراتين المطلوبة من أي منتج، والحاسبة تقولك كام عجنة، وقت قد إيه، والخامات اللي محتاجها. كل ما نشتغل أكتر بتعتمد على الأرقام الفعلية بدل الريسيبي.</div>
+    <div class="card">
+      <div style="font-size: 16px; font-weight: 700">1. المنتج</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+        <sc-for list="{{calcProds}}" as="c" hint-placeholder-count="8">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 13px; min-height: 44px; padding: 0 10px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+      <sc-if value="{{calcIsBis}}" hint-placeholder-val="{{ true }}">
+        <div style="font-size: 13px; color: #5F5E58">على أنهي خط؟</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{calcLines}}" as="c" hint-placeholder-count="2">
+            <button type="button" onClick="{{c.pick}}" class="chip" style="background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+    <sc-if value="{{calcHasP}}" hint-placeholder-val="{{ true }}">
+    <div class="card">
+      <div style="font-size: 16px; font-weight: 700">2. عدد الكراتين المطلوبة</div>
+      <input class="field" inputmode="numeric" aria-label="عدد الكراتين" value="{{calcCtn}}" onChange="{{setCalcCtn}}" placeholder="مثلاً 3000" style="font-size: 24px; text-align: center">
+      <div dir="ltr" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{calcQuick}}" as="c" hint-placeholder-count="4">
+          <button type="button" onClick="{{c.pick}}" class="sbtn" style="padding: 0">{{c.name}}</button>
+        </sc-for>
+        <button type="button" onClick="{{calcClear}}" class="rbtn" style="padding: 0">امسح</button>
+      </div>
+      <div style="font-size: 16px; font-weight: 700">3. الكراتين في العجنة الواحدة</div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{calcSrcs}}" as="c" hint-placeholder-count="3">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 13px; padding: 0 4px; opacity: {{c.op}}; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+      <div style="font-size: 13px; color: #0E6B63; font-weight: 600">{{calcSrcNote}}</div>
+      <sc-if value="{{calcIsMan}}" hint-placeholder-val="{{ false }}">
+        <div dir="ltr" style="display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; gap: 8px; align-items: center">
+          <button type="button" onClick="{{calcManM}}" class="sbtn" aria-label="قلّل واحد" style="padding: 0">−</button>
+          <span style="font-size: 24px; font-weight: 700">{{calcMan}} كرتونة</span>
+          <button type="button" onClick="{{calcManP}}" class="sbtn" aria-label="زوّد واحد" style="padding: 0">+</button>
+        </div>
+      </sc-if>
+    </div>
+    </sc-if>
+    <sc-if value="{{calcHasRes}}" hint-placeholder-val="{{ true }}">
+    <div class="card" style="border: 2px solid #0E6B63">
+      <div style="font-size: 16px; font-weight: 700">النتيجة</div>
+      <sc-for list="{{calcRes}}" as="r" hint-placeholder-count="5">
+        <div style="display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #EFEDE7; padding: 6px 0"><span style="font-size: 14px; color: #5F5E58">{{r.k}}</span><span style="font-size: 15px; font-weight: 700">{{r.v}}</span></div>
+      </sc-for>
+      <sc-if value="{{calcHasMats}}" hint-placeholder-val="{{ true }}">
+        <div style="font-size: 15px; font-weight: 700; margin-top: 4px">الخامات · {{calcOwn}}</div>
+        <sc-for list="{{calcMats}}" as="m" hint-placeholder-count="5">
+          <div style="border-bottom: 1px solid #EFEDE7; padding: 5px 0; display: flex; flex-direction: column; gap: 1px">
+            <div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-size: 14px; font-weight: 700">{{m.name}}</span><span style="font-size: 14px">{{m.q}}</span></div>
+            <span style="font-size: 12px; color: {{m.fg}}">{{m.tag}}</span>
+          </div>
+        </sc-for>
+      </sc-if>
+      <sc-if value="{{calcNoRcp}}" hint-placeholder-val="{{ false }}">
+        <div style="font-size: 13px; color: #8A4500">مفيش ريسيبي للمنتج ده في الملف لسه، فمش هقدر أحسب الخامات.</div>
+      </sc-if>
+      <button type="button" onClick="{{calcToPlan}}" class="pbtn">حطها في خطة اليوم</button>
+    </div>
+    </sc-if>
+    <sc-if value="{{calcErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 14px; font-weight: 600">{{calcErr}}</div></sc-if>
+    <div class="sec">اللي اتعلمناه من الشغل (بيتحدّث كل يوم)</div>
+    <div class="card" style="gap: 0; padding: 6px 14px">
+      <sc-for list="{{calcLearn}}" as="r" hint-placeholder-count="4">
+        <div style="border-bottom: 1px solid #EFEDE7; padding: 7px 0; display: flex; flex-direction: column; gap: 1px">
+          <span style="font-size: 14px; font-weight: 700">{{r.name}}</span><span style="font-size: 13px">{{r.val}}</span><span style="font-size: 12px; color: {{r.fg}}">{{r.sub}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="font-size: 12px; color: #5F5E58">الأرقام دي بتتحسب من الكراتين اللي اتسلمت للمخزن (EVT-FG-IN) وعدد العجنات اللي العجان سجلها كل يوم. بعد {{calcMinDays}} أيام شغل لأي منتج على أي خط، الحاسبة بتستعمل الواقع لوحدها.</div>
+  </sc-if>
+  <sc-if value="{{isPlanDay}}" hint-placeholder-val="{{ true }}">
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{planDays}}" as="c" hint-placeholder-count="6">
+        <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; min-height: 52px; padding: 0 4px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}; display: flex; flex-direction: column; justify-content: center">
+          <span>{{c.name}}</span><span style="font-size: 11px; font-weight: 500">{{c.sub}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{planLines}}" as="c" hint-placeholder-count="3">
+        <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 15px; min-height: 52px; padding: 0 4px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}; display: flex; flex-direction: column; justify-content: center">
+          <span>{{c.name}}</span><span style="font-size: 11px; font-weight: 500">{{c.sub}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="background: {{plStBg}}; color: {{plStFg}}; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 15px; font-weight: 700">{{plSt}}</span>
+      <span style="font-size: 12px">{{plVer}}</span>
+    </div>
+    <sc-if value="{{plLocked}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #5F5E58">{{plLockTxt}}</div></sc-if>
+    <sc-if value="{{plEmpty}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #5F5E58">مفيش أصناف في الخط ده لسه.</div></sc-if>
+    <sc-for list="{{planRows}}" as="r" hint-placeholder-count="3">
+      <sc-if value="{{r.isChg}}" hint-placeholder-val="{{ false }}">
+        <div style="border: 1px dashed #9A988F; border-radius: 12px; padding: 6px 10px; font-size: 13px; color: #5F5E58">{{r.text}} · {{r.time}}</div>
+      </sc-if>
+      <sc-if value="{{r.isItem}}" hint-placeholder-val="{{ true }}">
+        <div class="card">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 17px; font-weight: 700">{{r.num}}. {{r.name}}</span>
+            <span style="font-size: 12px; color: #5F5E58">{{r.sub}}</span>
+            <span style="font-size: 13px; color: #0E6B63; font-weight: 600">{{r.time}}</span>
+          </div>
+          <div dir="ltr" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; align-items: center">
+            <button type="button" onClick="{{r.m5}}" class="sbtn" aria-label="قلّل 5 عجنات" style="padding: 0">−5</button>
+            <button type="button" onClick="{{r.m1}}" class="sbtn" aria-label="قلّل عجنة" style="padding: 0">−1</button>
+            <span style="font-size: 22px; font-weight: 700">{{r.n}}</span>
+            <button type="button" onClick="{{r.p1}}" class="sbtn" aria-label="زوّد عجنة" style="padding: 0">+1</button>
+            <button type="button" onClick="{{r.p5}}" class="sbtn" aria-label="زوّد 5 عجنات" style="padding: 0">+5</button>
+          </div>
+          <sc-if value="{{r.edit}}" hint-placeholder-val="{{ true }}">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <button type="button" onClick="{{r.up}}" class="sbtn" style="opacity: {{r.upOp}}">قدّمه خطوة</button>
+            <button type="button" onClick="{{r.del}}" class="rbtn">شيله من الخطة</button>
+          </div>
+          </sc-if>
+        </div>
+      </sc-if>
+    </sc-for>
+    <div style="font-size: 15px; font-weight: 700; color: {{plSumFg}}">{{plSum}}</div>
+    <sc-if value="{{plCanEdit}}" hint-placeholder-val="{{ true }}">
+    <div class="card" style="background: #F7F6F2">
+      <div style="font-size: 16px; font-weight: 700">ضيف صنف</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+        <sc-for list="{{planProds}}" as="c" hint-placeholder-count="8">
+          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 13px; min-height: 44px; padding: 0 10px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+      <div style="font-size: 13px; color: #5F5E58">عدد العجنات</div>
+      <div dir="ltr" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; align-items: center">
+        <button type="button" onClick="{{planNm5}}" class="sbtn" aria-label="قلّل 5" style="padding: 0">−5</button>
+        <button type="button" onClick="{{planNm1}}" class="sbtn" aria-label="قلّل 1" style="padding: 0">−1</button>
+        <span style="font-size: 22px; font-weight: 700">{{planN}}</span>
+        <button type="button" onClick="{{planNp1}}" class="sbtn" aria-label="زوّد 1" style="padding: 0">+1</button>
+        <button type="button" onClick="{{planNp5}}" class="sbtn" aria-label="زوّد 5" style="padding: 0">+5</button>
+      </div>
+      <div style="font-size: 13px; color: #0E6B63; font-weight: 600">{{planAddInfo}}</div>
+      <button type="button" onClick="{{addPlan}}" class="sbtn" style="border-color: #0E6B63; color: #0E6B63">ضيف للخطة</button>
+    </div>
+    </sc-if>
+    <sc-if value="{{hasNeeds}}" hint-placeholder-val="{{ true }}">
+    <div class="card">
+      <div style="font-size: 16px; font-weight: 700">خامات وتعبئة اليوم ده من تركيبة كل صنف قصاد رصيد كل مالك</div>
+      <sc-if value="{{planNoRcp}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #8A4500">{{planNoRcp}}</div></sc-if>
+      <sc-if value="{{planDedNote}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #1D4F8A">{{planDedNote}}</div></sc-if>
+      <sc-for list="{{planNeeds}}" as="o" hint-placeholder-count="2">
+        <div style="font-size: 14px; font-weight: 700; color: #5F5E58">{{o.own}}</div>
+        <sc-for list="{{o.rows}}" as="m" hint-placeholder-count="3">
+          <div style="font-size: 13px"><span style="font-weight: 700">{{m.name}}</span> · <span style="color: {{m.fg}}">{{m.tag}}</span></div>
+        </sc-for>
+      </sc-for>
+      <sc-for list="{{planPkNeeds}}" as="o" hint-placeholder-count="1">
+        <div style="font-size: 14px; font-weight: 700; color: #5F5E58">{{o.own}}</div>
+        <sc-for list="{{o.rows}}" as="m" hint-placeholder-count="3">
+          <div style="font-size: 13px"><span style="font-weight: 700">{{m.name}}</span> · <span style="color: {{m.fg}}">{{m.tag}}</span></div>
+        </sc-for>
+      </sc-for>
+      <button type="button" onClick="{{reqMats}}" class="sbtn">اطلب خامات اليوم ده من المخازن</button>
+    </div>
+    </sc-if>
+    <sc-if value="{{planErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 15px; font-weight: 600">{{planErr}}</div></sc-if>
+    <button type="button" onClick="{{planSend}}" class="pbtn" style="background: {{plSendBg}}">{{plSendLabel}}</button>
+    <div style="font-size: 12px; color: #5F5E58">بتوصل للعجانين ومشرف المعاجن والمهندسين والمخازن وغرفة التوزين (EVT-PLN-NEW). العجان بيأكد إنه استلمها.</div>
+    <sc-if value="{{plCanAck}}" hint-placeholder-val="{{ false }}">
+      <button type="button" onClick="{{demoAck}}" class="sbtn" style="border-style: dashed">تجربة: العجان استلم الخطة</button>
+    </sc-if>
+  </sc-if>
+  <sc-if value="{{isPlanWeek}}" hint-placeholder-val="{{ false }}">
+    <sc-for list="{{weekRows}}" as="d" hint-placeholder-count="6">
+      <button type="button" onClick="{{d.open}}" class="card" style="border: 2px solid {{d.bd}}; color: #1B1B18; width: 100%">
+        <span style="font-size: 16px; font-weight: 700">{{d.name}}</span>
+        <sc-if value="{{d.warn}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #A11E14; font-weight: 700">{{d.warn}}</span></sc-if>
+        <sc-for list="{{d.lines}}" as="l" hint-placeholder-count="3">
+          <span style="font-size: 13px"><span style="font-weight: 700">{{l.name}}:</span> {{l.txt}} · <span style="color: {{l.fg}}">{{l.st}}</span></span>
+        </sc-for>
+      </button>
+    </sc-for>
+    <sc-if value="{{planErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 15px; font-weight: 600">{{planErr}}</div></sc-if>
+    <button type="button" onClick="{{weekSend}}" class="pbtn">ابعت كل المسودات ({{weekDraft}} أيام)</button>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- ===== الخطوط ===== -->
+<sc-if value="{{isLine}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+    <sc-for list="{{lineTabs}}" as="c" hint-placeholder-count="3">
+      <button type="button" onClick="{{c.pick}}" class="chip" style="background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+    </sc-for>
+  </div>
+  <div style="font-size: 24px; font-weight: 700">{{lnName}}</div>
+  <div style="background: {{lnStBg}}; color: {{lnStFg}}; border-radius: 12px; padding: 10px; font-size: 16px; font-weight: 700">{{lnState}}</div>
+  <sc-if value="{{lnFault}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #A11E14">{{lnFault}}</div></sc-if>
+  <div style="font-size: 13px; color: #5F5E58">{{lnPeople}}</div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+    <sc-for list="{{lnStats}}" as="a" hint-placeholder-count="4">
+      <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 14px; padding: 10px; display: flex; flex-direction: column">
+        <span style="font-size: 22px; font-weight: 700">{{a.n}}</span><span style="font-size: 12px; color: #5F5E58">{{a.label}}</span>
+      </div>
+    </sc-for>
+  </div>
+  <div style="font-size: 15px; font-weight: 700; color: {{lnLagFg}}">{{lnLag}}</div>
+  <div class="sec">خطة النهارده على الخط</div>
+  <sc-for list="{{lnPlan}}" as="p" hint-placeholder-count="3">
+    <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 15px; font-weight: 700">{{p.name}} · {{p.val}}</span>
+      <span style="font-size: 12px; color: #5F5E58">{{p.time}} · <span style="color: {{p.fg}}; font-weight: 700">{{p.st}}</span></span>
+    </div>
+  </sc-for>
+  <div class="sec">التوقفات النهارده</div>
+  <sc-for list="{{lnStops}}" as="x" hint-placeholder-count="2">
+    <div style="font-size: 14px; border-bottom: 1px solid #EFEDE7; padding: 6px 0"><span style="font-weight: 700">{{x.t}}</span> · {{x.why}} · <span style="color: {{x.fg}}; font-weight: 700">{{x.kind}}</span></div>
+  </sc-for>
+  <div class="sec">آخر جولة</div>
+  <div style="font-size: 14px">{{lnRound}}</div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+    <button type="button" onClick="{{lnOpenPlan}}" class="sbtn">خطة الخط</button>
+    <button type="button" onClick="{{lnOpenSt}}" class="sbtn">الناس على الخط</button>
+  </div>
+  <div style="font-size: 12px; color: #5F5E58">الأرقام بتيجي من تطبيق العجان والمهندس والمشرف (أي حد منهم يقدر يسجل الجولة والتوقف). للعرض لحد ما التطبيقات تتربط.</div>
+</div>
+</sc-if>
+
+<!-- ===== التقارير والمؤشرات ===== -->
+<sc-if value="{{isRep}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">التقارير والمؤشرات</div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+    <sc-for list="{{repTabs}}" as="c" hint-placeholder-count="3">
+      <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 13px; padding: 0 4px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+    </sc-for>
+  </div>
+  <sc-if value="{{isRepShift}}" hint-placeholder-val="{{ true }}">
+    <div style="font-size: 13px; color: #5F5E58">كل مهندس ومشرف بيكتب تقرير نهاية الوردية (EVT-SHF-RPT). تقارير المهندسين بيقفلها م. إكرامي أو إنت.</div>
+    <sc-for list="{{rpCards}}" as="r" hint-placeholder-count="3">
+      <div class="card" style="border: 2px solid {{r.bd}}">
+        <span style="font-size: 16px; font-weight: 700">{{r.by}}</span>
+        <span style="font-size: 12px; color: #5F5E58">{{r.t}} · {{r.st}}</span>
+        <sc-for list="{{r.lines}}" as="x" hint-placeholder-count="4"><span style="font-size: 14px">{{x.t}}</span></sc-for>
+        <sc-if value="{{r.isNew}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{r.act}}" class="sbtn" style="border-color: #0E6B63; color: #0E6B63">{{r.actLabel}}</button></sc-if>
+      </div>
+    </sc-for>
+  </sc-if>
+  <sc-if value="{{isRepDay}}" hint-placeholder-val="{{ false }}">
+    <div style="font-size: 13px; color: #5F5E58">ملخص الإنتاج اليومي (EVT-PRD-DAY) بيوصل للمدير العام لوحده بعد نهاية الوردية. تقدر تضيف ملاحظة وتبعته بدري.</div>
+    <div class="card">
+      <sc-for list="{{sumRows}}" as="r" hint-placeholder-count="6">
+        <div style="display: flex; flex-direction: column; gap: 1px; border-bottom: 1px solid #EFEDE7; padding: 6px 0">
+          <span style="font-size: 13px; color: #5F5E58">{{r.k}}</span><span style="font-size: 15px; font-weight: 700; color: {{r.fg}}">{{r.v}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <label style="font-size: 13px; color: #5F5E58" for="pmSumNote">ملاحظة للمدير العام (اختياري)</label>
+    <textarea id="pmSumNote" class="field" rows="3" onChange="{{setSumNote}}" placeholder="مثلاً: سادة 2 هيعوّض التأخير بكره">{{sumNote}}</textarea>
+    <sc-if value="{{sumSent}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #1F6A34; font-weight: 700">{{sumSent}}</div></sc-if>
+    <button type="button" onClick="{{sendSum}}" class="pbtn">ابعت الملخص للمدير العام</button>
+  </sc-if>
+  <sc-if value="{{isRepKpi}}" hint-placeholder-val="{{ false }}">
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{repPs}}" as="c" hint-placeholder-count="3">
+        <button type="button" onClick="{{c.pick}}" class="chip" style="background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+      </sc-for>
+    </div>
+    <div class="card">
+      <sc-for list="{{kpiRows}}" as="r" hint-placeholder-count="7">
+        <div style="display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid #EFEDE7; padding: 6px 0">
+          <span style="font-size: 14px">{{r.k}}</span><span style="font-size: 16px; font-weight: 700">{{r.v}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div class="sec">دقايق التوقف حسب السبب</div>
+    <sc-for list="{{stopBars}}" as="b" hint-placeholder-count="5">
+      <div style="display: flex; flex-direction: column; gap: 3px">
+        <span style="font-size: 13px">{{b.k}} · <span style="font-weight: 700">{{b.v}}</span></span>
+        <div style="background: #EFEDE7; border-radius: 6px; height: 12px; width: 100%"><div style="background: #0E6B63; border-radius: 6px; height: 12px; width: {{b.w}}"></div></div>
+      </div>
+    </sc-for>
+    <div style="font-size: 12px; color: #5F5E58">كل المؤشرات بتتحسب لوحدها من التسجيلات (للعرض دلوقتي).</div>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- ===== المخازن ===== -->
+<sc-if value="{{isWhs}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">المخازن</div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+    <sc-for list="{{whsTabs}}" as="c" hint-placeholder-count="4">
+      <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+    </sc-for>
+  </div>
+  <sc-if value="{{isWhsBal}}" hint-placeholder-val="{{ true }}">
+    <div style="font-size: 13px; color: #0E6B63; font-weight: 700">{{stockAsof}}</div>
+    <div style="font-size: 13px; color: #5F5E58">المصنع بيصنّع لعملاء بيجيبوا خاماتهم (سماش، فرايداي، إكسكلوسيف، الحاج فيصل). كل صنف ليه الموجود فعلياً ونصيب كل مالك. رصيد مالك بالسالب = استعمل من خامة مالك تاني ومديون له.</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 6px">
+      <sc-for list="{{whsOwns}}" as="c" hint-placeholder-count="5">
+        <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; min-height: 44px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+      </sc-for>
+    </div>
+  </sc-if>
+  <sc-if value="{{whsEmpty}}" hint-placeholder-val="{{ false }}"><div class="card" style="color: #5F5E58; font-size: 14px">{{whsEmpty}}</div></sc-if>
+  <sc-if value="{{isWhsNeedSw}}" hint-placeholder-val="{{ true }}">
+    <div style="font-size: 13px; font-weight: 700">النواقص على:</div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{whsNeedTabs}}" as="c" hint-placeholder-count="2">
+        <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; min-height: 44px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+      </sc-for>
+    </div>
+    <div style="font-size: 12px; color: #5F5E58">{{whsNeedNote}}</div>
+  </sc-if>
+  <sc-if value="{{isWhsStock}}" hint-placeholder-val="{{ true }}">
+    <sc-for list="{{stockRows}}" as="m" hint-placeholder-count="8">
+      <div class="card" style="gap: 4px">
+        <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center">
+          <span style="font-size: 16px; font-weight: 700">{{m.name}}</span><span style="font-size: 16px; font-weight: 700; color: {{m.valFg}}">{{m.val}}</span>
+        </div>
+        <span style="font-size: 12px; color: #5F5E58">{{m.code}}</span>
+        <span style="font-size: 13px">{{m.parts}}</span>
+        <sc-if value="{{m.debt}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #8A4500; font-weight: 600">{{m.debt}}</span></sc-if>
+        <sc-if value="{{m.bad}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #A11E14; font-weight: 700">{{m.bad}}</span></sc-if>
+        <sc-if value="{{m.warn}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #A11E14; font-weight: 700">{{m.warn}}</span></sc-if>
+      </div>
+    </sc-for>
+  </sc-if>
+  <sc-if value="{{isWhsPkg}}" hint-placeholder-val="{{ false }}">
+    <sc-for list="{{pkgRows}}" as="m" hint-placeholder-count="8">
+      <div class="card" style="gap: 4px">
+        <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center">
+          <span style="font-size: 16px; font-weight: 700">{{m.name}}</span><span style="font-size: 16px; font-weight: 700; color: {{m.valFg}}">{{m.val}}</span>
+        </div>
+        <span style="font-size: 12px; color: #5F5E58">{{m.code}}</span>
+        <sc-if value="{{m.parts}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px">{{m.parts}}</span></sc-if>
+        <sc-if value="{{m.extra}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #1D4F8A">{{m.extra}}</span></sc-if>
+        <sc-if value="{{m.unk}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #8A4500">{{m.unk}}</span></sc-if>
+        <sc-if value="{{m.warn}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #A11E14; font-weight: 700">{{m.warn}}</span></sc-if>
+      </div>
+    </sc-for>
+  </sc-if>
+  <sc-if value="{{isWhsFg}}" hint-placeholder-val="{{ false }}">
+    <div style="font-size: 15px; font-weight: 700">{{fgTotal}}</div>
+    <sc-for list="{{fgRows}}" as="m" hint-placeholder-count="8">
+      <div class="card" style="gap: 4px">
+        <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center">
+          <span style="font-size: 16px; font-weight: 700">{{m.name}}</span><span style="font-size: 16px; font-weight: 700; color: {{m.valFg}}">{{m.val}}</span>
+        </div>
+        <span style="font-size: 12px; color: #5F5E58">{{m.code}}</span>
+      </div>
+    </sc-for>
+  </sc-if>
+  <sc-if value="{{isWhsOwe}}" hint-placeholder-val="{{ false }}">
+    <div style="font-size: 13px; color: #5F5E58">لو خامة عميل اتشغلت لعميل تاني، أو المصنع سلّف عميل من خاماته، بتتسجل هنا وتفضل مستحقة لحد ما ترجع (EVT-STK-LND).</div>
+    <sc-for list="{{lendCards}}" as="r" hint-placeholder-count="3">
+      <div class="card" style="gap: 4px">
+        <span style="font-size: 15px; font-weight: 700">{{r.title}}</span>
+        <span style="font-size: 12px; color: #5F5E58">{{r.sub}}</span>
+        <span style="font-size: 13px; font-weight: 700; color: {{r.fg}}">{{r.st}}</span>
+        <sc-if value="{{r.open}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{r.back}}" class="sbtn">اترد</button></sc-if>
+      </div>
+    </sc-for>
+    <div class="card" style="background: #F7F6F2">
+      <div style="font-size: 16px; font-weight: 700">سجّل سلفة خامة</div>
+      <div style="font-size: 13px; color: #5F5E58">مين سلّف</div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{lendFroms}}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 13px; padding: 0 2px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button></sc-for>
+      </div>
+      <div style="font-size: 13px; color: #5F5E58">مين أخد</div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{lendTos}}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 13px; padding: 0 2px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button></sc-for>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+        <sc-for list="{{lendMats}}" as="c" hint-placeholder-count="8"><button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 13px; min-height: 44px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button></sc-for>
+      </div>
+      <div dir="ltr" style="display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 6px; align-items: center">
+        <button type="button" onClick="{{lendM}}" class="sbtn" aria-label="قلّل 50 كيلو">−50</button>
+        <span style="font-size: 20px; font-weight: 700">{{lendQ}}</span>
+        <button type="button" onClick="{{lendP}}" class="sbtn" aria-label="زوّد 50 كيلو">+50</button>
+      </div>
+      <sc-if value="{{lendErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 14px; font-weight: 600">{{lendErr}}</div></sc-if>
+      <button type="button" onClick="{{addLend}}" class="pbtn">سجّل</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{isWhsReq}}" hint-placeholder-val="{{ false }}">
+    <div style="font-size: 13px; color: #5F5E58">طلبات الخامات والوزنات من العجانين ومنك (EVT-STK-REQ) وحالتها عند المخازن.</div>
+    <sc-for list="{{stkRows}}" as="r" hint-placeholder-count="2">
+      <div class="card" style="gap: 4px"><span style="font-size: 15px; font-weight: 700">{{r.title}}</span><span style="font-size: 12px; color: #5F5E58">{{r.sub}}</span><span style="font-size: 13px; font-weight: 700; color: #1D4F8A">{{r.st}}</span></div>
+    </sc-for>
+  </sc-if>
+  <sc-if value="{{isWhsLab}}" hint-placeholder-val="{{ false }}">
+    <div style="font-size: 14px">أيام الاستلامات والتحميل المخازن بتطلب عمال، وأيام الهدوء بتعرض عمالها (EVT-LAB-WHS).</div>
+    <button type="button" onClick="{{goWhsLab}}" class="pbtn">افتح طلبات المخازن للعمالة</button>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- ===== الصيانة ===== -->
+<sc-if value="{{isMnt}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">الصيانة</div>
+  <div style="font-size: 13px; color: #5F5E58">الصيانة قسم مستقل تحت المدير العام. هنا بتشوف اللي يخص خطوطك وبترد عليه.</div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+    <sc-for list="{{mntTabs}}" as="c" hint-placeholder-count="3">
+      <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 13px; padding: 0 4px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+    </sc-for>
+  </div>
+  <sc-if value="{{isMntOpen}}" hint-placeholder-val="{{ true }}">
+    <sc-for list="{{faultRows}}" as="f" hint-placeholder-count="2">
+      <div class="card" style="gap: 4px; border: 2px solid #E7B4AE"><span style="font-size: 16px; font-weight: 700">{{f.title}}</span><span style="font-size: 12px; color: #5F5E58">{{f.sub}}</span><span style="font-size: 14px; font-weight: 700; color: #8A4500">{{f.st}}</span></div>
+    </sc-for>
+  </sc-if>
+  <sc-if value="{{isMntPlan}}" hint-placeholder-val="{{ false }}">
+    <div style="font-size: 13px; color: #5F5E58">الصيانة الوقائية بتطلب وقت توقف (EVT-MNT-PLN). وافق عشان يتحط في الخطة، أو اقترح ميعاد تاني.</div>
+    <sc-for list="{{mntCards}}" as="r" hint-placeholder-count="2">
+      <div class="card" style="gap: 6px">
+        <span style="font-size: 16px; font-weight: 700">{{r.title}}</span><span style="font-size: 12px; color: #5F5E58">{{r.sub}}</span>
+        <span style="font-size: 13px; font-weight: 700; color: #1D4F8A">{{r.st}}</span>
+        <sc-if value="{{r.isNew}}" hint-placeholder-val="{{ true }}">
+          <button type="button" onClick="{{r.ok}}" class="pbtn" style="height: 52px">موافق</button>
+          <div style="font-size: 13px; color: #5F5E58">أو اقترح ميعاد تاني:</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <sc-for list="{{r.alts}}" as="a" hint-placeholder-count="3"><button type="button" onClick="{{a.pick}}" class="chip" style="font-size: 13px; min-height: 44px; background: #FFFFFF; color: #1B1B18">{{a.name}}</button></sc-for>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+  </sc-if>
+  <sc-if value="{{isMntParts}}" hint-placeholder-val="{{ false }}">
+    <div style="font-size: 13px; color: #5F5E58">مدير الإنتاج مالوش صلاحية مالية: قطعة الغيار تنبيه بيروح للمدير العام والصيانة (EVT-PUR-REQ)، وهما اللي بيقرروا، وممكن تشاركهم في المناقشة.</div>
+    <sc-for list="{{partCards}}" as="r" hint-placeholder-count="3">
+      <div class="card" style="gap: 4px">
+        <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center">
+          <span style="font-size: 15px; font-weight: 700">{{r.title}}</span>
+          <span style="background: {{r.bg}}; color: {{r.fg}}; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; flex: 0 0 auto">{{r.st}}</span>
+        </div>
+        <span style="font-size: 12px; color: #5F5E58">{{r.sub}}</span>
+        <button type="button" onClick="{{r.demo}}" class="sbtn" style="border-style: dashed; height: 44px; font-size: 14px">تجربة: المدير العام غيّر الحالة</button>
+      </div>
+    </sc-for>
+    <div class="card" style="background: #F7F6F2">
+      <div style="font-size: 16px; font-weight: 700">نبّه عن قطعة غيار</div>
+      <label style="font-size: 13px; color: #5F5E58" for="pmPart">القطعة والماكينة</label>
+      <input id="pmPart" class="field" value="{{partTitle}}" onChange="{{setPartTitle}}" placeholder="مثلاً: سير شبك احتياطي لفرن سادة 2">
+      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+        <sc-for list="{{partLines}}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 13px; min-height: 44px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button></sc-for>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{partUrgs}}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button></sc-for>
+      </div>
+      <sc-if value="{{partErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 14px; font-weight: 600">{{partErr}}</div></sc-if>
+      <button type="button" onClick="{{sendPart}}" class="pbtn">ابعت التنبيه للمدير العام والصيانة</button>
+    </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- ===== الجودة ===== -->
+<sc-if value="{{isQc}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">الجودة</div>
+  <div style="font-size: 13px; color: #5F5E58">الجودة قسم مستقل تحت المدير العام، ونضافة المبنى العامة تبعها. نضافة الخطوط والصالات من جوه تبعك.</div>
+  <div class="sec">حجوزات الجودة (EVT-QC-HOLD)</div>
+  <sc-for list="{{holdCards}}" as="r" hint-placeholder-count="2">
+    <div class="card" style="gap: 6px; border: 2px solid {{r.bd}}">
+      <span style="font-size: 16px; font-weight: 700">{{r.title}}</span>
+      <span style="font-size: 13px; color: #5F5E58">{{r.sub}}</span>
+      <span style="font-size: 13px; font-weight: 700">{{r.st}}</span>
+      <sc-if value="{{r.act}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #1F6A34">الإجراء: {{r.act}}</span></sc-if>
+      <sc-if value="{{r.isNew}}" hint-placeholder-val="{{ true }}">
+        <input class="field" aria-label="الإجراء التصحيحي" value="{{r.val}}" onChange="{{r.set}}" placeholder="الإجراء التصحيحي، مثلاً: ظبطنا وزن رأس التشكيل">
+        <button type="button" onClick="{{r.send}}" class="pbtn" style="height: 52px">استلمت وده الإجراء</button>
+      </sc-if>
+    </div>
+  </sc-for>
+  <sc-if value="{{qcErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 14px; font-weight: 600">{{qcErr}}</div></sc-if>
+  <div style="font-size: 12px; color: #5F5E58">التخلص من دفعة محجوزة أو بيعها درجة تانية قرار المدير العام.</div>
+  <div class="sec">قراءات برة المدى النهارده (EVT-QC-OOR)</div>
+  <sc-for list="{{qcOor}}" as="r" hint-placeholder-count="3">
+    <div style="border-bottom: 1px solid #EFEDE7; padding: 6px 0; display: flex; flex-direction: column; gap: 1px">
+      <span style="font-size: 14px; font-weight: 700">{{r.t}} · {{r.what}}</span><span style="font-size: 12px; color: #5F5E58">{{r.st}}</span>
+    </div>
+  </sc-for>
+</div>
+</sc-if>
+
+<!-- ===== النضافة ===== -->
+<sc-if value="{{isCln}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">النضافة</div>
+  <div style="font-size: 13px; color: #5F5E58">كل واحد مسئول عن نضافة مكانه حسب درجته: العجان معجنه، المشرف موقعه، المهندس خطه كله، وم. إكرامي صالات المصنع كلها. لو مشكلة فضلت {{clnEsc}} دقيقة من غير ما تتحل بتطلع للي فوقه.</div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+    <sc-for list="{{clnTabs}}" as="c" hint-placeholder-count="3">
+      <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; padding: 0 4px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+    </sc-for>
+  </div>
+  <sc-if value="{{clnNow}}" hint-placeholder-val="{{ true }}">
+    <div class="sec">مشاكل النضافة (EVT-CLN-NOK)</div>
+    <sc-for list="{{clnCards}}" as="r" hint-placeholder-count="2">
+      <div class="card" style="gap: 6px; border: 2px solid {{r.bd}}">
+        <span style="font-size: 16px; font-weight: 700">{{r.place}}</span>
+        <span style="font-size: 15px">{{r.what}}</span>
+        <span style="font-size: 13px; color: #5F5E58">{{r.sub}}</span>
+        <span style="font-size: 14px; font-weight: 700; color: {{r.whoFg}}">{{r.who}}</span>
+        <sc-if value="{{r.open}}" hint-placeholder-val="{{ true }}">
+          <button type="button" onClick="{{r.close}}" class="pbtn" style="height: 52px; background: #1F6A34">✓ اتنضف · اقفل</button>
+        </sc-if>
+      </div>
+    </sc-for>
+    <div class="sec">حالة الأماكن آخر متابعة (EVT-CLN-CHK)</div>
+    <div class="card" style="gap: 0; padding: 6px 14px">
+      <sc-for list="{{clnRows}}" as="r" hint-placeholder-count="5">
+        <div style="border-bottom: 1px solid #EFEDE7; padding: 8px 0; display: flex; flex-direction: column; gap: 2px">
+          <div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-size: 15px; font-weight: 700">{{r.place}}</span><span style="font-size: 14px; font-weight: 700; color: {{r.fg}}">{{r.st}}</span></div>
+          <span style="font-size: 12px; color: #5F5E58">{{r.sub}}</span>
+          <span style="font-size: 12px; color: #5F5E58">{{r.resp}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="font-size: 12px; color: #5F5E58">متابعة العجانين جاية من بند النضافة في جولة كل ساعة. متابعة المشرفين والمهندسين بيانات تجريبية لحد ما تطبيقاتهم تتعمل.</div>
+  </sc-if>
+  <sc-if value="{{clnRoundTab}}" hint-placeholder-val="{{ false }}">
+    <div style="font-size: 14px; color: #0E6B63; font-weight: 600">لف على صالات المصنع وعلّم على كل مكان. اللي مش نضيف اكتب فيه إيه، والتنبيه بيروح للمشرف والمهندس المسئولين.</div>
+    <div style="font-size: 13px; font-weight: 700">{{clnProg}}</div>
+    <sc-for list="{{clnPick}}" as="r" hint-placeholder-count="3">
+      <div class="card" style="gap: 8px">
+        <span style="font-size: 16px; font-weight: 700">{{r.place}}</span>
+        <span style="font-size: 12px; color: #5F5E58">{{r.resp}}</span>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <button type="button" onClick="{{r.ok.pick}}" class="chip" style="background: {{r.ok.bg}}; color: {{r.ok.fg}}; border-color: {{r.ok.bd}}">✓ نضيف</button>
+          <button type="button" onClick="{{r.bad.pick}}" class="chip" style="background: {{r.bad.bg}}; color: {{r.bad.fg}}; border-color: {{r.bad.bd}}">✗ محتاج نضافة</button>
+        </div>
+        <sc-if value="{{r.nok}}" hint-placeholder-val="{{ false }}">
+          <input class="field" aria-label="إيه اللي مش نضيف" value="{{r.note}}" onChange="{{r.setNote}}" placeholder="إيه اللي مش نضيف؟ مثلاً: زيت تحت الفرن">
+        </sc-if>
+      </div>
+    </sc-for>
+    <sc-if value="{{clnErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 14px; font-weight: 600">{{clnErr}}</div></sc-if>
+    <button type="button" onClick="{{sendClnRound}}" class="pbtn">سجّل جولة النضافة</button>
+  </sc-if>
+  <sc-if value="{{clnWho}}" hint-placeholder-val="{{ false }}">
+    <div class="card" style="gap: 0; padding: 6px 14px">
+      <sc-for list="{{clnResp}}" as="r" hint-placeholder-count="6">
+        <div style="border-bottom: 1px solid #EFEDE7; padding: 8px 0; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 15px; font-weight: 700">{{r.who}}</span>
+          <span style="font-size: 14px">{{r.where}}</span>
+          <span style="font-size: 12px; color: #5F5E58">{{r.how}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="font-size: 12px; color: #5F5E58">نضافة المبنى العامة (الحمامات، الممرات برة الصالات، الأوض) تبع مديرة الجودة. المشكلة بتطلع: المشرف ← المهندس ← م. إكرامي ← م. أحمد قطب.</div>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- ===== الأمن والعربيات ===== -->
+<sc-if value="{{isSec}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">الأمن والعربيات</div>
+  <div style="font-size: 14px">{{secIn}}</div>
+  <button type="button" onClick="{{goAttSec}}" class="sbtn">مين جوه ومين غايب</button>
+  <div class="sec">وصول العربيات النهارده (من البوابة)</div>
+  <sc-for list="{{busArr}}" as="b" hint-placeholder-count="7">
+    <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 15px; font-weight: 700">{{b.name}} · {{b.t}}</span><span style="font-size: 13px; color: {{b.fg}}">{{b.st}}</span>
+    </div>
+  </sc-for>
+  <div style="font-size: 12px; color: #5F5E58">غرامة العربية بالدقيقة من بداية الوردية (7:00 الويفر و7:30 السادة)، 1500 ج في الساعة.</div>
+</div>
+</sc-if>
+
+<!-- ===== السجل ===== -->
+<sc-if value="{{isLog}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="font-size: 24px; font-weight: 700">سجل اليوم</div>
+  <div style="font-size: 14px; color: #5F5E58">كل اللي عملته، وكل حدث طلع بكوده ورايح لمين. الأحدث فوق.</div>
+  <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 18px; padding: 4px 14px; display: flex; flex-direction: column">
+    <sc-for list="{{logItems}}" as="l" hint-placeholder-count="5">
+      <div style="display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #EFEDE7">
+        <span style="font-weight: 700; font-size: 14px; min-width: 44px">{{l.t}}</span>
+        <span style="flex: 1 1 0; font-size: 14px">{{l.text}}</span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+</div>
+<sc-if value="{{showToast}}" hint-placeholder-val="{{ false }}">
+  <div role="status" style="position: sticky; bottom: 0; z-index: 6; min-height: 70px; box-sizing: border-box; background: #1B1B18; color: #FFFFFF; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; line-height: 1.5">
+    <span>{{toast}}</span>
+    <sc-if value="{{canUndo}}" hint-placeholder-val="{{ false }}">
+      <button type="button" onClick="{{undo}}" style="height: 44px; padding: 0 14px; border-radius: 10px; border: none; background: #FFFFFF; color: #1B1B18; font-size: 15px; font-weight: 700; flex: 0 0 auto">إلغاء</button>
+    </sc-if>
+  </div>
+</sc-if>
+</div>
+</template>
+
+<script src="../shared/vendor/react.production.min.js"></script>
+<script src="../shared/vendor/react-dom.production.min.js"></script>
+<script src="../shared/runtime.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

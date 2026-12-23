@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>داشبورد المعجن · الخطوط التلاتة</title>
+<link rel="stylesheet" href="../../shared/fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="root"></div>
+
+<template id="app-template">
+<div dir="rtl" style="background: #F4F3EF; color: #1B1B18; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; padding: 28px 20px 40px">
+<div style="max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+
+  <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <button type="button" aria-label="رجوع للقايمة" style="align-self: flex-start; height: 44px; padding: 0 14px; border-radius: 12px; border: 2px solid #D9D7D0; background: #FFFFFF; color: #1B1B18; font-family: inherit; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 6px; cursor: pointer">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+        القايمة
+      </button>
+      <h1 style="margin: 0; font-size: 30px; font-weight: 700">داشبورد المعجن · الخطوط التلاتة</h1>
+      <div style="font-size: 15px; color: #5F5E58">الثلاثاء 15 ديسمبر 2026 · وردية النهار: السادة 7:30 ص–7:30 م · الويفر 7:00 ص–7:00 م</div>
+      <div style="font-size: 13px; color: #5F5E58">DSH-PRD-2-MGR · مدير الإنتاج م. أحمد قطب · المدير العام بيشوف نفس اللوحة</div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; font-weight: 600">
+      <span style="background: #E8F3EC; color: #1F6A34; border-radius: 999px; padding: 6px 12px">مباشر · آخر تحديث 10:47</span>
+      <span style="background: #FFFFFF; border: 1px solid #E3E1DA; color: #5F5E58; border-radius: 999px; padding: 6px 12px">بيانات وهمية للعرض</span>
+    </div>
+  </header>
+
+
+  <section aria-labelledby="lines-h" style="display: flex; flex-direction: column; gap: 10px">
+    <h2 id="lines-h" style="margin: 0; font-size: 19px; font-weight: 700">الخطوط دلوقتي</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px">
+      <article class="card" style="border: 2px solid #A11E14; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <div style="font-size: 20px; font-weight: 700">سادة 1 <span style="font-size: 13px; color: #5F5E58; font-weight: 600">S1</span></div>
+          <span style="background: #A11E14; color: #FFFFFF; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700">واقف · عطل</span>
+        </div>
+        <div style="font-size: 15px; color: #A11E14; font-weight: 600">الفرن · كهربا · من 10:40 (12 د)</div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 13px; color: #5F5E58">
+          <div>العجنة<div style="font-size: 22px; font-weight: 700; color: #1B1B18">14</div></div>
+          <div>المعدل<div style="font-size: 22px; font-weight: 700; color: #1F6A34">3.7</div></div>
+          <div>التشغيل<div style="font-size: 22px; font-weight: 700; color: #1B1B18">81%</div></div>
+        </div>
+        <div style="font-size: 14px; color: #5F5E58">ريتش بيك زبدة · العجان سيد خميس · آخر جولة 10:30 (علوي 3 عالي)</div>
+        <div style="font-size: 13px; font-weight: 700; color: #0E6B63">تفاصيله تحت</div>
+      </article>
+      <article class="card" style="border: 2px solid #C26A00; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <div style="font-size: 20px; font-weight: 700">سادة 2 <span style="font-size: 13px; color: #5F5E58; font-weight: 600">S2</span></div>
+          <span style="background: #FDF0DC; color: #8A4500; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700">شغال · عطل مفتوح</span>
+        </div>
+        <div style="font-size: 15px; color: #8A4500; font-weight: 600">طاحونة السكر · ميكانيكا · من 10:15 · الخط شغال</div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 13px; color: #5F5E58">
+          <div>العجنة<div style="font-size: 22px; font-weight: 700; color: #1B1B18">12</div></div>
+          <div>المعدل<div style="font-size: 22px; font-weight: 700; color: #8A4500">3.2</div></div>
+          <div>التشغيل<div style="font-size: 22px; font-weight: 700; color: #1B1B18">90%</div></div>
+        </div>
+        <div style="font-size: 14px; color: #5F5E58">كوكا · العجان إبراهيم طلعت · آخر جولة 10:30 (كله مظبوط)</div>
+        <div style="font-size: 13px; color: #5F5E58">التفاصيل في التطبيق الحقيقي بتتفتح من الكارت</div>
+      </article>
+      <article class="card" style="border: 2px solid #1F6A34; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <div style="font-size: 20px; font-weight: 700">ويفر <span style="font-size: 13px; color: #5F5E58; font-weight: 600">WF</span></div>
+          <span style="background: #E8F3EC; color: #1F6A34; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700">شغال</span>
+        </div>
+        <div style="font-size: 15px; color: #1F6A34; font-weight: 600">مفيش توقفات مفتوحة</div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 13px; color: #5F5E58">
+          <div>العجنة<div style="font-size: 22px; font-weight: 700; color: #1B1B18">15</div></div>
+          <div>المعدل<div style="font-size: 22px; font-weight: 700; color: #1F6A34">4.1</div></div>
+          <div>التشغيل<div style="font-size: 22px; font-weight: 700; color: #1B1B18">95%</div></div>
+        </div>
+        <div style="font-size: 14px; color: #5F5E58">ماكسيمام ويفر شيكولاتة · العجان عماد · آخر جولة 10:00</div>
+        <div style="font-size: 13px; color: #5F5E58">قياسات عجان الويفر لسه هتتحدد</div>
+      </article>
+    </div>
+  </section>
+
+  <h2 style="margin: 6px 0 0; font-size: 22px; font-weight: 700">تفاصيل سادة 1</h2>
+  <section aria-label="ملخص الوردية" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+    <div class="card" style="display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 14px; color: #5F5E58">العجنة الحالية</div>
+      <div style="font-size: 40px; font-weight: 700; line-height: 1.1">14</div>
+      <div style="font-size: 13px; color: #5F5E58">المتوقع لحد دلوقتي 13</div>
+    </div>
+    <div class="card" style="display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 14px; color: #5F5E58">المنتج الشغال</div>
+      <div style="font-size: 24px; font-weight: 700; line-height: 1.4">ريتش بيك زبدة</div>
+      <div style="font-size: 13px; color: #5F5E58">من 7:55 · 11 عجنة</div>
+    </div>
+    <div class="card" style="display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 14px; color: #5F5E58">معدل العجن</div>
+      <div style="font-size: 40px; font-weight: 700; line-height: 1.1">3.7</div>
+      <div style="font-size: 13px; color: #1F6A34; font-weight: 600">عجنة/ساعة · الطبيعي 3.5</div>
+    </div>
+    <div class="card" style="display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 14px; color: #5F5E58">آخر عجنة</div>
+      <div style="font-size: 40px; font-weight: 700; line-height: 1.1">10:35</div>
+      <div style="font-size: 13px; color: #5F5E58">من 12 دقيقة</div>
+    </div>
+    <div class="card" style="display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 14px; color: #5F5E58">متوسط وزن البسكوتة</div>
+      <div style="font-size: 40px; font-weight: 700; line-height: 1.1; color: #A11E14">6.43</div>
+      <div style="font-size: 13px; color: #5F5E58">جم · المسموح 6.30–6.40 (المطلوب هو الحد الأقصى)</div>
+    </div>
+    <div class="card" style="display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 14px; color: #5F5E58">سكرتة النهارده</div>
+      <div style="font-size: 40px; font-weight: 700; line-height: 1.1">145</div>
+      <div style="font-size: 13px; color: #5F5E58">كجم في 14 عجنة · بسكوت 125 · عجين 20</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="evt-h" style="display: flex; flex-direction: column; gap: 10px">
+    <h2 id="evt-h" style="margin: 0; font-size: 19px; font-weight: 700">التنبيهات المفتوحة · كل الخطوط</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; font-weight: 600">
+      <span style="background: #FBE9E7; color: #A11E14; border-radius: 999px; padding: 6px 12px">جديد 1</span>
+      <span style="background: #FDF0DC; color: #8A4500; border-radius: 999px; padding: 6px 12px">اتشاف 2</span>
+      <span style="background: #E6F2F0; color: #0E6B63; border-radius: 999px; padding: 6px 12px">جاري 1</span>
+      <span style="background: #EFEDE7; color: #5F5E58; border-radius: 999px; padding: 6px 12px">اتقفل النهارده 4 · متوسط الاستجابة 6 د</span>
+    </div>
+    <div style="overflow-x: auto">
+    <table class="t" style="min-width: 980px">
+      <thead><tr>
+        <th scope="col" style="width: 14%">الكود</th>
+        <th scope="col" style="width: 22%">الحدث</th>
+        <th scope="col" style="width: 7%">الخط</th>
+        <th scope="col" style="width: 8%">من</th>
+        <th scope="col" style="width: 21%">راح لـ</th>
+        <th scope="col" style="width: 13%">الحالة</th>
+        <th scope="col" style="width: 15%">التصعيد</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row" dir="ltr" style="font-weight: 700; text-align: right; color: #A11E14">EVT-FLT-ELC</th><td>عطل كهربا في الفرن · وقّف الخط</td><td>S1</td><td>10:40</td><td>فنيين الكهربا، مدير الصيانة (متولي أبو رجب)، مدير الإنتاج (م. أحمد قطب)، مدير التخطيط (م. محمد عطية)</td><td style="color: #0E6B63; font-weight: 700">جاري · الفني عمرو استلم 10:44</td><td>لو فضل جاري بعد 30 د ← م. أحمد قطب</td></tr>
+        <tr><th scope="row" dir="ltr" style="font-weight: 700; text-align: right; color: #A11E14">EVT-LINE-STOP</th><td>الخط وقف · عطل</td><td>S1</td><td>10:40</td><td>مدير الإنتاج (م. أحمد قطب)، مدير التخطيط (م. محمد عطية)، المشرف (محمود عبد الحليم)</td><td style="color: #8A4500; font-weight: 700">اتشاف · م. أحمد قطب 10:41</td><td>لو الوقفة عدّت 30 د ← المدير العام</td></tr>
+        <tr><th scope="row" dir="ltr" style="font-weight: 700; text-align: right; color: #8A4500">EVT-QC-OOR</th><td>علوي 3 قرا 247° · المسموح 225–245°</td><td>S1</td><td>10:36</td><td>مهندس الإنتاج، الجودة (هدير خالد)، المشرف (محمود عبد الحليم)</td><td style="color: #A11E14; font-weight: 700">جديد · محدش فتحه</td><td>لو اتكرر في جولة 11:30 ← م. أحمد قطب</td></tr>
+        <tr><th scope="row" dir="ltr" style="font-weight: 700; text-align: right; color: #8A4500">EVT-FLT-MEC</th><td>عطل ميكانيكا في طاحونة السكر · الخط شغال</td><td>S2</td><td>10:15</td><td>فنيين الميكانيكا، مدير الصيانة (متولي أبو رجب)، مدير الإنتاج (م. أحمد قطب)، مدير التخطيط (م. محمد عطية)</td><td style="color: #8A4500; font-weight: 700">اتشاف · متولي أبو رجب 10:19</td><td>محدش استلمه من 32 د · اتصعّد لمدير الصيانة متولي أبو رجب</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div style="font-size: 13px; color: #5F5E58">دورة التنبيه: جديد ← اتشاف ← جاري ← اتقفل. التنبيه بيروح للوظيفة مش للشخص، وكل خطوة بتتسجل بوقتها ومين عملها. مدد التصعيد مبدئية لحد ما تتحدد.</div>
+  </section>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: stretch">
+    <section class="card" aria-labelledby="alerts-h" style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 10px">
+      <h2 id="alerts-h" style="margin: 0; font-size: 19px; font-weight: 700">تنبيهات سادة 1</h2>
+      <div style="display: flex; gap: 10px; align-items: flex-start; background: #FBE9E7; color: #A11E14; border-radius: 12px; padding: 12px 14px; font-size: 15px">
+        <strong style="white-space: nowrap">النت</strong><span>موبايل أحمد من غير نت من 10:12 (35 دقيقة). الأرقام ممكن تكون متأخرة لحد ما النت يرجع.</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: flex-start; background: #FDF0DC; color: #8A4500; border-radius: 12px; padding: 12px 14px; font-size: 15px">
+        <strong style="white-space: nowrap">الوزنات</strong><span>باقي 4 وزنات ريتش بيك زبدة، تكفي لحد حوالي 11:55. محتاجين 32 وزنة كمان لآخر الوردية 7:30 م.</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: flex-start; background: #FDF0DC; color: #8A4500; border-radius: 12px; padding: 12px 14px; font-size: 15px">
+        <strong style="white-space: nowrap">الشورتنج</strong><span>9 كراتين تكفي 9 عجنات، لحد حوالي 1:20 م. محتاجين 23 كرتونة زيادة لآخر الوردية.</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: flex-start; background: #FDF0DC; color: #8A4500; border-radius: 12px; padding: 12px 14px; font-size: 15px">
+        <strong style="white-space: nowrap">الوزن</strong><span>متوسط البسكوتة بيزيد: 6.36 ثم 6.39 ثم 6.43 جم. عدّى الحد الأقصى 6.4 (المطلوب).</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: flex-start; background: #E8F3EC; color: #1F6A34; border-radius: 12px; padding: 12px 14px; font-size: 15px">
+        <strong style="white-space: nowrap">كفاءة عالية</strong><span>4 عجنات في ساعة 8:30 وساعة 9:30، أعلى من الطبيعي 3.5.</span>
+      </div>
+      <div style="font-size: 13px; color: #5F5E58">التنبيهات اللي ليها كود وبتتبعت لناس تانية في جدول «التنبيهات المفتوحة» تحت.</div>
+    </section>
+
+    <section class="card" aria-labelledby="rate-h" style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 12px">
+      <h2 id="rate-h" style="margin: 0; font-size: 19px; font-weight: 700">العجنات كل ساعة</h2>
+      <div style="font-size: 13px; color: #5F5E58">الخط المتقطع = المعدل الطبيعي 3.5 عجنة/ساعة</div>
+      <div class="bars" role="img" aria-label="ساعة 7:30: 3 عجنات، ساعة 8:30: 4، ساعة 9:30: 4، ساعة 10:30 لحد دلوقتي: 3" style="position: relative; height: 200px; display: flex; align-items: flex-end; gap: 18px; padding: 0 8px; border-bottom: 1px solid #D9D7D0">
+        <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 140px; border-top: 2px dashed #9A9890"></div>
+        <div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-weight: 700">3</span><div style="width: 100%; height: 120px; background: #9FC7C2; border-radius: 8px 8px 0 0"></div></div>
+        <div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-weight: 700">4</span><div style="width: 100%; height: 160px; background: #0E6B63; border-radius: 8px 8px 0 0"></div></div>
+        <div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-weight: 700">4</span><div style="width: 100%; height: 160px; background: #0E6B63; border-radius: 8px 8px 0 0"></div></div>
+        <div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-weight: 700">3</span><div style="width: 100%; height: 120px; background: #0E6B63; opacity: 0.55; border-radius: 8px 8px 0 0"></div></div>
+      </div>
+      <div style="display: flex; gap: 18px; padding: 0 8px; font-size: 13px; color: #5F5E58; text-align: center">
+        <span style="flex: 1 1 0">7:30 · سماش فانيليا</span><span style="flex: 1 1 0">8:30</span><span style="flex: 1 1 0">9:30</span><span style="flex: 1 1 0">10:30 (لسه)</span>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="tl-h" style="display: flex; flex-direction: column; gap: 10px">
+    <h2 id="tl-h" style="margin: 0; font-size: 19px; font-weight: 700">خط اليوم</h2>
+    <div style="display: flex; height: 44px; border-radius: 10px; overflow: hidden; font-size: 13px; font-weight: 600">
+      <div style="width: 3.5%; background: #E3D3B8; color: #4A3A1E; display: flex; align-items: center; justify-content: center">3</div>
+      <div style="width: 23.9%; background: #0E6B63; color: #FFFFFF; display: flex; align-items: center; justify-content: center">ريتش بيك زبدة · 11 عجنة</div>
+      <div style="flex-grow: 1; background: #EFEDE7; color: #5F5E58; display: flex; align-items: center; justify-content: center">باقي الوردية</div>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 13px; color: #5F5E58"><span>7:30 ص</span><span>1:30 م</span><span>7:30 م</span></div>
+    <div style="font-size: 14px; color: #5F5E58">7:30–7:55 سماش محلي فانيليا (3 عجنات) · 7:55 تغيير المنتج لريتش بيك زبدة · السبب: خطة الإنتاج · 2 وزنة سماش فانيليا رجعت غرفة الأوزان</div>
+  </section>
+
+  <section class="card" aria-labelledby="stock-h" style="display: flex; flex-direction: column; gap: 10px">
+    <h2 id="stock-h" style="margin: 0; font-size: 19px; font-weight: 700">الخامات والتوقع لآخر الوردية</h2>
+    <div style="font-size: 13px; color: #5F5E58">لحد آخر الوردية (7:30 م) محتاج حوالي 32 عجنة كمان بالمعدل الحالي</div>
+    <div style="overflow-x: auto">
+    <table class="t" style="min-width: 760px">
+      <thead><tr>
+        <th scope="col" style="width: 18%">الخامة</th>
+        <th scope="col" style="width: 11%">أول اليوم</th>
+        <th scope="col" style="width: 10%">إضافات</th>
+        <th scope="col" style="width: 10%">خصومات</th>
+        <th scope="col" style="width: 11%">المستهلك</th>
+        <th scope="col" style="width: 11%">الباقي</th>
+        <th scope="col" style="width: 11%">يكفي</th>
+        <th scope="col" style="width: 18%">لآخر الوردية</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row" style="font-weight: 600">دقيق (شيكارة)</th><td>32</td><td>+34</td><td style="color: #A11E14; font-weight: 600">−2</td><td>28</td><td style="font-weight: 700">36</td><td>18 عجنة</td><td><span style="background: #E8F3EC; color: #1F6A34; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600">يكفي</span></td></tr>
+        <tr><th scope="row" style="font-weight: 600">سكر (كجم)</th><td>450</td><td>+500</td><td>0</td><td>432</td><td style="font-weight: 700">518</td><td>17 عجنة</td><td><span style="background: #E8F3EC; color: #1F6A34; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600">يكفي</span></td></tr>
+        <tr><th scope="row" style="font-weight: 600">شورتنج (كرتونة)</th><td>23</td><td>0</td><td>0</td><td>14</td><td style="font-weight: 700">9</td><td>9 عجنات</td><td><span style="background: #FDF0DC; color: #8A4500; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600">ناقص 6 كراتين</span></td></tr>
+        <tr><th scope="row" style="font-weight: 600">فركتوز (كجم)</th><td>292</td><td>0</td><td>0</td><td>106</td><td style="font-weight: 700">186</td><td>23 عجنة</td><td><span style="background: #E8F3EC; color: #1F6A34; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600">يكفي</span></td></tr>
+        <tr><th scope="row" style="font-weight: 600">وزنات ريتش بيك زبدة</th><td>0</td><td>+16</td><td style="color: #A11E14; font-weight: 600">−1</td><td>11</td><td style="font-weight: 700">4</td><td>4 عجنات</td><td><span style="background: #FDF0DC; color: #8A4500; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600">ناقص 11 وزنة</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid #EFEDE7">
+      <div style="font-size: 15px; font-weight: 700">الخصومات النهارده (2)</div>
+      <div style="font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 16px"><span style="font-weight: 700">9:15</span><span>2 شيكارة دقيق</span><span style="color: #A11E14; font-weight: 600">السبب: تالف</span><span style="color: #5F5E58">أحمد</span></div>
+      <div style="font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 16px"><span style="font-weight: 700">10:40</span><span>1 وزنة ريتش بيك زبدة</span><span style="color: #A11E14; font-weight: 600">السبب: تالف</span><span style="color: #5F5E58">أحمد</span></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="st-h" style="display: flex; flex-direction: column; gap: 12px">
+    <h2 id="st-h" style="margin: 0; font-size: 19px; font-weight: 700">التوقفات والأعطال النهارده · سادة 1</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 10px">
+      <div style="flex: 1 1 160px; background: #E8F3EC; border-radius: 12px; padding: 10px 14px"><div style="font-size: 13px; color: #1F6A34">صافي التشغيل</div><div style="font-size: 24px; font-weight: 700; color: #1F6A34">2 س 43 د</div></div>
+      <div style="flex: 1 1 160px; background: #FBE9E7; border-radius: 12px; padding: 10px 14px"><div style="font-size: 13px; color: #A11E14">إجمالي التوقفات (3)</div><div style="font-size: 24px; font-weight: 700; color: #A11E14">39 د</div></div>
+      <div style="flex: 1 1 160px; background: #EFEDE7; border-radius: 12px; padding: 10px 14px"><div style="font-size: 13px; color: #5F5E58">نسبة التشغيل</div><div style="font-size: 24px; font-weight: 700">81%</div></div>
+    </div>
+    <table class="t">
+      <thead><tr>
+        <th scope="col" style="width: 13%">من</th>
+        <th scope="col" style="width: 13%">لـ</th>
+        <th scope="col" style="width: 12%">المدة</th>
+        <th scope="col" style="width: 20%">السبب</th>
+        <th scope="col" style="width: 24%">الماكينة</th>
+        <th scope="col" style="width: 18%">العجان</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row" style="font-weight: 600">10:40</th><td style="color: #A11E14; font-weight: 700">لسه واقف</td><td style="color: #A11E14; font-weight: 700">12 د</td><td>عطل كهربا</td><td>الفرن</td><td>سيد خميس</td></tr>
+        <tr><th scope="row" style="font-weight: 600">9:12</th><td>9:21</td><td>9 د</td><td>عطل ميكانيكا</td><td>الرصاص</td><td>سيد خميس</td></tr>
+        <tr><th scope="row" style="font-weight: 600">8:40</th><td>8:58</td><td>18 د</td><td>تغيير إسطمبة</td><td>—</td><td>سيد خميس</td></tr>
+      </tbody>
+    </table>
+    <div style="font-size: 15px; font-weight: 700">حسب السبب</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px">
+      <span style="background: #FBE9E7; color: #A11E14; border-radius: 999px; padding: 6px 12px; font-weight: 600">أعطال: 21 د (2)</span>
+      <span style="background: #EFEDE7; border-radius: 999px; padding: 6px 12px; font-weight: 600">تغيير إسطمبة: 18 د (1)</span>
+      <span style="background: #EFEDE7; border-radius: 999px; padding: 6px 12px; font-weight: 600">غسيل: 0</span>
+      <span style="background: #EFEDE7; border-radius: 999px; padding: 6px 12px; font-weight: 600">تغيير منتج: 0</span>
+    </div>
+    <div style="font-size: 15px; font-weight: 700">الأعطال وأوقات الإصلاح</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px">
+      <span style="background: #EFEDE7; border-radius: 999px; padding: 6px 12px; font-weight: 600">أعطال النهارده: 3</span>
+      <span style="background: #E8F3EC; color: #1F6A34; border-radius: 999px; padding: 6px 12px; font-weight: 600">اتصلحت: 2</span>
+      <span style="background: #FBE9E7; color: #A11E14; border-radius: 999px; padding: 6px 12px; font-weight: 600">لسه: 1</span>
+      <span style="background: #EFEDE7; border-radius: 999px; padding: 6px 12px; font-weight: 600">متوسط وقت الإصلاح: 14 د</span>
+    </div>
+    <table class="t">
+      <thead><tr>
+        <th scope="col" style="width: 20%">الماكينة</th>
+        <th scope="col" style="width: 13%">وقع</th>
+        <th scope="col" style="width: 15%">اتصلح</th>
+        <th scope="col" style="width: 16%">مدة الإصلاح</th>
+        <th scope="col" style="width: 18%">وقّف الخط؟</th>
+        <th scope="col" style="width: 18%">العجان</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row" style="font-weight: 600">الفرن</th><td>10:40</td><td style="color: #A11E14; font-weight: 700">لسه</td><td style="color: #A11E14; font-weight: 700">12 د لحد دلوقتي</td><td>أيوه</td><td>سيد خميس</td></tr>
+        <tr><th scope="row" style="font-weight: 600">كاشف المعادن</th><td>10:02</td><td>10:20</td><td>18 د</td><td>لأ</td><td>سيد خميس</td></tr>
+        <tr><th scope="row" style="font-weight: 600">الرصاص</th><td>9:12</td><td>9:21</td><td>9 د</td><td>أيوه</td><td>سيد خميس</td></tr>
+      </tbody>
+    </table>
+    <div style="font-size: 13px; color: #5F5E58">صافي التشغيل = من بداية الوردية (7:30) لدلوقتي ناقص التوقفات · إنذار الصيانة هيتعمل مع قسم الصيانة</div>
+  </section>
+
+  <section class="card" aria-labelledby="sc-h" style="display: flex; flex-direction: column; gap: 10px">
+    <h2 id="sc-h" style="margin: 0; font-size: 19px; font-weight: 700">وزن سكرتة العجين والكنسة · كل 4 ساعات</h2>
+    <table class="t">
+      <thead><tr>
+        <th scope="col" style="width: 20%">الجولة</th>
+        <th scope="col" style="width: 22%">سكرتة العجين</th>
+        <th scope="col" style="width: 22%">الكنسة</th>
+        <th scope="col" style="width: 18%">العجان</th>
+        <th scope="col" style="width: 18%">الحالة</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row" style="font-weight: 600">11:30 ص</th><td>—</td><td>—</td><td>—</td><td style="color: #8A4500; font-weight: 600">مطلوبة دلوقتي</td></tr>
+        <tr><th scope="row" style="font-weight: 600">3:30 م</th><td>—</td><td>—</td><td>—</td><td style="color: #5F5E58">لسه</td></tr>
+        <tr><th scope="row" style="font-weight: 600">7:30 م</th><td>—</td><td>—</td><td>—</td><td style="color: #5F5E58">لسه</td></tr>
+      </tbody>
+    </table>
+    <div style="font-size: 13px; color: #5F5E58">الوردية بدأت 7:30 ص (الويفر 7:00 ص) · أول وزنة بعد 4 ساعات من بداية الوردية وبعدها كل 4 ساعات · الوزن إجباري مع باقي قياسات الجولة · سكرتة العجين اللي اتحطت في العجنات النهارده: 20 كجم</div>
+  </section>
+
+  <section class="card" aria-labelledby="crew-h" style="display: flex; flex-direction: column; gap: 12px">
+    <h2 id="crew-h" style="margin: 0; font-size: 19px; font-weight: 700">العمالة النهارده: الحضور والإجازات والجزاءات</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; font-weight: 600">
+      <span style="background: #E8F3EC; color: #1F6A34; border-radius: 999px; padding: 6px 12px">حاضر 19 من 24</span>
+      <span style="background: #FDF0DC; color: #8A4500; border-radius: 999px; padding: 6px 12px">متأخر 2</span>
+      <span style="background: #FBE9E7; color: #A11E14; border-radius: 999px; padding: 6px 12px">غايب 2</span>
+      <span style="background: #EFEDE7; color: #5F5E58; border-radius: 999px; padding: 6px 12px">إجازة 1</span>
+      <span style="background: #FDF0DC; color: #8A4500; border-radius: 999px; padding: 6px 12px">طلبات إجازة مستنية 3</span>
+      <span style="background: #FBE9E7; color: #A11E14; border-radius: 999px; padding: 6px 12px">جزاءات مستنية اعتماد 2</span>
+    </div>
+    <table class="t">
+      <thead><tr>
+        <th scope="col" style="width: 14%">الخط</th>
+        <th scope="col" style="width: 14%">العجان</th>
+        <th scope="col" style="width: 10%">العدد</th>
+        <th scope="col" style="width: 10%">حاضر</th>
+        <th scope="col" style="width: 10%">متأخر</th>
+        <th scope="col" style="width: 10%">غايب</th>
+        <th scope="col" style="width: 10%">إجازة</th>
+        <th scope="col" style="width: 22%">اتسجل</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row" style="font-weight: 600">سادة 1</th><td>سيد خميس</td><td>8</td><td>5</td><td style="color: #8A4500; font-weight: 600">1</td><td style="color: #A11E14; font-weight: 600">1 (كريم)</td><td>1 (وليد)</td><td>7:41 ص</td></tr>
+        <tr><th scope="row" style="font-weight: 600">سادة 2</th><td>إبراهيم طلعت</td><td>8</td><td>7</td><td>0</td><td style="color: #A11E14; font-weight: 600">1 (رامي)</td><td>0</td><td>7:38 ص</td></tr>
+        <tr><th scope="row" style="font-weight: 600">ويفر</th><td>عماد</td><td>8</td><td>7</td><td style="color: #8A4500; font-weight: 600">1</td><td>0</td><td>0</td><td>7:12 ص</td></tr>
+      </tbody>
+    </table>
+    <h3 style="margin: 6px 0 0; font-size: 17px; font-weight: 700">طلبات الإجازة</h3>
+    <table class="t">
+      <thead><tr>
+        <th scope="col" style="width: 18%">مين</th>
+        <th scope="col" style="width: 10%">الخط</th>
+        <th scope="col" style="width: 12%">النوع</th>
+        <th scope="col" style="width: 20%">المدة</th>
+        <th scope="col" style="width: 12%">طلبها</th>
+        <th scope="col" style="width: 28%">مستنية مين</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row" style="font-weight: 600">حسن · عامل تعبئة</th><td>سادة 1</td><td>سنوية</td><td>5 أيام من 16 ديسمبر</td><td>سيد خميس</td><td style="color: #8A4500; font-weight: 600">محمود عبد الحليم (المشرف المباشر) · ⚠ أقل من 15 يوم إخطار</td></tr>
+        <tr><th scope="row" style="font-weight: 600">مصطفى · عامل تشكيل</th><td>سادة 1</td><td>سنوية</td><td>3 أيام من 20 ديسمبر</td><td>سيد خميس</td><td style="color: #8A4500; font-weight: 600">م. أحمد قطب (اعتماد نهائي)</td></tr>
+        <tr><th scope="row" style="font-weight: 600">هاني · عامل فرن</th><td>ويفر</td><td>عارضة</td><td>يوم 17 ديسمبر</td><td>عماد</td><td style="color: #8A4500; font-weight: 600">محمود عبد الحليم (المشرف المباشر)</td></tr>
+        <tr><th scope="row" style="font-weight: 600">وليد · عامل تعبئة</th><td>سادة 1</td><td>سنوية</td><td>يومين من 15 ديسمبر</td><td>سيد خميس</td><td style="color: #1F6A34; font-weight: 600">اتوافق عليها</td></tr>
+      </tbody>
+    </table>
+    <h3 style="margin: 6px 0 0; font-size: 17px; font-weight: 700">المخالفات والجزاءات</h3>
+    <table class="t">
+      <thead><tr>
+        <th scope="col" style="width: 17%">مين</th>
+        <th scope="col" style="width: 9%">الخط</th>
+        <th scope="col" style="width: 17%">المخالفة</th>
+        <th scope="col" style="width: 9%">المرة</th>
+        <th scope="col" style="width: 16%">الجزاء المقترح</th>
+        <th scope="col" style="width: 10%">سجلها</th>
+        <th scope="col" style="width: 22%">الحالة</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row" style="font-weight: 600">كريم · عامل فرن</th><td>سادة 1</td><td>تأخير</td><td style="color: #A11E14; font-weight: 600">التالتة</td><td>خصم ربع يوم</td><td>سيد خميس</td><td style="color: #8A4500; font-weight: 600">مستني م. أحمد قطب</td></tr>
+        <tr><th scope="row" style="font-weight: 600">رامي · عامل تعبئة</th><td>سادة 2</td><td>ما لبسش مهمات الوقاية</td><td>الأولى</td><td>لفت نظر شفهي</td><td>إبراهيم طلعت</td><td style="color: #8A4500; font-weight: 600">مستني م. أحمد قطب</td></tr>
+        <tr><th scope="row" style="font-weight: 600">كريم · عامل فرن</th><td>سادة 1</td><td>تأخير</td><td>التانية</td><td>إنذار كتابي</td><td>سيد خميس</td><td style="color: #5F5E58; font-weight: 600">اتعتمد (من 3 أيام)</td></tr>
+      </tbody>
+    </table>
+    <div style="font-size: 13px; color: #5F5E58">الموافقة على الإجازات بتمشي حسب لايحة الإجازات: المشرف المباشر ← مدير الإنتاج ← الموارد البشرية ← المدير العام لما المدة أو النوع يحتاج · العجان بيبعت الطلب بس وما بيوافقش · الجزاءات: العجان بيسجل المخالفة ويقترح الجزاء حسب عدد مرات تكرارها، والجزاء ما بيتطبقش غير بعد اعتماد مدير الإنتاج والموارد البشرية وسماع أقوال العامل</div>
+  </section>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: stretch">
+    <section class="card" aria-labelledby="w-h" style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 10px">
+      <h2 id="w-h" style="margin: 0; font-size: 19px; font-weight: 700">متوسط وزن البسكوتة كل ساعة</h2>
+      <div style="font-size: 13px; color: #5F5E58">الشريط الأخضر = المسموح 6.30–6.40 جم · الخط = المطلوب 6.4 وهو الحد الأقصى</div>
+      <svg viewBox="0 0 600 230" role="img" aria-label="الساعة 8:30: 6.36 جم، الساعة 9:30: 6.39 جم، الساعة 10:30: 6.43 جم" style="width: 100%; height: auto">
+        <rect x="40" y="96" width="540" height="36" fill="#E8F3EC"></rect>
+        <line x1="40" y1="96" x2="580" y2="96" stroke="#1F7A3A" stroke-width="1.5" stroke-dasharray="6 5"></line>
+        <text x="32" y="64" font-size="13" fill="#5F5E58" text-anchor="end">6.5</text>
+        <text x="32" y="100" font-size="13" fill="#5F5E58" text-anchor="end">6.4</text><text x="32" y="136" font-size="13" fill="#5F5E58" text-anchor="end">6.3</text>
+        <text x="32" y="172" font-size="13" fill="#5F5E58" text-anchor="end">6.2</text>
+        <polyline points="120,110 310,100 500,85" fill="none" stroke="#1B1B18" stroke-width="2.5"></polyline>
+        <circle cx="120" cy="110" r="6" fill="#1B1B18"></circle>
+        <circle cx="310" cy="100" r="6" fill="#1B1B18"></circle>
+        <circle cx="500" cy="85" r="7" fill="#B42318"></circle>
+        <text x="120" y="134" font-size="14" font-weight="700" fill="#1B1B18" text-anchor="middle">6.36</text>
+        <text x="310" y="124" font-size="14" font-weight="700" fill="#1B1B18" text-anchor="middle">6.39</text>
+        <text x="500" y="68" font-size="14" font-weight="700" fill="#A11E14" text-anchor="middle">6.43</text>
+        <text x="120" y="215" font-size="13" fill="#5F5E58" text-anchor="middle">8:30</text>
+        <text x="310" y="215" font-size="13" fill="#5F5E58" text-anchor="middle">9:30</text>
+        <text x="500" y="215" font-size="13" fill="#5F5E58" text-anchor="middle">10:30</text>
+      </svg>
+    </section>
+
+    <section class="card" aria-labelledby="oven-h" style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 10px">
+      <h2 id="oven-h" style="margin: 0; font-size: 19px; font-weight: 700">الفرن والتشكيل · جولة 10:30</h2>
+      <table class="t">
+        <thead><tr>
+          <th scope="col" style="width: 30%">القراءة</th>
+          <th scope="col" style="width: 25%">المرجع (متوسط المنتج)</th>
+          <th scope="col" style="width: 20%">الفعلي</th>
+          <th scope="col" style="width: 25%">الحالة</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row" style="font-weight: 600">علوي 1</th><td>220° ± 10</td><td>221°</td><td style="color: #1F6A34; font-weight: 600">مظبوط</td></tr>
+          <tr><th scope="row" style="font-weight: 600">علوي 2</th><td>240° ± 10</td><td>238°</td><td style="color: #1F6A34; font-weight: 600">مظبوط</td></tr>
+          <tr><th scope="row" style="font-weight: 600">علوي 3</th><td>235° ± 10</td><td style="font-weight: 700; color: #A11E14">247°</td><td style="color: #A11E14; font-weight: 600">أعلى بـ 2°</td></tr>
+          <tr><th scope="row" style="font-weight: 600">علوي 4</th><td>210° ± 10</td><td>212°</td><td style="color: #1F6A34; font-weight: 600">مظبوط</td></tr>
+          <tr><th scope="row" style="font-weight: 600">سفلي 1</th><td>200° ± 10</td><td>203°</td><td style="color: #1F6A34; font-weight: 600">مظبوط</td></tr>
+          <tr><th scope="row" style="font-weight: 600">سفلي 2</th><td>220° ± 10</td><td>219°</td><td style="color: #1F6A34; font-weight: 600">مظبوط</td></tr>
+          <tr><th scope="row" style="font-weight: 600">سفلي 3</th><td>215° ± 10</td><td>214°</td><td style="color: #1F6A34; font-weight: 600">مظبوط</td></tr>
+          <tr><th scope="row" style="font-weight: 600">سفلي 4</th><td>190° ± 10</td><td>192°</td><td style="color: #1F6A34; font-weight: 600">مظبوط</td></tr>
+          <tr><th scope="row" style="font-weight: 600">سرعة التشكيل</th><td>45 ± 3 ضربة/د</td><td>46</td><td style="color: #1F6A34; font-weight: 600">مظبوط</td></tr>
+        </tbody>
+      </table>
+      <div style="font-size: 13px; color: #5F5E58">الصور محفوظة مع كل قراءة · الجولة الجاية 11:30</div>
+    </section>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: stretch">
+    <section class="card" aria-labelledby="log-h" style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 10px">
+      <h2 id="log-h" style="margin: 0; font-size: 19px; font-weight: 700">آخر العجنات</h2>
+      <table class="t">
+        <thead><tr>
+          <th scope="col" style="width: 10%">رقم</th>
+          <th scope="col" style="width: 14%">الساعة</th>
+          <th scope="col" style="width: 26%">المنتج</th>
+          <th scope="col" style="width: 17%">سكرتة بسكوت</th>
+          <th scope="col" style="width: 17%">سكرتة عجين</th>
+          <th scope="col" style="width: 16%">العجان</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row" style="font-weight: 700">14</th><td>10:35</td><td>ريتش بيك زبدة</td><td>10 كجم</td><td>0</td><td>سيد خميس</td></tr>
+          <tr><th scope="row" style="font-weight: 700">13</th><td>10:19</td><td>ريتش بيك زبدة</td><td>10 كجم</td><td>5 كجم</td><td>سيد خميس</td></tr>
+          <tr><th scope="row" style="font-weight: 700">12</th><td>10:02</td><td>ريتش بيك زبدة</td><td>10 كجم</td><td>0</td><td>سيد خميس</td></tr>
+          <tr><th scope="row" style="font-weight: 700">11</th><td>9:47</td><td>ريتش بيك زبدة</td><td>0</td><td>0</td><td>سيد خميس</td></tr>
+          <tr><th scope="row" style="font-weight: 700">10</th><td>9:32</td><td>ريتش بيك زبدة</td><td>5 كجم</td><td>5 كجم</td><td>سيد خميس</td></tr>
+        </tbody>
+      </table>
+      <div style="font-size: 13px; color: #5F5E58">عجنة اتلغت الساعة 9:30 (داس بالغلط) · متسجلة في السجل</div>
+    </section>
+
+    <section class="card" aria-labelledby="sh-h" style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 10px">
+      <h2 id="sh-h" style="margin: 0; font-size: 19px; font-weight: 700">مقارنة الخطوط · أمس (وردية النهار 12 ساعة)</h2>
+      <div style="overflow-x: auto">
+      <table class="t" style="min-width: 520px">
+        <thead><tr>
+          <th scope="col" style="width: 16%">الخط</th>
+          <th scope="col" style="width: 14%">العجنات</th>
+          <th scope="col" style="width: 14%">المعدل</th>
+          <th scope="col" style="width: 18%">التوقفات</th>
+          <th scope="col" style="width: 16%">الوزن مظبوط</th>
+          <th scope="col" style="width: 22%">فرق الجرد</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row" style="font-weight: 600">سادة 1</th><td>41</td><td>3.4</td><td>2 · 35 د</td><td>92%</td><td style="color: #A11E14">عجز 1 شيكارة دقيق</td></tr>
+          <tr><th scope="row" style="font-weight: 600">سادة 2</th><td>37</td><td>3.1</td><td>4 · 70 د</td><td>85%</td><td>مطابق</td></tr>
+          <tr><th scope="row" style="font-weight: 600">ويفر</th><td>48</td><td>4.0</td><td>1 · 15 د</td><td>96%</td><td>مطابق</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </section>
+  </div>
+
+  <footer style="font-size: 13px; color: #5F5E58">كل الأرقام وهمية للعرض · النسخة على اللابتوب: آخر نسخ 10:00، الجاي 11:00 · وردية الليل مقفولة دلوقتي ولما تتفتح هتظهر جنب النهار</footer>
+</div>
+</div>
+</template>
+
+<script src="../../shared/vendor/react.production.min.js"></script>
+<script src="../../shared/vendor/react-dom.production.min.js"></script>
+<script src="../../shared/runtime.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

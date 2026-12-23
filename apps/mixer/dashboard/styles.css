@@ -1,0 +1,8 @@
+body{margin:0}
+a{color:#0E6B63}a:hover{color:#094C46}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:15px}
+.t th,.t td{padding:10px 12px;text-align:right;border-bottom:1px solid #EFEDE7;vertical-align:middle}
+.t thead th{font-size:13px;font-weight:600;color:#5F5E58;background:#FAF9F6}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+.bars > div > span{position:relative;z-index:1;background:#FFFFFF;padding:0 6px}
+.card{background:#FFFFFF;border:1px solid #E3E1DA;border-radius:18px;padding:18px 20px;box-sizing:border-box;min-width:0}

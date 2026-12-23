@@ -1,0 +1,971 @@
+/* شاشة فرد الأمن
+ * Logic for index.html: data, state and renderVals(), which feeds the template. */
+(function () {
+
+// ===== بيانات وهمية للعرض فقط (لحد ما يوصل إكسل الموظفين حسب العربية) =====
+// الورديات 12 ساعة: السادة 7:30 لـ 7:30، الويفر 7 لـ 7. دلوقتي نهار بس، ووردية الليل اختيار (Tweaks)
+var BASE = { s: 7 * 60 + 30, w: 7 * 60 };
+var SHIFT_LEN = 720;
+var SHIFT_OPTS = [
+  { name: 'وردية الويفر نهار', g: 'w', night: false }, { name: 'وردية السادة نهار', g: 's', night: false },
+  { name: 'وردية الويفر ليل', g: 'w', night: true }, { name: 'وردية السادة ليل', g: 's', night: true }
+];
+// قواعد العربيات (المالك، 21 ديسمبر 2026):
+// تأخير العربية كلها على السواق مش على الركاب · العذر القهري (حادثة، شبورة...) مفيش عليه خصم بس لازم إثبات (صورة وقت المشكلة أو شهادة حد من ركابها) والقرار للـ HR والمدير العام
+// اللي تفوته العربية ويغيب: بيتخصم منه تمن كرسيه = أجرة العربية في اليوم ÷ 14 · لو جه بمواصلات: مفيش خصم كرسي
+// تأخير مكتب البراء على المكتب: أجر العامل في اليوم ÷ ساعات الوردية × وقت التأخير × عدد العمال المتأخرين
+var FM_REASONS = ['حادثة في الطريق', 'شبورة', 'عطل في الطريق', 'ظرف تاني'];
+var SEAT_DIV = 14;
+// المبالغ بالجنيه مش بتظهر على شاشة الأمن ولا أي شاشة في المصنع: للـ HR والمدير العام وحسام خفاجة والحسابات بس (المالك، 21 ديسمبر)
+var AG_WAGE = 400, AG_HOURS = 12; // أجر عامل مكتب البراء في اليوم (كله زي بعضه) ÷ 12 ساعة (المالك، 21 ديسمبر)
+function agFine(min) { return Math.round(min * AG_WAGE / (AG_HOURS * 60)); }
+function agLateMin(arr, now) { return Math.max(0, arr - shiftStart('s', now)); }
+function agLateTxt(arr, now) { var l = agLateMin(arr, now); return l > 0 ? ' · متأخر ' + fmtDur(l) + ' · على المكتب' : ''; }
+var MISSED_BUS = 'فاتته العربية وجه مواصلات';
+var SELF_REASONS = [MISSED_BUS, 'تغيير وردية', 'ظرف شخصي أو مشوار', 'بييجي بمواصلاته', 'سبب تاني'];
+var BUS_EARLY = 15; // العربية لازم توصل قبل الوردية بربع ساعة
+var GRACE = 5;      // أقصى سماح 5 دقايق
+// غرامة تأخير العربية على صاحبها: 1500 جنيه في الساعة، بالدقيقة، من بداية الوردية (مش من ميعاد العربية)
+var BUS_FINE_HOUR = 1500;
+// انصراف العربيات (المالك، 21 ديسمبر): العربية لازم تسجّل انصرافها عند الأمن ساعة الانصراف (آخر الوردية).
+// التأخير عن ميعاد الانصراف بيتحسب زي تأخير الحضور (على السواق، بالدقيقة، سماح 5 د، عذر قهري بإثبات).
+// لو ما سجلتش انصراف خالص: بيتحسب عليها نص ساعة تأخير. (التطبيق بيقفل الانتظار بعد ساعة من آخر الوردية)
+var DEP_NOCHK = 30, DEP_CUT = 60;
+function busEnd(bi, now) { return busDue(bi, now) + BUS_EARLY + SHIFT_LEN; }
+function depInfo(bi, b, now) {
+  if (BUSES[bi].self || BUSES[bi].stay || b.arr == null) return null;
+  var end = busEnd(bi, now);
+  if (b.left != null) { var l = b.left - end; return l > GRACE ? { kind: 'late', late: l, end: end } : null; }
+  if (now > end + DEP_CUT) return { kind: 'nochk', late: DEP_NOCHK, end: end };
+  return null;
+}
+function depTxt(d) { return d.kind === 'nochk' ? 'ما سجلتش انصراف · بيتحسب نص ساعة تأخير' : 'انصراف متأخر ' + fmtDur(d.late) + ' عن ' + hm(d.end); }
+// تأخير الموظف: وقت التأخير بيتخصم من ساعات الشغل، ولو اتكرر 3 مرات بياخد خصم (التفاصيل من لايحة الجزاءات لما توصل)
+// للعرض: عدد أيام التأخير ورا بعض لحد امبارح (أي يوم جه فيه في ميعاده بيصفّر العدّ)
+function prevLates(k) { return k % 7 === 2 ? 2 : k % 5 === 1 ? 1 : 0; }
+function busFine(lateMin) { return Math.round(Math.max(0, lateMin - BUS_EARLY) * BUS_FINE_HOUR / 60); }
+function fineTxt(lateMin) { var f = busFine(lateMin); return f ? 'اتأخرت ' + fmtDur(lateMin - BUS_EARLY) + ' بعد بداية الوردية' : 'وصلت قبل بداية الوردية'; }
+var NIGHT = false;
+// ساعة التجربة: النموذج بيبدأ الساعة 6:38 الصبح وبيمشي مع الوقت، وزرار «قدّم الساعة» بيزود 10 دقايق
+var SIM = { t0: Date.now(), start: 6 * 60 + 38, skip: 0 };
+function nowMin() { return SIM.start + Math.floor((Date.now() - SIM.t0) / 60000) + SIM.skip; }
+// ===== إلغاء أي عملية عدى عليها أقل من 3 دقايق =====
+var UNDO_MS = 3 * 60 * 1000;
+function nowMs() { return Date.now() + SIM.skip * 60000; }
+var UNDO_IDX = { P: true, B: true };
+function jsq(a) { return JSON.stringify(a); }
+function clone(a) { return a === undefined ? undefined : JSON.parse(JSON.stringify(a)); }
+// يرجّع اللي اتغير في العملية دي بس (before→after) من غير ما يلمس اللي اتعمل بعدها. لو حاجة اتغيرت تاني بعدها: conflict
+function revert3(b, a, c, idx) {
+  if (jsq(b) === jsq(a)) return { ok: true, v: c };
+  if (jsq(c) === jsq(a)) return { ok: true, v: clone(b) };
+  if (Array.isArray(a) && Array.isArray(c) && (Array.isArray(b) || b === undefined)) {
+    b = b || [];
+    if (idx || b.length === a.length) {
+      var out = c.slice(), n = Math.max(a.length, b.length);
+      for (var i = 0; i < n; i++) {
+        var r = revert3(b[i], a[i], c[i], false);
+        if (!r.ok) return r;
+        out[i] = r.v;
+      }
+      while (out.length && out[out.length - 1] === undefined) out.pop();
+      return { ok: true, v: out };
+    }
+    var bs = b.map(jsq), as = a.map(jsq), cs = c.map(jsq);
+    var added = as.filter(function (x) { var j = bs.indexOf(x); if (j >= 0) { bs[j] = null; return false; } return true; });
+    bs = b.map(jsq);
+    var removed = bs.filter(function (x) { var j = as.indexOf(x); if (j >= 0) { as[j] = null; return false; } return true; });
+    var res = c.slice();
+    for (var k = 0; k < added.length; k++) {
+      var at = cs.indexOf(added[k]);
+      if (at < 0) return { ok: false };
+      cs.splice(at, 1); res.splice(at, 1);
+    }
+    return { ok: true, v: res.concat(removed.map(function (x) { return JSON.parse(x); })) };
+  }
+  if (a && c && typeof a === 'object' && typeof c === 'object' && !Array.isArray(a) && !Array.isArray(c) && (b === undefined || (b && typeof b === 'object'))) {
+    b = b || {};
+    var o = Object.assign({}, c), keys = {};
+    [b, a].forEach(function (x) { Object.keys(x).forEach(function (q) { keys[q] = 1; }); });
+    for (var q in keys) {
+      var rr = revert3(b[q], a[q], c[q], false);
+      if (!rr.ok) return rr;
+      if (rr.v === undefined) delete o[q]; else o[q] = rr.v;
+    }
+    return { ok: true, v: o };
+  }
+  return { ok: false };
+}
+var GUARDS = [
+  { name: 'رجب حامد', pin: '45678', device: 'this', role: 'فرد الأمن' },
+  // بديل فرد الأمن: مساعد أمين المخازن، بيدخل برقمه على نفس الشاشة في الأيام اللي رجب حامد مش موجود فيها
+  { name: 'رجب خليفة', pin: '56789', device: 'this', role: 'بديل فرد الأمن', sub: true }];
+var SEC_HEAD = 'رجب حامد';
+// العربيات وركابها من كشوف العمالة الورقية (المالك، 21 ديسمبر 2026). الوظيفة والمكان لسه مش معروفين لمعظم العمال.
+// كل راكب: [الاسم، الوظيفة، المكان، الوردية s/w]
+var MGR = [['م. أحمد قطب', 'مدير الإنتاج', 'الإنتاج', 's'], ['م. إكرامي', 'نائب مدير الإنتاج', 'الإنتاج', 's'], ['م. نبيل', 'مهندس خطوط السادة', 'الإنتاج', 's'], ['م. محمد عطية', 'مدير التخطيط', 'التخطيط', 's'], ['هدير خالد', 'مديرة الجودة', 'الجودة', 's'], ['متولي أبو رجب', 'مدير الصيانة', 'الصيانة', 's'], ['محمد عبد اللطيف', 'مدير المخازن', 'المخازن', 's'], ['ياسمين أشرف', 'مسؤولة الموارد البشرية', 'الموارد البشرية', 's'], ['أحمد فاروق', 'مدير المشتريات', 'المشتريات', 's'], ['حسام خفاجة', 'مدير المبيعات', 'المبيعات', 's'], ['محمد مصطفى', 'مدير الحسابات', 'الحسابات', 's'], ['كرم سيد', 'محاسب الموردين', 'الحسابات', 's']];
+var BUSES = [
+  { name: 'الشيخ مصطفى', from: 'الفيوم', list: [['أدهم محمد عبد التواب', 'مشرف ويفر', 'الويفر', 's'], ['زياد رضا كمال', 'معجن', 'الإنتاج', 's'], ['أمير تامر كمال', 'معجن', 'الإنتاج', 's'], ['طه أحمد سلطان', 'رصاص', 'الإنتاج', 's'], ['مصطفى منصور عبد العزيز', 'رصاص', 'الإنتاج', 's'], ['يوسف عوض عبد العزيز', 'رصاص', 'الإنتاج', 's'], ['محمد عوض عبد العزيز', 'رصاص', 'الإنتاج', 's'], ['مصطفى عوف عبد الناصر', 'طحن سكر + معجن', 'الإنتاج', 's'], ['ممدوح أحمد عبد المنعم', 'اسانسير', 'الإنتاج', 's'], ['محمود مدحت رمضان', 'قادوس + رصاص + سير', 'الإنتاج', 's'], ['أحمد محمد رزق', 'رصاص + معجن + سير', 'الإنتاج', 's'], ['أحمد سلومة', 'مخزن', 'المخازن', 's'], ['محمد عبد الله عبد الحليم', 'طحن سكر', 'الإنتاج', 's'], ['محمود عيد عبد الباري', 'تغليف', 'الإنتاج', 's'], ['يوسف محمد جمعة', 'تغليف', 'الإنتاج', 's'], ['إيمان ماجد محمود', 'تغليف', 'الإنتاج', 's', '21/12'], ['سما شعبان جمعة', 'تغليف', 'الإنتاج', 's', '21/12'], ['جنى خميس فاروق', 'تغليف', 'الإنتاج', 's'], ['ملك محمود عبد التواب', 'تغليف', 'الإنتاج', 's'], ['ريم ياسر', 'تغليف + رصاص', 'الإنتاج', 's']] },
+  { name: 'ابشواي بنات', from: 'الفيوم', list: [['شروق عطية', 'قادوس + سير + تعبئة', 'الإنتاج', 's'], ['حبيبة عبد التواب', 'قادوس + سير + تعبئة + رصاص', 'الإنتاج', 's'], ['بسمة عوض', 'قادوس + سير + تعبئة', 'الإنتاج', 's'], ['فاطمة ناصر', 'مشرفة إنتاج وتعبئة', 'صالة التعبئة', 's'], ['ابتسام شريف السيد', 'تعبئة + تقفيل علب', 'الإنتاج', 's'], ['مريم طلبة', 'قادوس + سير + تعبئة + رصاص', 'الإنتاج', 's'], ['أميرة جمعة', 'قادوس + سير + تعبئة', 'الإنتاج', 's'], ['شروق نصر الله', 'قادوس + سير + تعبئة', 'الإنتاج', 's'], ['ندى هاني', 'قادوس + سير + تعبئة', 'الإنتاج', 's'], ['شهد هاني', 'قادوس + سير + تعبئة', 'الإنتاج', 's'], ['نعمة ناصر', 'قادوس + سير + تعبئة + رصاص', 'الإنتاج', 's'], ['حنين عبد التواب', 'قادوس + سير + تعبئة', 'الإنتاج', 's'], ['ياسمين عجمي', 'تعبئة + سير', 'الإنتاج', 's'], ['ليلى عبد التواب', 'تقفيل علب + اسكارتة', 'الإنتاج', 's'], ['هاجر محمود عطية', 'تعبئة + تقفيل علب', 'الإنتاج', 's']] },
+  { name: 'الروبي', from: 'الفيوم', g: 'w', list: [['أحمد أيمن عويس', 'تقفيل كراتين', 'الويفر', 'w'], ['أمير رمضان عبد الرحيم', 'قادوس + سير + تعبئة + رصاص', 'الويفر', 'w'], ['محمد لطفي طحاوي', 'معجن', 'الويفر', 'w'], ['محمد أحمد سيد', 'تعبئة + سير + تقفيل علب', 'الويفر', 'w'], ['حسن ياسر شحاتة', 'تعبئة + سير + تقفيل علب', 'الويفر', 'w'], ['كريم أحمد دياب', 'تقفيل كرتون + علب', 'الويفر', 'w'], ['أحمد عبد اللاه فتحي', 'رصاص + قادوس + سير', 'الويفر', 'w'], ['محمد عبد الرحيم عبد الصمد', 'تعبئة + تقفيل علب + سير + تقفيل كرتون', 'الويفر', 'w'], ['أحمد حسين عبد العال', 'نظافة ساحة', 'الويفر', 'w'], ['مروان سيد فخري', 'تقفيل كراتين + تعبئة', 'الويفر', 'w'], ['محمد أبو بكر قرني', 'تقفيل كرتون + علب', 'الويفر', 'w'], ['أحمد محمد فتحي', 'رصاص + قادوس + سير', 'الويفر', 'w'], ['محمود محمد محمود', 'تقفيل علب + كرتون', 'الويفر', 'w'], ['محمود أحمد عبد الرحيم', 'مخازن', 'المخازن', 'w'], ['محمد سلام حلمي', 'رصاص + قادوس + سير + تعبئة', 'الويفر', 'w'], ['أحمد سيد عبد الرحيم', 'رصاص + قادوس + سير + تعبئة', 'الويفر', 'w'], ['محمد مجدي يوسف', 'معجن + حشاية ويفر', 'الويفر', 'w'], ['سعد محمد عبد العزيز', 'ختامة + تقفيل علب (طباعة)', 'الويفر', 'w']] },
+  { name: 'سمير رجب', from: 'الفيوم', list: [['علي سالم عبد الرازق', 'معجن', 'الإنتاج', 's'], ['عبد الله سالم عبد الرازق', 'معجن', 'الإنتاج', 's'], ['أحمد محمود عوض', 'تغليف (تعبئة)', 'الإنتاج', 's'], ['مصطفى محمود عوض', 'تغليف', 'الإنتاج', 's'], ['محمد حجاج عبد الهادي', 'تغليف', 'الإنتاج', 's'], ['عبد الرحمن جمال عبد العظيم', 'تغليف', 'الإنتاج', 's'], ['محمود وليد سلطان', 'مخزن', 'المخازن', 's'], ['عمر عوض محمد', 'مخزن', 'المخازن', 's'], ['ندى محمد عبد الله', 'تغليف', 'الإنتاج', 's'], ['ملك ممدوح أحمد', 'تغليف', 'الإنتاج', 's'], ['ملك سيد جابر', 'تغليف', 'الإنتاج', 's'], ['حبيبة حجاج عيد', 'تغليف', 'الإنتاج', 's'], ['رحمة علاء شعبان', 'تغليف', 'الإنتاج', 's'], ['صابرين مصطفى سلومة', 'تغليف', 'الإنتاج', 's'], ['مريم ثابت', 'تغليف', 'الإنتاج', 's'], ['هند محمود عبد الحافظ', 'تغليف', 'الإنتاج', 's']] },
+  { name: 'إبراهيم', from: 'بلتان', g: 'w', list: [['م. أحمد خالد','مهندس خط الويفر','الويفر','w'], ['سامح زينهم الطوخي','عامل','الويفر','w'], ['الأسطى حمدان عبد المنعم','عجان','الويفر','w'], ['أمير طلعت عبد المنعم','عامل','الويفر','w'], ['إيمان علي حسن','عاملة','الويفر','w'], ['عبد المنعم سعد','عامل','الويفر','w'], ['محمد زكي محمد زكي','عامل','الويفر','w']] },
+  { name: 'الحي السادس', from: '6 أكتوبر', list: [['محمد أحمد ناصر','عامل','الإنتاج','s'], ['حازم عثمان عبد العاطي','عامل','الإنتاج','s'], ['إسلام علي','فريق الجودة','الجودة','s'], ['محمد عبد الناصر','فريق الجودة','الجودة','s'], ['عصام الدين قنديل','عامل','الإنتاج','s'], ['أحمد محسن حسين','عامل','الإنتاج','s'], ['محمود سلامة','عامل','الإنتاج','s'], ['ياسر ناجي','عامل','الإنتاج','s'], ['سعد البحراوي','مشرف الجودة','الجودة','s'], ['محمد سيد رضوان','عامل','الإنتاج','s'], ['نادر عبد العليم','عامل','الإنتاج','s'], ['إسلام كمال عبد الفتاح','عامل','الإنتاج','s'], ['آية محمد أبو المعاطي','عاملة','الإنتاج','s'], ['سهام عبد العاطي «أم أحمد»','مشرفة تعبئة','تعبئة الويفر','s'], ['نور محمد أبو المعاطي','عاملة','الإنتاج','s'], ['محمد نصر','أمين مخزن','المخازن','s']] },
+  { name: 'الحي الاتناشر', from: '6 أكتوبر', list: [['رجب خليفة','مساعد أمين المخازن','المخازن','s'], ['محمد أيمن عبد العزيز','عامل','الإنتاج','s'], ['أحمد صلاح سالم','عامل','الإنتاج','s'], ['محمد رفعت سعيد','عامل','الإنتاج','s'], ['محمد مصطفى محمد','عامل','الإنتاج','s'], ['سمير علي يونس','عامل','الإنتاج','s'], ['فتحي عبد العزيز','عامل','الإنتاج','s'], ['نبيل ياسر','عامل','الإنتاج','s'], ['رميساء أيمن عبد العزيز','عاملة','الإنتاج','s'], ['أميرة فتحي توفيق','عاملة','الإنتاج','s'], ['لطيفة حماد','عاملة','الإنتاج','s'], ['فايزة أحمد','عاملة','الإنتاج','s'], ['شيماء فتحي','عاملة','الإنتاج','s']] },
+  { name: 'بيات في المصنع', from: 'بيباتوا في المصنع', self: true, stay: true, list: [['محمود سلومة','رئيس وردية','الإنتاج','s'], ['محمود عبد الحليم','مشرف المعاجن','سادة 1','s'], ['عماد شوقي','عجان','الويفر','w'], ['إبراهيم ربيع','عامل طباعة التواريخ','صالة التعبئة','s'], ['سيد خميس','عجان','سادة 1','s'], ['رجب حامد','فرد الأمن','الأمن','s'], ['إبراهيم طلعت','عجان','سادة 2','s']] },
+  { name: 'إدارة ومهندسين', from: 'بيجوا لوحدهم', self: true, list: MGR }
+];
+BUSES.forEach(function (b) { b.n = b.list.length; });
+
+var FN = ['أحمد', 'محمد', 'محمود', 'مصطفى', 'إبراهيم', 'حسن', 'علي', 'عمر', 'خالد', 'سيد', 'عادل', 'وليد', 'ياسر', 'كريم', 'طارق', 'هاني', 'سامي', 'جمال', 'رضا', 'عصام', 'منير', 'فتحي', 'رجب', 'شعبان', 'صابر', 'ربيع', 'عبد الرحمن', 'أيمن', 'إسلام', 'مينا', 'شريف', 'حمدي', 'سعيد', 'ناصر', 'عاطف', 'أشرف', 'مجدي', 'فاروق', 'بلال', 'يوسف', 'زياد'];
+var LN = ['عبد الله', 'حسين', 'عبد العزيز', 'السيد', 'رمضان', 'عبد الحميد', 'فوزي', 'صالح', 'منصور', 'عيد', 'جابر', 'سليمان', 'الشافعي', 'عوض', 'بدوي', 'قاسم', 'حنفي', 'عبد الغني', 'زكي', 'مرسي', 'توفيق', 'شحاتة', 'العربي'];
+var ROLES = [['عامل تعبئة', 'صالة التعبئة', 's'], ['عامل خط', 'سادة 1', 's'], ['عامل خط', 'سادة 2', 's'], ['عامل ويفر', 'الويفر', 'w'], ['عامل تعبئة', 'صالة التعبئة', 's'], ['مشغل ماكينة', 'سادة 1', 's'], ['عامل نظافة', 'الدور الأرضي', 's'], ['فني ميكانيكا', 'الصيانة', 's'], ['عامل تعبئة', 'صالة التعبئة', 's'], ['مشغل فرن', 'الويفر', 'w'], ['عامل تحضير', 'غرفة التحضير', 's'], ['عامل خط', 'سادة 2', 's'], ['عامل خط', 'سادة 1', 's'], ['عامل تعبئة', 'صالة التعبئة', 's'], ['عامل تعبئة', 'صالة التعبئة', 's'], ['فني كهربا', 'الصيانة', 's']];
+// عربيتين الويفر (الروبي وبلتان) ميعادهم 6:45، والباقي سادة ميعادهم 7:15
+var ROLES_W = [['عامل ويفر', 'الويفر', 'w'], ['مشغل فرن', 'الويفر', 'w'], ['عامل تعبئة', 'تعبئة الويفر', 'w'], ['عامل كريمة', 'الويفر', 'w'], ['عامل ويفر', 'الويفر', 'w'], ['فني ميكانيكا', 'الصيانة', 'w'], ['عامل تعبئة', 'تعبئة الويفر', 'w'], ['عامل ويفر', 'الويفر', 'w']];
+var ROLES_S = ROLES.filter(function (r) { return r[2] === 's'; });
+var WORKERS = [];
+BUSES.forEach(function (b, bi) {
+  b.riders = [];
+  for (var j = 0; j < b.n; j++) {
+    var k = WORKERS.length, x = b.list[j], r = [x[1], x[2], x[3], x[0]];
+    WORKERS.push({ k: k, bus: bi, name: r[3] || (FN[k % FN.length] + ' ' + LN[(k * 7 + 3) % LN.length]), job: r[0], place: r[1], g: r[2], stopped: x[4] || null, leave: k === 20 ? 'إجازة سنوية' : k === 61 ? 'إجازة عارضة' : '' });
+    b.riders.push(k);
+  }
+});
+// مكتب البراء (كشف مكتب أسامة، المالك 21 ديسمبر): 8 إنتاج + 3 نظافة، وردية صباحية
+var AG_ROLES = ['إنتاج', 'نظافة'];
+var AG_KNOWN = [['أحمد عبد المنعم حسن', 'إنتاج'], ['عبد الله منصور أبو الفتوح', 'إنتاج'], ['عبد العال عبد السلام محمد', 'إنتاج'], ['عبد الرحمن عبد الله سعيد', 'إنتاج'], ['تامر إبراهيم موسى', 'إنتاج'], ['محمد سعد صفتي', 'إنتاج'], ['شعبان عيد أحمد', 'إنتاج'], ['زياد عماد سيد', 'إنتاج'], ['خالدة علي يوسف', 'نظافة'], ['حليمة علي إدريس', 'نظافة'], ['صفاء عبد اللازم عبد الرحمن', 'نظافة']]
+function agRoleOf(list, n) { var f = list.filter(function (x) { return x[0] === n; })[0]; return f ? f[1] : ''; }
+// وظايف الموظف الجديد في «إدارة ومهندسين» (مش عمال)
+var NEW_STAFF_JOBS = [['مهندس', 'الإنتاج'], ['مدير', ''], ['إداري', ''], ['محاسب', 'الحسابات'], ['مشرف', 'الإنتاج'], ['فني', 'الصيانة'], ['وظيفة تانية', '']];
+var NEW_JOBS = [['عامل خط', 'سادة 1'], ['عامل تعبئة', 'صالة التعبئة'], ['عامل ويفر', 'الويفر'], ['مشغل ماكينة', 'الإنتاج'], ['عامل نظافة', 'الدور الأرضي'], ['فني صيانة', 'الصيانة'], ['مشرف', 'الإنتاج'], ['وظيفة تانية', '']];
+// زوار وعربيات اتسجلوا قبل كده (بيتحفظوا لوحدهم تحت اسم الشركة)
+var V_BOOK = [
+  { name: 'أحمد كمال', company: 'شركة السكر والتقطير', org: 'مورد', host: 'أحمد فاروق (المشتريات)' },
+  { name: 'محمود الشريف', company: 'شركة السكر والتقطير', org: 'مورد', host: 'محمد عبد اللطيف (المخازن)' },
+  { name: 'م. هشام فؤاد', company: 'شركة الأفران الحديثة', org: 'فني صيانة من برة', host: 'متولي أبو رجب (الصيانة)' },
+  { name: 'د. سامية علي', company: 'مكتب الصحة', org: 'جهة حكومية', host: 'هدير خالد (الجودة)' },
+  { name: 'وائل منير', company: 'النور للتوزيع', org: 'عميل', host: 'المدير العام' }
+];
+var VH_BOOK = [
+  { plate: 'ن ص ر 4821', company: 'مطاحن مصر الوسطى', kind: 'توريد خامة', mat: 'دقيق', drivers: ['سعيد', 'عبد الحميد'] },
+  { plate: 'م ط ح 3310', company: 'مطاحن مصر الوسطى', kind: 'توريد خامة', mat: 'دقيق', drivers: ['جمال'] },
+  { plate: 'س ك ر 7720', company: 'شركة السكر والتقطير', kind: 'توريد خامة', mat: 'سكر', drivers: ['فوزي'] },
+  { plate: 'ن و ر 1505', company: 'النور للتوزيع', kind: 'تحميل منتج تام', mat: '', drivers: ['خالد', 'رضا'] },
+  { plate: 'ن و ر 1588', company: 'النور للتوزيع', kind: 'تحميل منتج تام', mat: '', drivers: ['خالد'] },
+  { plate: 'ب ت ج 902', company: 'بتروجاس', kind: 'توريد خامة', mat: 'غاز', drivers: ['ممدوح'] }
+];
+// البريك: ساعة في اليوم مقسمة على مزاجه (الميعاد مش ثابت، المهم المجموع)، وفترتين صلاة كل واحدة 10 دقايق.
+// اللي يزيد عن الساعة أو عن الـ 10 دقايق في الصلاة بيتحسب تأخير. الراحة الاستثنائية لازم ليها سبب وبتتبلّغ للمشرف.
+var BRK_TOTAL = 60, PRAY_MIN = 10, PRAY_N = 2;
+var BRK_KINDS = ['بريك', 'صلاة', 'راحة استثنائية'];
+var REST_REASONS = ['تعب', 'حر شديد', 'إصابة بسيطة', 'بأمر المشرف', 'سبب تاني'];
+var TOUT_REASONS = ['مشوار شغل', 'شراء أكل', 'علاج', 'ظرف شخصي', 'تعبان', 'أخرى'];
+// ===== ملف العامل (بيانات وهمية للعرض لحد ما يتربط بسجلات الـ HR) =====
+// لايحة الإجازات (قانون العمل 14 لسنة 2025): سنوي 15 يوم أول سنة، 21 من التانية، 30 بعد 10 سنين أو فوق الخمسين.
+// العارضة 7 أيام في السنة بحد أقصى يومين في المرة، وبتتخصم من السنوي. المرضي ما بيتخصمش.
+// الغياب من غير إذن: إنذار كتابي قبل 10 أيام متصلة أو 20 متفرقة في السنة. الخصم التأديبي ما يزيدش عن 5 أيام في الشهر.
+var DEPT_MGR = { 'الصيانة': 'متولي أبو رجب', 'الجودة': 'هدير خالد', 'الحسابات': 'محمد مصطفى', 'الموارد البشرية': 'ياسمين أشرف', 'المخازن': 'محمد عبد اللطيف', 'التخطيط': 'م. محمد عطية', 'المشتريات': 'أحمد فاروق', 'المبيعات': 'حسام خفاجة', 'الدور الأرضي': 'هدير خالد', 'الجودة': 'هدير خالد', 'الأمن': 'ياسمين أشرف (الموارد البشرية)' };
+// المشرف المباشر حسب المكان (من الهيكل الوظيفي)
+var PLACE_SUP = { 'سادة 1': 'محمود عبد الحليم (مشرف المعاجن)', 'سادة 2': 'محمود عبد الحليم (مشرف المعاجن)', 'الويفر': 'محمود عبد الحليم (مشرف المعاجن)', 'غرفة التحضير': 'محمود عبد الحليم (مشرف المعاجن)', 'صالة التعبئة': 'فاطمة ناصر (مشرفة إنتاج وتعبئة الدور التاني)', 'تعبئة الويفر': 'سهام عبد العاطي «أم أحمد»', 'الإنتاج': 'م. إكرامي', 'الصيانة': 'متولي أبو رجب', 'المخازن': 'محمد عبد اللطيف', 'الدور الأرضي': 'هدير خالد', 'الجودة': 'هدير خالد', 'الأمن': 'ياسمين أشرف (الموارد البشرية)' };
+// «متوقف عن الحضور» للعمال بس: مش للمديرين والمهندسين والمشرفين والإداريين (المالك، 20 ديسمبر)
+function mgrGrp(bi) { return !!BUSES[bi].self && !BUSES[bi].stay; }
+function canStopW(W) { return !!W && !mgrGrp(W.bus) && !/مشرف|رئيس|أمين|مهندس|مدير|مسؤول|مسئول|محاسب/.test(W.job); }
+function supOf(W) { if (W.name === 'م. إكرامي') return 'م. أحمد قطب'; if (/^مهندس/.test(W.job)) return 'م. إكرامي'; if (mgrGrp(W.bus)) return DEPT_MGR[W.place] || 'المدير العام'; if (W.name === 'رجب حامد') return 'ياسمين أشرف (الموارد البشرية)'; if (W.name === 'محمود سلومة' || W.name === 'محمود عبد الحليم') return 'م. إكرامي'; if (W.name === 'فاطمة ناصر' || /^سهام/.test(W.name)) return 'محمود سلومة (رئيس الوردية)'; if (W.name === 'رجب خليفة') return 'محمد نصر (أمين المخزن)'; return PLACE_SUP[W.place] || 'محمود سلومة (رئيس الوردية)'; }
+var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+function wCode(k) { return 'E-' + String(k + 1).padStart(4, '0'); }
+function wFile(w) {
+  var k = w.k, hireY = w.isNew ? 2026 : 2012 + (k * 7) % 14, svc = 2026 - hireY, age = 22 + (k * 5) % 33;
+  var annual = svc >= 10 || age > 50 ? 30 : svc >= 1 ? 21 : 15;
+  var casual = w.isNew ? 0 : k % 4, sick = k % 6 === 0 ? 3 : 0, used = w.isNew ? 0 : casual + (k % 7) + 2;
+  var monthLeaves = [], upcoming = [], pens = [], notes = [];
+  if (k % 3 === 1) monthLeaves.push({ d: '4 ديسمبر', t: 'عارضة', n: 'يوم' });
+  if (k % 6 === 0) monthLeaves.push({ d: '8–10 ديسمبر', t: 'مرضية', n: '3 أيام · تقرير طبي' });
+  if (k % 4 === 1) upcoming.push({ d: '24–26 ديسمبر', t: 'سنوية', n: '3 أيام', st: 'معتمدة من مدير الإدارة', fg: '#1F6A34' });
+  if (k % 5 === 2) upcoming.push({ d: '5–11 يناير', t: 'سنوية', n: '7 أيام', st: 'مستنية المدير العام', fg: '#8A4500' });
+  if (k % 6 === 0) pens.push({ d: '2 ديسمبر', t: 'خصم ربع يوم', why: 'تأخير 3 أيام ورا بعض' });
+  if (k % 9 === 0) pens.push({ d: '14 نوفمبر', t: 'إنذار كتابي', why: 'انصراف بدري من غير إذن' });
+  if (k % 8 === 3) notes.push('اتنقل من عربية تانية في أكتوبر');
+  if (k % 10 === 4) notes.push('غيّر ورديته من الويفر للسادة في نوفمبر');
+  if (w.isNew) notes.push((mgrGrp(w.bus) ? 'موظف جديد' : 'عامل جديد') + ' · بياناته مستنية تأكيد الـ HR');
+  var absM = w.isNew ? 0 : k % 5 === 0 ? 2 : k % 7 === 3 ? 1 : 0, latesM = w.isNew ? 0 : prevLates(k) + (k % 3 === 0 ? 1 : 0);
+  return {
+    hire: (k % 12) + 1 + ' ' + MONTHS[(k * 5) % 12] + ' ' + hireY, svc: svc, annual: annual, used: Math.min(used, annual), casual: casual, sick: sick,
+    absM: absM, absY: absM + (k % 4), latesM: latesM, lateMinM: latesM * 11 + (k % 9), permsM: w.isNew ? 0 : k % 4, permMinM: (k % 4) * 35, otM: (k % 5) * 3, earlyM: k % 11 === 0 ? 1 : 0,
+    penDays: k % 6 === 0 ? 0.25 : 0, monthLeaves: monthLeaves, upcoming: upcoming, pens: pens, notes: notes
+  };
+}
+
+var V_ORGS = ['مورد', 'عميل', 'فني صيانة من برة', 'جهة حكومية', 'مقدم لشغل', 'زيارة شخصية', 'أخرى'];
+var V_HOSTS = ['المدير العام', 'م. أحمد قطب (الإنتاج)', 'م. محمد عطية (التخطيط)', 'متولي أبو رجب (الصيانة)', 'محمد عبد اللطيف (المخازن)', 'هدير خالد (الجودة)', 'أحمد فاروق (المشتريات)', 'حسام خفاجة (المبيعات)', 'محمد مصطفى (الحسابات)', 'ياسمين أشرف (الـ HR)'];
+var VH_KINDS = ['توريد خامة', 'تحميل منتج تام', 'عربية الشركة', 'صيانة أو مقاول', 'أخرى'];
+var VH_MATS = ['دقيق', 'سكر', 'جلوكوز وفركتوز', 'زيت وشورتنج', 'مواد تعبئة', 'غاز', 'سولار', 'أخرى'];
+var GATES = [{ name: 'بوابة العربيات 1', code: 'GATE-T1' }, { name: 'بوابة العربيات 2', code: 'GATE-T2' }];
+// أي عربية بتدخل من أي بوابة من الاتنين (الافتراضي بوابة 1 وفرد الأمن يغيرها)
+function defGate(kind) { return 0; }
+
+function hm(m) { m = ((Math.round(m) % 1440) + 1440) % 1440; var h = Math.floor(m / 60), mm = m % 60; return (h % 12 || 12) + ':' + (mm < 10 ? '0' : '') + mm + (h < 12 ? ' ص' : ' م'); }
+function fmtDur(m) { m = Math.max(0, Math.round(m)); var h = Math.floor(m / 60), mm = m % 60; return h ? h + ' س ' + mm + ' د' : mm + ' د'; }
+function shiftStart(g, now) { if (!NIGHT) return BASE[g]; var since = ((now - BASE[g]) % 1440 + 1440) % 1440; return now - (since % SHIFT_LEN); }
+function isNightNow(now) { return NIGHT && shiftStart('w', now) !== BASE.w && ((shiftStart('w', now) % 1440) + 1440) % 1440 === (BASE.w + SHIFT_LEN) % 1440; }
+function busDue(bi, now) { if (BUSES[bi].self) return shiftStart('w', now); return Math.min.apply(null, BUSES[bi].riders.map(function (k) { return shiftStart(WORKERS[k].g, now); })) - BUS_EARLY; }
+function toDig(v) { return String(v).replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); }); }
+function uniq(a) { var o = []; a.forEach(function (x) { if (x && o.indexOf(x) < 0) o.push(x); }); return o; }
+function sel(on) { return on ? { bg: '#0E6B63', fg: '#FFFFFF', bd: '#0E6B63', on: 'true' } : { bg: '#FFFFFF', fg: '#1B1B18', bd: '#D9D7D0', on: 'false' }; }
+function selRed(on) { return on ? { bg: '#A11E14', fg: '#FFFFFF', bd: '#A11E14', on: 'true' } : { bg: '#FFFFFF', fg: '#1B1B18', bd: '#D9D7D0', on: 'false' }; }
+var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+function dateText(d) { return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
+function pad(onDigit, onClear, onBack) {
+  return ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'c', '0', 'b'].map(function (k) {
+    if (k === 'c') return { label: 'مسح', aria: 'مسح الكل', size: '17px', bg: '#FFFFFF', fg: '#A11E14', bd: '#D9D7D0', press: onClear };
+    if (k === 'b') return { label: '⌫', aria: 'امسح رقم', size: '24px', bg: '#FFFFFF', fg: '#1B1B18', bd: '#D9D7D0', press: onBack };
+    return { label: k, aria: k, size: '26px', bg: '#FFFFFF', fg: '#1B1B18', bd: '#D9D7D0', press: function () { onDigit(k); } };
+  });
+}
+
+class GateApp extends AppRuntime.View {
+  constructor(props) {
+    super(props);
+    var now = nowMin(), P = WORKERS.map(function (w) { return { st: 'out', arr: null, absent: false, stopped: w.stopped }; });
+    var B = BUSES.map(function () { return { arr: null, confirmed: false, left: null }; });
+    var log = [];
+    // للعرض: عربيتين وصلوا واتأكد حضورهم، والتالتة لسه واصلة
+    [[0, -18, [3]], [1, -14, []]].forEach(function (x) {
+      var bi = x[0], at = now + x[1]; B[bi] = { arr: at, confirmed: true, left: null };
+      var pr = 0, ab = [];
+      BUSES[bi].riders.forEach(function (k) {
+        var w = WORKERS[k];
+        if (w.leave) return;
+        if (x[2].indexOf(k) >= 0) { P[k] = { st: 'out', arr: null, absent: true }; ab.push(w.name); return; }
+        P[k] = { st: 'in', arr: at, absent: false, via: 'bus' }; pr++;
+      });
+      log.push({ m: at, text: 'حضور عربية ' + BUSES[bi].name + ' · حاضر ' + pr + (ab.length ? ' · غايب: ' + ab.join('، ') : ''), sent: true });
+    });
+    B[2] = { arr: now - 2, confirmed: false, left: null };
+    log.push({ m: now - 2, text: 'عربية الروبي وصلت', sent: true });
+    var agToday = [{ name: 'تامر إبراهيم موسى', role: 'إنتاج', arr: now - 9, out: null }, { name: 'محمد سعد صفتي', role: 'إنتاج', arr: now - 9, out: null }, { name: 'حليمة علي إدريس', role: 'نظافة', arr: now - 8, out: null }];
+    log.push({ m: now - 9, text: 'مكتب البراء · حضور تامر إبراهيم موسى، محمد سعد صفتي، حليمة علي إدريس', sent: true });
+    var vehicles = [{ plate: 'ن ص ر 4821', kind: 'توريد خامة', mat: 'دقيق', sup: '', gate: 0, driver: 'سعيد', at: now - 25, out: null }];
+    log.push({ m: now - 25, text: 'عربية نقل دخلت · ن ص ر 4821 · توريد دقيق · بوابة العربيات 1', sent: true });
+    log.sort(function (a, b) { return b.m - a.m; });
+    this.state = {
+      screen: 'login', user: 0, pin: '', pinErr: '', devices: GUARDS.map(function (u) { return u.device; }), online: true,
+      log: log, toast: '', lastId: null,
+      P: P, B: B, busSel: 0, busMode: '', draftAbs: {}, stay: {},
+      wBus: -1, wK: -1, wMode: '',
+      agToday: agToday, agReq: { 'إنتاج': 8, 'نظافة': 3 }, agKnown: AG_KNOWN.slice(), agRole: 'إنتاج', agName: '', agShot: false, agErr: '', wAg: '',
+      visitors: [], expected: [{ name: 'مندوب مورد السكر', company: 'شركة السكر والتقطير', org: 'مورد', host: 'أحمد فاروق (المشتريات)', at: now + 80, done: false }],
+      vName: '', vOrg: '', vHost: '', vN: 1, vShot: false, vErr: '',
+      vehicles: vehicles.map(function (v) { return Object.assign({}, v, { sup: 'مطاحن مصر الوسطى' }); }), vhTab: 'in', vKind: '', vMat: '', vSup: '', vPlate: '', vGate: -1, vDriver: '', vhShot: false, vhErr: '',
+      exitIdx: -1, exitDoc: '', exitLoad: '', exitErr: '', inTab: 'w', lateTab: 'b',
+      nwName: '', nwJob: -1, nwG: '', nwShot: false, nwErr: '', nwBus: 0, nwFrom: 'bus',
+      vBook: V_BOOK.slice(), vCo: '', vCompany: '', vKnown: false,
+      vhBook: VH_BOOK.slice(), vhCo: '', vhCompany: '', vhKnown: false
+    };
+  }
+  snap() { var s = this.state; return JSON.parse(JSON.stringify({ vBook: s.vBook, vhBook: s.vhBook, P: s.P, B: s.B, agToday: s.agToday, agKnown: s.agKnown, visitors: s.visitors, vehicles: s.vehicles, expected: s.expected })); }
+  componentDidMount() {
+    this.lastScreenKey = [this.state.screen, this.state.wK, this.state.wBus, this.state.busSel, this.state.busMode].join("|");
+    var self = this;
+    this.timer = setInterval(function () { self.forceUpdate(); }, 10000);
+    this.onNet = function () { self.setNet(navigator.onLine !== false); };
+    window.addEventListener('online', this.onNet);
+    window.addEventListener('offline', this.onNet);
+    this.onNet();
+  }
+  componentDidUpdate() {
+    // ارجع لأول الصفحة بس لما نفتح شاشة جديدة (مش مع كل دوسة جوه نفس الشاشة)
+    var b = this.state;
+    var key = [b.screen, b.wK, b.wBus, b.busSel, b.busMode].join('|');
+    if (this.lastScreenKey === undefined) { this.lastScreenKey = key; return; }
+    if (key === this.lastScreenKey) return;
+    this.lastScreenKey = key;
+    var el = this.appEl || (typeof document !== 'undefined' ? document.querySelector('.app') : null);
+    try { window.scrollTo(0, 0); } catch (e) {}
+    try { if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); } catch (e) {}
+    if (el) el.scrollTop = 0;
+  }
+  componentWillUnmount() {
+    clearInterval(this.timer);
+    window.removeEventListener('online', this.onNet);
+    window.removeEventListener('offline', this.onNet);
+  }
+  setNet(on) {
+    var s = this.state;
+    if (on === s.online) return;
+    if (!on) { this.setState({ online: false, toast: 'النت فصل · سجّل عادي وهيتبعت لما النت يرجع' }); return; }
+    var n = s.log.filter(function (l) { return !l.sent; }).length;
+    this.setState({ online: true, log: s.log.map(function (l) { return Object.assign({}, l, { sent: true }); }),
+      toast: n ? 'رجع النت · اتبعت ' + n + ' تسجيلات' : s.toast });
+  }
+  go(screen) { this.setState({ screen: screen, toast: screen === 'home' ? this.state.toast : '' }); }
+  commit(patch, text, stay, meta) {
+    var s = this.state, before = this.snap();
+    var after = this.snap.call({ state: Object.assign({}, s, patch) });
+    this.uid = (this.uid || 0) + 1;
+    var gu = GUARDS[patch.user != null ? patch.user : s.user] || {}; if (gu.role && text.indexOf(gu.name) < 0) text = text + ' (' + gu.name + ')';
+    var entry = { m: nowMin(), text: text, by: gu.name, sent: s.online, id: this.uid, at: nowMs(), before: before, after: after, meta: meta || null };
+    var log = [entry].concat(s.log).slice(0, 80).map(function (l) { return l.before && nowMs() - l.at > UNDO_MS + 60000 ? Object.assign({}, l, { before: null, after: null }) : l; });
+    this.setState(Object.assign({}, patch, { log: log, screen: patch.screen || s.screen, lastId: entry.id,
+      toast: s.online ? text : text + ' · اتحفظ على الموبايل' }));
+  }
+  canUndoEntry(l) { return !!(l && l.before && !l.undone && nowMs() - l.at < UNDO_MS); }
+  undoEntry(id) {
+    var s = this.state, l = s.log.filter(function (x) { return x.id === id; })[0];
+    if (!this.canUndoEntry(l)) { this.setState({ toast: 'مينفعش تتلغي · عدى عليها أكتر من 3 دقايق' }); return; }
+    var cur = this.snap(), patch = {};
+    for (var key in l.before) {
+      var r = revert3(l.before[key], l.after[key], cur[key], !!UNDO_IDX[key]);
+      if (!r.ok) { this.setState({ toast: 'مينفعش تتلغي لوحدها · اتعمل عليها تعديل بعدها، الغي الأحدث الأول' }); return; }
+      patch[key] = r.v;
+    }
+    if (l.meta && l.meta.newK != null) {
+      var bs = BUSES[l.meta.bus], j = bs ? bs.riders.indexOf(l.meta.newK) : -1;
+      if (j >= 0) bs.riders.splice(j, 1);
+      if (WORKERS[l.meta.newK]) WORKERS[l.meta.newK].removed = true;
+    }
+    var text = 'اتلغت: ' + l.text;
+    var log = [{ m: nowMin(), text: text, sent: s.online, id: (this.uid = (this.uid || 0) + 1), at: nowMs(), isUndo: true }]
+      .concat(s.log.map(function (x) { return x.id === id ? Object.assign({}, x, { undone: true, before: null, after: null }) : x; })).slice(0, 80);
+    this.setState(Object.assign(patch, { log: log, lastId: null, toast: text }));
+  }
+  renderVals() {
+    NIGHT = !!(this.props.nightShift ?? false);
+    var s = this.state, self = this, now = nowMin(), d = new Date();
+    var go = function (n) { return function () { self.go(n); }; };
+    var g = GUARDS[s.user], P = s.P, B = s.B;
+    if (P.length < WORKERS.length) P = P.concat(WORKERS.slice(P.length).map(function () { return { st: 'out', arr: null, absent: false }; }));
+    var setPk = function (patches) { var np = P.slice(); Object.keys(patches).forEach(function (k) { np[k] = Object.assign({}, np[k], patches[k]); }); return np; };
+    var setB = function (bi, patch) { var nb = s.B.slice(); nb[bi] = Object.assign({}, nb[bi], patch); return nb; };
+    var stOf = function (k) {
+      var w = WORKERS[k], p = P[k];
+      if (p.st === 'in') return { t: 'جوه من ' + hm(p.arr) + (p.via === 'self' && !BUSES[w.bus].self ? ' · جه لوحده' + (p.chg ? ' · ' + p.chg : '') : ''), bg: '#E8F3EC', fg: '#1F6A34' };
+      if (p.st === 'tout') return { t: (p.reason === 'بريك' ? 'في البريك من ' : p.reason === 'صلاة' ? 'في الصلاة من ' : p.reason === 'راحة استثنائية' ? 'راحة استثنائية من ' : 'برة بإذن من ') + hm(p.toutAt), bg: '#FDF0DC', fg: '#8A4500' };
+      if (p.outAt != null) return { t: 'انصرف ' + hm(p.outAt), bg: '#F4F3EF', fg: '#5F5E58' };
+      if (p.stopped) return { t: 'متوقف عن الحضور', bg: '#EFEDE8', fg: '#5F5E58' };
+      if (w.leave) return { t: w.leave, bg: '#E6EEF7', fg: '#1D4E89' };
+      if (p.absent) return { t: 'غايب', bg: '#FBE4E2', fg: '#A11E14' };
+      return { t: 'لسه ما جاش', bg: '#F4F3EF', fg: '#5F5E58' };
+    };
+
+    // ===== الدخول =====
+    var pinDots = [0, 1, 2, 3, 4].map(function (i) { return { bg: i < s.pin.length ? '#1B1B18' : 'transparent' }; });
+    var pinKeys = pad(function (k) {
+      var p = (self.state.pin + k).slice(0, 5);
+      if (p.length < 5) { self.setState({ pin: p, pinErr: '' }); return; }
+      var ui = -1; GUARDS.forEach(function (u, i) { if (u.pin === p) ui = i; });
+      if (ui < 0) { self.setState({ pin: '', pinErr: 'الرقم غلط · جرّب تاني' }); return; }
+      var dv = self.state.devices[ui];
+      if (dv === 'other') { self.setState({ pin: '', pinErr: 'الرقم ده متسجل على موبايل تاني · كلّم ' + SEC_HEAD + ' فرد الأمن' }); return; }
+      if (dv == null) { self.setState({ pin: '', user: ui, screen: 'register' }); return; }
+      if (GUARDS[ui].sub) { self.commit({ pin: '', pinErr: '', user: ui, screen: 'home' }, GUARDS[ui].name + ' دخل بديل ' + SEC_HEAD + ' النهارده · EVT-SEC-SUB → HR، المدير العام، ' + SEC_HEAD, true); return; }
+      self.setState({ pin: '', pinErr: '', user: ui, screen: 'home', toast: '' });
+    }, function () { self.setState({ pin: '', pinErr: '' }); }, function () { self.setState({ pin: self.state.pin.slice(0, -1) }); });
+
+    // ===== العربيات (أتوبيسات الموظفين) =====
+    var busStatus = function (bi) {
+      var b = B[bi], due = busDue(bi, now), bs = BUSES[bi];
+      var act0 = bs.riders.filter(function (k) { return !P[k].stopped; });
+      var pres = act0.filter(function (k) { return P[k].st !== 'out' || P[k].outAt != null; }).length;
+      var exp = act0.filter(function (k) { return !WORKERS[k].leave; }).length;
+      if (bs.self) return { t: 'حضر ' + pres + ' من ' + exp, fg: pres ? '#1F6A34' : '#5F5E58', bg: '#F4F3EF', bd: '#E3E1DA', tile: '#FFFFFF' };
+      var dpi = depInfo(bi, b, now);
+      if (b.left != null) return { t: 'مشيت ' + hm(b.left) + (dpi ? ' · متأخرة ' + fmtDur(dpi.late) + (b.fmL ? ' · عذر قهري' : ' · على السواق') : ''), fg: dpi ? '#8A4500' : '#5F5E58', bg: dpi ? '#FDF0DC' : '#F4F3EF', bd: '#E3E1DA', tile: '#FFFFFF' };
+      if (dpi) return { t: depTxt(dpi) + (b.fmL ? ' · عذر قهري' : ''), fg: '#A11E14', bg: '#FBE4E2', bd: '#A11E14', tile: '#FFFFFF' };
+      if (b.arr == null) {
+        if (now > due + GRACE) return { t: 'متأخرة ' + fmtDur(now - due) + ' · ميعادها ' + hm(due), fg: '#A11E14', bg: '#FBE4E2', bd: '#A11E14', tile: '#FFFFFF' };
+        return { t: 'ميعادها ' + hm(due), fg: '#5F5E58', bg: '#F4F3EF', bd: '#E3E1DA', tile: '#FFFFFF' };
+      }
+      var late = b.arr - due > GRACE ? ' · متأخرة ' + fmtDur(b.arr - due) + (b.fm ? ' · عذر قهري' : '') : '';
+      if (!b.confirmed) return { t: 'وصلت ' + hm(b.arr) + late + ' · علّم الغياب', fg: '#8A4500', bg: '#FDF0DC', bd: '#C26A00', tile: '#FFFBF4' };
+      return { t: 'وصلت ' + hm(b.arr) + late + ' · ' + pres + ' من ' + exp, fg: late ? '#8A4500' : '#1F6A34', bg: late ? '#FDF0DC' : '#E8F3EC', bd: '#E3E1DA', tile: '#FFFFFF' };
+    };
+    var agIn = s.agToday.filter(function (a) { return a.out == null; });
+    var busTiles = BUSES.map(function (bs, bi) {
+      var st = busStatus(bi);
+      return { name: bs.name, from: (function () { var n = bs.riders.filter(function (k) { return !P[k].stopped; }).length; return bs.self ? bs.from + ' · ' + n : 'من ' + bs.from + ' · ' + n + ' راكب'; })(), sub: st.t, fg: st.fg, bd: st.bd, bg: st.tile,
+        open: function () { self.setState({ screen: 'bus', busSel: bi, busMode: '', draftAbs: {}, stay: {}, toast: '' }); } };
+    }).concat([{ name: 'مكتب البراء', from: 'عمالة مؤقتة', sub: 'جه ' + s.agToday.length + ' من ' + (s.agReq['إنتاج'] + s.agReq['نظافة']) + ' مطلوبين', fg: '#1D4E89', bd: '#E3E1DA', bg: '#FFFFFF', open: go('agency') }]);
+
+    var bi = s.busSel, bsel = BUSES[bi], bst = busStatus(bi), bb = B[bi];
+    var checking = bb.arr != null && !bb.confirmed, leaving = s.busMode === 'leave';
+    var riders = bsel.riders.filter(function (k) { return !P[k].stopped; });
+    var stoppedRows = bsel.riders.filter(function (k) { return P[k].stopped; }).map(function (k) {
+      var w = WORKERS[k];
+      return { name: w.name, sub: w.job + ' · متوقف من ' + P[k].stopped, back: function () { var o = {}; o[k] = { stopped: null }; self.commit({ P: setPk(o) }, 'رجع للشغل · ' + w.name + ' (عربية ' + bsel.name + ') · اتبلّغ الـ HR'); } };
+    });
+    var cntAbs = riders.filter(function (k) { return !WORKERS[k].leave && P[k].arr == null && s.draftAbs[k]; }).length;
+    var cntSelf = riders.filter(function (k) { return P[k].arr != null && !bb.confirmed && P[k].via !== 'bus'; }).length;
+    var cntLv = riders.filter(function (k) { return WORKERS[k].leave; }).length;
+    var cntPr = riders.length - cntAbs - cntLv - cntSelf;
+    var inRiders = riders.filter(function (k) { return P[k].st === 'in' && !P[k].chg; });
+    var cntStay = inRiders.filter(function (k) { return s.stay[k]; }).length;
+    var shiftEndBus = busEnd(bi, now);
+    var depI = depInfo(bi, bb, now), arrLateB = bb.arr != null && bb.arr - busDue(bi, now) > GRACE;
+    var fk = depI && (bb.fm || !arrLateB) ? 'fmL' : 'fm';
+    var rosterRows = riders.map(function (k) {
+      var w = WORKERS[k], p = P[k], st = stOf(k);
+      var r = { name: w.name, sub: w.job + ' · ' + w.place, two: false, one: false, tagOn: false, bd: '#E3E1DA', openAria: 'افتح كارت ' + w.name,
+        open: function () { self.setState({ screen: 'worker', wBus: bi, wK: k, wAg: '', wMode: '', wFrom: 'bus', toast: '' }); } };
+      if (checking && !w.leave && p.arr == null) {
+        var ab = !!s.draftAbs[k], a = sel(!ab), b = selRed(ab);
+        var tog = function (v) { return function () { var da = Object.assign({}, self.state.draftAbs); if (v) da[k] = true; else delete da[k]; self.setState({ draftAbs: da }); }; };
+        return Object.assign(r, { two: true, bd: ab ? '#A11E14' : '#E3E1DA', aLabel: 'حاضر', aPress: tog(false), aOn: a.on, aBg: a.bg, aFg: a.fg, aBd: a.bd, bLabel: 'غايب', bPress: tog(true), bOn: b.on, bBg: b.bg, bFg: b.fg, bBd: b.bd });
+      }
+      if (leaving && p.st === 'in' && !p.chg) {
+        var stay = !!s.stay[k], a2 = sel(!stay), b2 = sel(stay);
+        var tg = function (v) { return function () { var sy = Object.assign({}, self.state.stay); if (v) sy[k] = true; else delete sy[k]; self.setState({ stay: sy }); }; };
+        return Object.assign(r, { two: true, aLabel: 'ماشي', aPress: tg(false), aOn: a2.on, aBg: a2.bg, aFg: a2.fg, aBd: a2.bd, bLabel: 'أوفرتايم', bPress: tg(true), bOn: b2.on, bBg: b2.bg, bFg: b2.fg, bBd: b2.bd });
+      }
+      if ((bb.confirmed || bsel.self) && p.st === 'out' && p.arr == null && !w.leave && !leaving) {
+        return Object.assign(r, { one: true, canStop: canStopW(w), bd: bsel.self ? '#E3E1DA' : '#A11E14', aLabel: bsel.self ? 'حضور' : 'وصل لوحده', aPress: function () { self.setState({ screen: 'worker', wBus: bi, wK: k, wMode: '', wFrom: 'bus', toast: '' }); },
+          stop: function () { var d0 = new Date(), o = {}; o[k] = { stopped: d0.getDate() + '/' + (d0.getMonth() + 1), absent: false }; self.commit({ P: setPk(o) }, 'متوقف عن الحضور · ' + w.name + ' (عربية ' + bsel.name + ') · اتبلّغ الـ HR'); } });
+      }
+      if (bb.arr == null && !w.leave && !bsel.self) return r;
+      return Object.assign(r, { tagOn: true, tag: p.st === 'in' && p.via === 'self' && !bsel.self ? 'جه لوحده' : st.t.replace(/ من .*$/, ''), tagBg: st.bg, tagFg: st.fg });
+    });
+
+    // ===== موظف لوحده =====
+    var W = s.wK >= 0 ? WORKERS[s.wK] : null;
+    var wActs = [], wWarn = '', wSt = { t: '', bg: '#F4F3EF', fg: '#1B1B18' };
+    var act = function (lab, sub, kind, fn) {
+      var c = kind === 'main' ? { bg: '#0E6B63', fg: '#FFFFFF', bd: '#0E6B63', h: '84px', size: '24px' } : kind === 'warn' ? { bg: '#FFFFFF', fg: '#8A4500', bd: '#C26A00', h: '68px', size: '19px' } : kind === 'bad' ? { bg: '#FFFFFF', fg: '#A11E14', bd: '#A11E14', h: '68px', size: '19px' } : { bg: '#FFFFFF', fg: '#0E6B63', bd: '#0E6B63', h: '68px', size: '19px' };
+      return Object.assign(c, { label: lab, sub: sub, press: fn });
+    };
+    var toutReasons = [], chgOpts = [];
+    if (W) {
+      var p = P[W.k], S = shiftStart(W.g, now), E = S + SHIFT_LEN, nm = W.name, bn = BUSES[W.bus].stay ? ' (بيات في المصنع)' : BUSES[W.bus].self ? ' (جاي لوحده)' : ' (عربية ' + BUSES[W.bus].name + ')';
+      var one = function (patch) { var o = {}; o[W.k] = patch; return setPk(o); };
+      wSt = stOf(W.k);
+      if (p.stopped) {
+        wWarn = 'متعلّم إنه متوقف عن الحضور من ' + p.stopped + '. لو رجع يشتغل دوس «رجع للشغل» وبعدين سجّل حضوره.';
+        wActs.push(act('رجع للشغل', 'هيرجع لكشف عربيته وهيتبلّغ الـ HR', 'main', function () { self.commit({ P: one({ stopped: null }) }, 'رجع للشغل · ' + nm + bn + ' · اتبلّغ الـ HR'); }));
+      } else if (p.st === 'in') {
+        if (!s.wMode) {
+          if (now < E - 5) {
+            wWarn = 'لسه بدري على ميعاد الانصراف (' + hm(E) + ') · فاضل ' + fmtDur(E - now) + '. معاه إذن من رئيسه؟';
+            wActs.push(act('انصراف بإذن من رئيسه', 'هيتسجل انصراف بدري بإذن', 'alt', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري بإذن · ' + nm + bn + ' · قبل الميعاد بـ ' + fmtDur(E - now)); }));
+            wActs.push(act('انصراف من غير إذن', 'هيتبلّغ رئيسه والـ HR', 'bad', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري من غير إذن · ' + nm + bn + ' · اتبلّغ رئيسه والـ HR'); }));
+          } else {
+            wActs.push(act('انصراف', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف لوحده · ' + nm + bn); }));
+          }
+          var brkLeft = Math.max(0, BRK_TOTAL - (p.brk || 0)), prN = p.pray || 0;
+          // البريك والصلاة بيتسجلوا من شاشة المشرفين والمهندسين (مش من الأمن)
+          if (false) wActs.splice(0, 0, act('بريك أو صلاة', 'باقي من ساعة البريك ' + brkLeft + ' د · صلاة ' + prN + ' من ' + PRAY_N, 'alt', function () { self.setState({ wMode: 'brk' }); }));
+          wActs.push(act('خروج مؤقت بإذن', 'مشوار وراجع', 'warn', function () { self.setState({ wMode: 'tout' }); }));
+        }
+        var goOut = function (r, extra, txt) { self.commit({ P: one(Object.assign({ st: 'tout', toutAt: now, reason: r }, extra || {})), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, txt); };
+        if (s.wMode === 'brk') toutReasons = [
+          { name: 'بريك · باقي ' + Math.max(0, BRK_TOTAL - (p.brk || 0)) + ' د', pick: function () { goOut('بريك', null, 'بريك · ' + nm + bn + ' · باقيله ' + Math.max(0, BRK_TOTAL - (p.brk || 0)) + ' د من الساعة'); } },
+          { name: 'صلاة · ' + PRAY_MIN + ' د', pick: function () { goOut('صلاة', null, 'صلاة · ' + nm + bn + ' · رقم ' + ((p.pray || 0) + 1) + ' النهارده'); } },
+          { name: 'راحة استثنائية (بسبب)', pick: function () { self.setState({ wMode: 'rest' }); } }
+        ];
+        else if (s.wMode === 'rest') toutReasons = REST_REASONS.map(function (r) { return { name: r, pick: function () { goOut('راحة استثنائية', { restWhy: r }, 'راحة استثنائية · ' + nm + bn + ' · السبب: ' + r + ' · اتبلّغ المشرف'); } }; });
+        else toutReasons = TOUT_REASONS.map(function (r) { return { name: r, pick: function () { self.commit({ P: one({ st: 'tout', toutAt: now, reason: r }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'خروج بإذن · ' + nm + bn + ' · ' + r); } }; });
+      } else if (p.st === 'tout') {
+        var dur = now - p.toutAt, isBrk = BRK_KINDS.indexOf(p.reason) >= 0;
+        var brkNow = (p.brk || 0) + (p.reason === 'بريك' ? dur : 0);
+        var prayOver = p.reason === 'صلاة' ? Math.max(0, dur - PRAY_MIN) : 0, prayExtra = p.reason === 'صلاة' && (p.pray || 0) >= PRAY_N;
+        if (prayExtra) brkNow += dur, prayOver = 0;
+        var brkOver = Math.max(0, brkNow - BRK_TOTAL) - Math.max(0, (p.brk || 0) - BRK_TOTAL);
+        var addLate = brkOver + prayOver;
+        var label = p.reason === 'بريك' ? 'في البريك' : p.reason === 'صلاة' ? 'في الصلاة' : p.reason === 'راحة استثنائية' ? 'راحة استثنائية (' + p.restWhy + ')' : 'برة بإذن · ' + p.reason;
+        var left = p.reason === 'بريك' || prayExtra ? ' · باقي من الساعة ' + Math.max(0, BRK_TOTAL - brkNow) + ' د' : p.reason === 'صلاة' ? ' · باقي ' + Math.max(0, PRAY_MIN - dur) + ' د' : '';
+        wSt = { t: label + ' من ' + hm(p.toutAt) + ' · بقاله ' + fmtDur(dur) + left, bg: addLate ? '#FBE4E2' : '#FDF0DC', fg: addLate ? '#A11E14' : '#8A4500' };
+        if (addLate) wWarn = (prayOver ? 'عدّى الـ ' + PRAY_MIN + ' دقايق بتوع الصلاة بـ ' + fmtDur(prayOver) : 'عدّى ساعة البريك بـ ' + fmtDur(brkOver)) + '. الزيادة هتتحسب تأخير وتتخصم من ساعات الشغل.';
+        wActs.push(act(isBrk ? 'رجع' : 'رجع من الإذن', 'الساعة ' + hm(now) + (addLate ? ' · متأخر ' + fmtDur(addLate) : ''), 'main', function () {
+          var patch = { st: 'in', toutAt: null, breaks: (p.breaks || []).concat([{ r: p.reason, why: p.restWhy || '', from: p.toutAt, to: now, dur: dur, late: addLate }]) };
+          if (p.reason === 'بريك' || prayExtra) patch.brk = brkNow;
+          if (p.reason === 'صلاة' && !prayExtra) patch.pray = (p.pray || 0) + 1;
+          if (p.reason === 'راحة استثنائية') patch.rest = (p.rest || 0) + dur;
+          if (addLate) patch.brkLate = (p.brkLate || 0) + addLate;
+          self.commit({ P: one(patch), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' },
+            'رجع من ' + (isBrk ? p.reason : 'الإذن') + ' · ' + nm + bn + ' · ' + fmtDur(dur) + (addLate ? ' · متأخر ' + fmtDur(addLate) + ' هيتخصموا' : '') + (p.reason === 'راحة استثنائية' ? ' · السبب: ' + p.restWhy : ''));
+        }));
+      } else {
+        var late = now - S, isLate = p.outAt == null && late > GRACE;
+        var nth = prevLates(W.k) + 1, penTxt = isLate ? ' · هيتخصم ' + fmtDur(late) + ' من ساعات الشغل · ده تأخير رقم ' + nth + ' ورا بعض' + (nth >= 3 ? ' · وهيتطبق خصم حسب لايحة الجزاءات' : '') : '';
+        if (W.leave && p.outAt == null) wWarn = 'متسجل له ' + W.leave + ' النهارده. لو دخل هتتلغي الإجازة وهيتبلّغ المشرف.';
+        else if (p.absent) wWarn = 'اتسجل غايب مع العربية. لما يدخل هيتسجل إنه جه لوحده' + (isLate ? ' ومتأخر ' + fmtDur(late) + penTxt + '. هيتبلّغ للمشرف والـ HR.' : '.');
+        if (!(W.leave && p.outAt == null) && !p.absent && isLate) wWarn = 'متأخر ' + fmtDur(late) + ' عن ميعاد الوردية (' + hm(S) + ')' + penTxt + '. هيتبلّغ للمشرف والـ HR لوحده.';
+        var selfIn = function (extra, why) {
+          self.commit({ P: one(Object.assign({ st: 'in', arr: now, outAt: null, absent: false, via: 'self', lateBy: isLate ? late : 0 }, extra || {})), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' },
+            'حضور لوحده · ' + nm + bn + (why ? ' · السبب: ' + why : '') + (why === MISSED_BUS ? ' · مفيش خصم كرسي' : '') + (p.absent ? ' · اتشال الغياب' : '') + (isLate ? ' · متأخر ' + fmtDur(late) + ' (تأخير رقم ' + nth + ' ورا بعض' + (nth >= 3 ? ' · خصم حسب اللايحة' : '') + ')' : '') + (W.leave && p.outAt == null ? ' · كان عنده ' + W.leave : ''));
+        };
+        if (BUSES[W.bus].self) wActs.push(act('حضور', 'الساعة ' + hm(now), 'main', function () { selfIn(); }));
+        else if (!s.wMode) wActs.push(act('حضور لوحده', 'جه من غير العربية · ' + hm(now) + ' · اختار السبب', 'main', function () { self.setState({ wMode: 'why' }); }));
+        if (s.wMode === 'why') {
+          chgOpts = SELF_REASONS.map(function (r) {
+            if (r === 'تغيير وردية') return { name: r, sub: 'اختار ورديته النهارده · التأخير بيتحسب منها', pick: function () { self.setState({ wMode: 'chg' }); } };
+            return { name: r, sub: isLate ? 'متأخر ' + fmtDur(late) + ' عن ورديته (' + hm(S) + ')' : 'في ميعاده · ورديته ' + hm(S), pick: function () { selfIn({ why: r }, r); } };
+          });
+        }
+        if (!s.wMode && p.arr == null && canStopW(W)) wActs.push(act('متوقف عن الحضور', 'بطّل ييجي · مش هيتحسب غايب كل يوم لحد ما يرجع', 'bad', function () {
+          var d0 = new Date(); self.commit({ P: one({ stopped: d0.getDate() + '/' + (d0.getMonth() + 1), absent: false }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'متوقف عن الحضور · ' + nm + bn + ' · اتبلّغ الـ HR');
+        }));
+        if (s.wMode === 'chg') {
+          wWarn = '';
+          chgOpts = SHIFT_OPTS.map(function (o) {
+            var cs = o.night ? BASE[o.g] + SHIFT_LEN : BASE[o.g], cl = now - cs, cLate = cl > GRACE && cl < SHIFT_LEN;
+            var cn = prevLates(W.k) + 1;
+            return { name: o.name + (o.g === W.g && !o.night ? ' (ورديته العادية)' : ''), sub: hm(cs) + ' – ' + hm(cs + SHIFT_LEN) + (cLate ? ' · هيتسجل متأخر ' + fmtDur(cl) : ''), pick: function () {
+              self.commit({ P: one({ st: 'in', arr: now, outAt: null, absent: false, via: 'self', why: 'تغيير وردية', chg: o.name, chgStart: cs, lateBy: cLate ? cl : 0 }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' },
+                'حضور لوحده · ' + nm + bn + ' · السبب: تغيير وردية · ' + o.name + ' (' + hm(cs) + ')' + (p.absent ? ' · اتشال الغياب' : '') + (cLate ? ' · متأخر ' + fmtDur(cl) + ' عن الوردية الجديدة (تأخير رقم ' + cn + ' ورا بعض)' : '') + ' · اتبعت للمشرف يأكد التغيير');
+            } };
+          });
+        }
+      }
+    }
+    var toutW = WORKERS.filter(function (w) { return P[w.k].st === 'tout'; });
+    // ===== عامل مكتب البراء من شاشة موظف لوحده (زي باقي العربيات) =====
+    var isAgBus = s.wBus === -2, AGW = null, agIdx = -1, agKnownRole = '';
+    if (isAgBus && s.wAg) {
+      s.agToday.forEach(function (a, i) { if (a.name === s.wAg) agIdx = i; });
+      AGW = agIdx >= 0 ? s.agToday[agIdx] : null;
+      agKnownRole = AGW ? AGW.role : (agRoleOf(s.agKnown, s.wAg) || 'إنتاج');
+      var agBack = { wAg: '', wMode: '' };
+      var agSet = function (patch) { var ag = s.agToday.slice(); ag[agIdx] = Object.assign({}, AGW, patch); return ag; };
+      var an = s.wAg + ' (مكتب البراء · ' + agKnownRole + ')';
+      wActs = []; wWarn = ''; toutReasons = [];
+      if (!AGW) {
+        wSt = { t: 'لسه ما جاش النهارده', bg: '#F4F3EF', fg: '#5F5E58' };
+        wActs.push(act('حضور', 'الساعة ' + hm(now), 'main', function () { self.commit(Object.assign({ agToday: s.agToday.concat([{ name: s.wAg, role: agKnownRole, arr: now, out: null }]) }, agBack), 'مكتب البراء · حضور ' + an + agLateTxt(now, now)); }));
+      } else if (AGW.out != null) {
+        wSt = { t: 'انصرف ' + hm(AGW.out), bg: '#F4F3EF', fg: '#5F5E58' };
+      } else if (AGW.tout != null) {
+        wSt = { t: 'برة بإذن من ' + hm(AGW.tout) + ' · بقاله ' + fmtDur(now - AGW.tout), bg: '#FDF0DC', fg: '#8A4500' };
+        wActs.push(act('رجع من الإذن', 'الساعة ' + hm(now), 'main', function () { self.commit(Object.assign({ agToday: agSet({ tout: null }) }, agBack), 'رجوع من الإذن · ' + an + ' · كان برة ' + fmtDur(now - AGW.tout)); }));
+      } else {
+        wSt = { t: 'جوه من ' + hm(AGW.arr), bg: '#E8F3EC', fg: '#1F6A34' };
+        if (s.wMode !== 'tout') {
+          wActs.push(act('انصراف', 'الساعة ' + hm(now), 'main', function () { self.commit(Object.assign({ agToday: agSet({ out: now }) }, agBack), 'مكتب البراء · انصراف ' + an); }));
+          wActs.push(act('خروج مؤقت بإذن', 'مشوار وراجع', 'warn', function () { self.setState({ wMode: 'tout' }); }));
+        }
+        toutReasons = TOUT_REASONS.map(function (r) { return { name: r, pick: function () { self.commit(Object.assign({ agToday: agSet({ tout: now, reason: r }) }, agBack), 'خروج بإذن · ' + an + ' · ' + r); } }; });
+      }
+    }
+    var agNameOpts = isAgBus ? s.agToday.map(function (a) {
+      var st = a.out != null ? { t: 'انصرف ' + hm(a.out), fg: '#5F5E58' } : a.tout != null ? { t: 'برة بإذن', fg: '#8A4500' } : { t: 'جوه من ' + hm(a.arr), fg: '#1F6A34' };
+      return { name: a.name + ' · ' + a.role, st: st.t, fg: st.fg, pick: function () { self.setState({ wAg: a.name, wMode: '' }); } };
+    }).concat(s.agKnown.filter(function (x) { return !s.agToday.some(function (a) { return a.name === x[0]; }); }).map(function (x) {
+      return { name: x[0] + ' · ' + x[1], st: 'لسه ما جاش', fg: '#5F5E58', pick: function () { self.setState({ wAg: x[0], wMode: '' }); } };
+    })) : [];
+    var agToutChips = s.agToday.filter(function (a) { return a.tout != null && a.out == null; }).map(function (a) { return { name: a.name, pick: function () { self.setState({ wBus: -2, wAg: a.name, wK: -1, wMode: '' }); } }; });
+    var insideW = WORKERS.filter(function (w) { return P[w.k].st === 'in'; });
+
+    // ===== مكتب البراء =====
+    var agNames = s.agToday.map(function (a) { return a.name; });
+    var agRecent = s.agKnown.filter(function (x) { return agNames.indexOf(x[0]) < 0; }).map(function (x) {
+      var n = x[0];
+    return { name: n + ' · ' + x[1], pick: function () { self.commit({ agToday: s.agToday.concat([{ name: n, role: x[1], arr: now, out: null }]), agErr: '' }, 'مكتب البراء · حضور ' + n + ' (' + x[1] + ')' + agLateTxt(now, now), true); } };
+    });
+    var agLateList = s.agToday.filter(function (a) { return agLateMin(a.arr, now) > 0; }), agLateSum = agLateList.reduce(function (t, a) { return t + agLateMin(a.arr, now); }, 0);
+    var agRows = s.agToday.map(function (a, i) {
+      return { name: a.name, sub: a.role + ' · حضور ' + hm(a.arr) + (agLateMin(a.arr, now) > 0 ? ' · متأخر ' + fmtDur(agLateMin(a.arr, now)) : '') + (a.tout != null && a.out == null ? ' · برة بإذن من ' + hm(a.tout) : '') + (a.out != null ? ' · انصرف ' + hm(a.out) : '') + (a.isNew ? ' · أول مرة' : ''), canOut: a.out == null,
+        out: function () { var ag = s.agToday.slice(); ag[i] = Object.assign({}, a, { out: now }); self.commit({ agToday: ag }, 'مكتب البراء · انصراف ' + a.name, true); } };
+    });
+
+    // ===== الزوار =====
+    var visIn = s.visitors.filter(function (v) { return v.out == null; });
+    var pendExp = s.expected.filter(function (x) { return !x.done; });
+    var visInside = s.visitors.map(function (v, i) { return { v: v, i: i }; }).filter(function (o) { return o.v.out == null; }).map(function (o) {
+      var v = o.v;
+      return { name: v.name + (v.n > 1 ? ' + ' + (v.n - 1) : ''), sub: v.org + ' · عند ' + v.host + ' · من ' + hm(v.at), out: function () {
+        var vs = s.visitors.slice(); vs[o.i] = Object.assign({}, v, { out: now });
+        self.commit({ visitors: vs }, 'زائر خرج · ' + v.name + ' · فضل جوه ' + fmtDur(now - v.at));
+      } };
+    });
+    var chipList = function (arr, curV, key) { return arr.map(function (x) { return Object.assign({ name: x, pick: function () { var o = { vErr: '' }; o[key] = x; self.setState(o); } }, sel(curV === x)); }); };
+    var vMiss = function (ok) { return s.vErr && !ok ? '#B42318' : '#D9D7D0'; };
+    var visPeople = visIn.reduce(function (a, v) { return a + v.n; }, 0);
+
+    // ===== عربيات النقل =====
+    var vehIn = s.vehicles.map(function (v, i) { return { v: v, i: i }; }).filter(function (o) { return o.v.out == null; });
+    var vehInside = vehIn.map(function (o) {
+      var v = o.v;
+      return { plate: v.plate, kind: v.kind + (v.mat ? ' · ' + v.mat : '') + (v.sup ? ' · ' + v.sup : ''), sub: GATES[v.gate].name + ' · السواق ' + v.driver + ' · جوه من ' + fmtDur(now - v.at),
+        bd: s.exitIdx === o.i ? '#0E6B63' : '#E3E1DA',
+        out: function () {
+          if (v.kind === 'تحميل منتج تام' || v.kind === 'توريد خامة') { self.setState({ exitIdx: o.i, exitDoc: '', exitLoad: '', exitErr: '' }); return; }
+          var vs = s.vehicles.slice(); vs[o.i] = Object.assign({}, v, { out: now });
+          self.commit({ vehicles: vs, exitIdx: -1 }, 'عربية نقل خرجت · ' + v.plate + ' · ' + v.kind);
+        } };
+    });
+    var EX = s.exitIdx >= 0 ? s.vehicles[s.exitIdx] : null;
+    var vhMiss = function (ok) { return s.vhErr && !ok ? '#B42318' : '#D9D7D0'; };
+    var drvOpts = s.vhCompany.trim() ? uniq([].concat.apply([], s.vhBook.filter(function (b) { return b.company === s.vhCompany.trim(); }).map(function (b) { return b.drivers; }))) : [];
+    var vGateEff = s.vGate >= 0 ? s.vGate : (s.vKind ? defGate(s.vKind) : -1);
+
+    // ===== الغياب والتأخير =====
+    var lateBuses = BUSES.map(function (bs, i) { return { bs: bs, i: i, due: busDue(i, now), b: B[i] }; }).filter(function (o) {
+      return !o.bs.self && ( (o.b.arr == null && now > o.due + GRACE) || (o.b.arr != null && o.b.arr - o.due > GRACE));
+    }).map(function (o) {
+      var late = (o.b.arr == null ? now : o.b.arr) - o.due;
+      return { name: 'عربية ' + o.bs.name, sub: 'من ' + o.bs.from + ' · ميعادها ' + hm(o.due), tag: (o.b.arr == null && late > SHIFT_LEN ? 'ما جتش خالص النهارده' : (o.b.arr == null ? 'لسه ما وصلتش · ' : 'متأخرة ') + fmtDur(late)) + ' · ' + (o.b.fm ? 'عذر قهري · مستني القرار' : busFine(late) ? 'على السواق' : 'قبل بداية الوردية'), tagBg: '#FDF0DC', tagFg: '#8A4500' };
+    });
+    BUSES.forEach(function (bs, i) {
+      var d = depInfo(i, B[i], now); if (!d) return;
+      lateBuses.push({ name: 'عربية ' + bs.name, sub: 'من ' + bs.from + ' · ميعاد الانصراف ' + hm(d.end), tag: depTxt(d) + ' · ' + (B[i].fmL ? 'عذر قهري · مستني القرار' : 'على السواق'), tagBg: d.kind === 'nochk' ? '#FBE4E2' : '#FDF0DC', tagFg: d.kind === 'nochk' ? '#A11E14' : '#8A4500' });
+    });
+    var absRows = WORKERS.filter(function (w) { return P[w.k].arr == null && (P[w.k].absent || (w.leave && B[w.bus].arr != null)); }).map(function (w) {
+      return { name: w.name, sub: 'عربية ' + BUSES[w.bus].name + ' · ' + w.job + (!w.leave && !BUSES[w.bus].self && !BUSES[w.bus].stay ? ' · بيتخصم منه تمن كرسيه' : ''), tag: w.leave || 'غايب', tagBg: w.leave ? '#E6EEF7' : '#FBE4E2', tagFg: w.leave ? '#1D4E89' : '#A11E14', canStop: !w.leave && canStopW(w),
+        stop: function () { var d0 = new Date(), o = {}; o[w.k] = { stopped: d0.getDate() + '/' + (d0.getMonth() + 1), absent: false }; self.commit({ P: setPk(o) }, 'متوقف عن الحضور · ' + w.name + ' (عربية ' + BUSES[w.bus].name + ') · اتبلّغ الـ HR'); } };
+    });
+    var lateRows = WORKERS.filter(function (w) { return P[w.k].lateBy > 0; }).map(function (w) {
+      return { name: w.name, sub: 'عربية ' + BUSES[w.bus].name + ' · جه لوحده ' + hm(P[w.k].arr), tag: 'متأخر ' + fmtDur(P[w.k].lateBy), tagBg: '#FDF0DC', tagFg: '#8A4500' };
+    });
+    var lateList = s.lateTab === 'b' ? lateBuses : s.lateTab === 'a' ? absRows : lateRows;
+    var absCount = absRows.filter(function (r) { return r.tag === 'غايب'; }).length;
+
+    // ===== مين جوه =====
+    var inRows;
+    if (s.inTab === 'w') {
+      inRows = BUSES.map(function (bs) {
+        var inn = bs.riders.filter(function (k) { return P[k].st === 'in'; }).length, to = bs.riders.filter(function (k) { return P[k].st === 'tout'; }).length;
+        return { name: bs.self ? bs.name : 'عربية ' + bs.name, sub: to ? to + ' برة بإذن' : 'من ' + bs.from, tag: 'جوه ' + inn, tagFg: inn ? '#1F6A34' : '#5F5E58' };
+      }).concat([{ name: 'مكتب البراء', sub: 'عمالة مؤقتة', tag: 'جوه ' + agIn.length, tagFg: agIn.length ? '#1F6A34' : '#5F5E58' }])
+        .concat(toutW.map(function (w) { return { name: w.name, sub: 'برة بإذن · ' + P[w.k].reason, tag: 'من ' + hm(P[w.k].toutAt), tagFg: '#8A4500' }; }));
+    } else if (s.inTab === 'v') {
+      inRows = visIn.map(function (v) { return { name: v.name + (v.n > 1 ? ' + ' + (v.n - 1) : ''), sub: v.org + ' · عند ' + v.host, tag: 'من ' + hm(v.at), tagFg: '#5F5E58' }; });
+    } else {
+      inRows = vehIn.map(function (o) { return { name: o.v.plate, sub: o.v.kind + ' · السواق ' + o.v.driver, tag: 'من ' + hm(o.v.at), tagFg: '#5F5E58' }; });
+    }
+    var workersIn = insideW.length + agIn.length;
+    var tabs = function (list, cur, key) { return list.map(function (t) { return Object.assign({ name: t.n, pick: function () { var o = {}; o[key] = t.k; self.setState(o); } }, sel(cur === t.k)); }); };
+    var arrivedBuses = B.filter(function (b, i) { return b.arr != null && !BUSES[i].self; }).length;
+
+    // ===== ملف العامل =====
+    var fTab = s.fTab || 'now', F = W ? wFile(W) : null, fTiles = [], fGroups = [];
+    if (W) {
+      var pW = P[W.k], todayRows = [];
+      if (pW.arr != null) todayRows.push({ a: 'حضور ' + hm(pW.arr), b: pW.via === 'bus' ? 'مع العربية' : 'لوحده' + (pW.why ? ' · ' + pW.why : '') + (pW.chg ? ' · ' + pW.chg : ''), c: pW.lateBy > 0 ? 'متأخر ' + fmtDur(pW.lateBy) : 'في ميعاده', fg: pW.lateBy > 0 ? '#A11E14' : '#1F6A34' });
+      if (pW.st === 'tout') todayRows.push({ a: (pW.reason === 'بريك' ? 'في البريك' : 'برة بإذن') + ' من ' + hm(pW.toutAt), b: pW.reason || '', c: 'بقاله ' + fmtDur(now - pW.toutAt), fg: '#8A4500' });
+      (pW.breaks || []).forEach(function (b) { todayRows.push({ a: b.r + (b.why ? ' (' + b.why + ')' : '') + ' ' + hm(b.from) + ' – ' + hm(b.to), b: fmtDur(b.dur), c: b.late ? 'زيادة ' + fmtDur(b.late) : 'في حدوده', fg: b.late ? '#A11E14' : '#1F6A34' }); });
+      if (pW.outAt != null) todayRows.push({ a: 'انصراف ' + hm(pW.outAt), b: '', c: '', fg: '#5F5E58' });
+      if (pW.absent && pW.arr == null) todayRows.push({ a: 'غايب النهارده', b: 'اتعلّم غايب مع العربية', c: 'اتبلّغ الـ HR', fg: '#A11E14' });
+      if (pW.stopped) todayRows.push({ a: 'متوقف عن الحضور', b: 'من ' + pW.stopped, c: '', fg: '#5F5E58' });
+      if (W.leave) todayRows.push({ a: W.leave, b: 'النهارده', c: 'معتمدة', fg: '#1D4E89' });
+      if (!todayRows.length) todayRows.push({ a: 'لسه ما جاش', b: 'ورديته ' + hm(shiftStart(W.g, now)), c: '', fg: '#5F5E58' });
+      var week = ['السبت', 'الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس'].map(function (d, i) {
+        var x = (W.k + i * 3) % 11, st = W.isNew ? { c: '—', fg: '#9A9890' } : x === 0 ? { c: 'غايب', fg: '#A11E14' } : x === 4 ? { c: 'متأخر ' + (8 + (W.k % 13)) + ' د', fg: '#8A4500' } : x === 7 && F.monthLeaves.length ? { c: 'إجازة', fg: '#1D4E89' } : { c: 'حاضر', fg: '#1F6A34' };
+        return { a: d, b: '', c: st.c, fg: st.fg };
+      });
+      var streak = prevLates(W.k);
+      if (fTab === 'now') {
+        fTiles = [
+          { v: String(26 - 4 - F.absM - F.monthLeaves.length), l: 'يوم حضور الشهر ده', fg: '#1B1B18', bd: '#E3E1DA' },
+          { v: String(F.absM), l: 'غياب من غير إذن', fg: F.absM ? '#A11E14' : '#1B1B18', bd: F.absM ? '#A11E14' : '#E3E1DA' },
+          { v: String(F.latesM), l: 'مرة تأخير · ' + F.lateMinM + ' د اتخصموا', fg: F.latesM ? '#8A4500' : '#1B1B18', bd: '#E3E1DA' },
+          { v: String(F.permsM), l: 'إذن خروج · ' + fmtDur(F.permMinM), fg: '#1B1B18', bd: '#E3E1DA' },
+          { v: String(F.otM), l: 'ساعة أوفرتايم', fg: '#1B1B18', bd: '#E3E1DA' },
+          { v: (pW.brk || 0) + ' من ' + BRK_TOTAL, l: 'دقيقة بريك النهارده · صلاة ' + (pW.pray || 0) + ' من ' + PRAY_N, fg: (pW.brk || 0) > BRK_TOTAL ? '#A11E14' : '#1B1B18', bd: (pW.brkLate || 0) ? '#A11E14' : '#E3E1DA' },
+          { v: String(streak), l: 'تأخير ورا بعض لحد امبارح', fg: streak >= 2 ? '#A11E14' : '#1B1B18', bd: streak >= 2 ? '#A11E14' : '#E3E1DA' }
+        ];
+        fGroups = [{ title: 'النهارده', rows: todayRows }, { title: 'آخر 6 أيام شغل', rows: week }];
+        if (streak >= 2) fGroups.push({ title: 'تنبيه', rows: [{ a: 'لو اتأخر بكرة يبقى تالت تأخير ورا بعض', b: 'وهيتطبق خصم حسب لايحة الجزاءات', c: '', fg: '#A11E14' }] });
+      } else if (fTab === 'leave') {
+        fTiles = [
+          { v: String(F.annual - F.used), l: 'باقي من السنوي (' + F.annual + ' يوم)', fg: '#1F6A34', bd: '#E3E1DA' },
+          { v: String(F.used), l: 'اتاخد من السنوي', fg: '#1B1B18', bd: '#E3E1DA' },
+          { v: F.casual + ' من 7', l: 'عارضة (من السنوي)', fg: F.casual >= 6 ? '#8A4500' : '#1B1B18', bd: '#E3E1DA' },
+          { v: String(F.sick), l: 'يوم مرضي السنة دي', fg: '#1B1B18', bd: '#E3E1DA' },
+          { v: String(F.monthLeaves.length), l: 'إجازة الشهر ده', fg: '#1B1B18', bd: '#E3E1DA' },
+          { v: String(F.upcoming.length), l: 'إجازة جاية', fg: '#1D4E89', bd: '#E3E1DA' }
+        ];
+        fGroups = [
+          { title: 'الإجازات الجاية', rows: F.upcoming.length ? F.upcoming.map(function (u) { return { a: u.t + ' · ' + u.n, b: u.d, c: u.st, fg: u.fg }; }) : [{ a: 'مفيش إجازات جاية متسجلة', b: '', c: '', fg: '#5F5E58' }] },
+          { title: 'إجازات الشهر ده', rows: F.monthLeaves.length ? F.monthLeaves.map(function (u) { return { a: u.t, b: u.d, c: u.n, fg: '#1D4E89' }; }) : [{ a: 'مفيش', b: '', c: '', fg: '#5F5E58' }] },
+          { title: 'حسب لايحة الإجازات', rows: [{ a: 'رصيده السنوي ' + F.annual + ' يوم', b: F.annual === 30 ? 'خدمة 10 سنين أو أكتر، أو فوق الخمسين' : F.annual === 21 ? 'من السنة التانية' : 'السنة الأولى', c: '', fg: '#5F5E58' }, { a: 'العارضة بحد أقصى يومين في المرة', b: 'وبتتخصم من السنوي', c: '', fg: '#5F5E58' }] }
+        ];
+      } else if (fTab === 'pen') {
+        fTiles = [
+          { v: String(F.pens.length), l: 'جزا السنة دي', fg: F.pens.length ? '#A11E14' : '#1B1B18', bd: F.pens.length ? '#A11E14' : '#E3E1DA' },
+          { v: String(F.absY), l: 'غياب من غير إذن السنة دي', fg: F.absY >= 7 ? '#A11E14' : '#1B1B18', bd: '#E3E1DA' },
+          { v: (F.penDays ? '¼' : '0') + ' من 5', l: 'أيام خصم الشهر ده (الحد الأقصى)', fg: '#1B1B18', bd: '#E3E1DA' }
+        ];
+        fGroups = [
+          { title: 'الجزاءات', rows: F.pens.length ? F.pens.map(function (x) { return { a: x.t, b: x.d + ' · ' + x.why, c: '', fg: '#A11E14' }; }) : [{ a: 'مفيش جزاءات', b: '', c: '', fg: '#1F6A34' }] },
+          { title: 'الغياب', rows: [{ a: F.absY + ' يوم غياب من غير إذن السنة دي', b: 'الإنذار الكتابي قبل 20 يوم متفرقين أو 10 ورا بعض', c: F.absY >= 15 ? 'قرّب من حد الإنذار' : '', fg: '#A11E14' }] }
+        ];
+      } else {
+        var mgr = /^(مدير|مديرة|مسؤولة)/.test(W.job) ? 'المدير العام' : (DEPT_MGR[W.place] || 'م. أحمد قطب');
+        fTiles = [];
+        fGroups = [
+          { title: 'بياناته', rows: [
+            { a: 'الكود', b: '', c: wCode(W.k), fg: '#1B1B18' },
+            { a: 'الوظيفة', b: W.place, c: W.job, fg: '#1B1B18' },
+            { a: 'العربية', b: '', c: BUSES[W.bus].stay ? 'بيات في المصنع' : BUSES[W.bus].self ? 'بييجي لوحده' : BUSES[W.bus].name, fg: '#1B1B18' },
+            { a: 'الوردية', b: '', c: (W.g === 'w' ? 'ويفر ' : 'سادة ') + hm(BASE[W.g]) + ' – ' + hm(BASE[W.g] + SHIFT_LEN), fg: '#1B1B18' },
+            { a: 'تاريخ التعيين', b: F.svc + ' سنة خدمة', c: F.hire, fg: '#1B1B18' },
+            { a: 'المشرف المباشر', b: 'أول موافقة على الإجازات والأذونات', c: /^(مدير|مديرة|مسؤولة)/.test(W.job) ? '—' : supOf(W), fg: '#1B1B18' },
+            { a: 'مدير الإدارة', b: '', c: mgr, fg: '#1B1B18' }
+          ] },
+          { title: 'ملاحظات', rows: F.notes.length ? F.notes.map(function (n) { return { a: n, b: '', c: '', fg: '#5F5E58' }; }) : [{ a: 'مفيش ملاحظات', b: '', c: '', fg: '#5F5E58' }] }
+        ];
+      }
+    }
+
+    // ===== رجوع خطوة واحدة (في كل الشاشات وكل مراحلها) =====
+    var homeP = { screen: 'home', wK: -1, wBus: -1, wAg: '', wMode: '', busMode: '', exitIdx: -1, vErr: '', vhErr: '', agErr: '' };
+    var undoN = s.log.filter(function (x) { return self.canUndoEntry(x); }).length;
+    var undoOther = s.log.filter(function (x) { return x.id !== s.lastId && self.canUndoEntry(x); }).length;
+    var backStep = null;
+    if (s.screen === 'register') backStep = { to: 'الدخول', patch: { screen: 'login', pin: '', pinErr: '' } };
+    else if (s.screen === 'worker') {
+      if (s.wMode === 'chg') backStep = { to: 'السبب', patch: { wMode: 'why' } };
+      else if (s.wMode === 'rest') backStep = { to: 'بريك ولا صلاة', patch: { wMode: 'brk' } };
+      else if (s.wMode) backStep = { to: 'بيانات الموظف', patch: { wMode: '' } };
+      else if (s.wK >= 0 || s.wAg) backStep = s.wFrom === 'bus' ? { to: 'صفحة العربية', patch: { screen: 'bus', wK: -1, wAg: '', wFrom: '' } } : { to: 'قايمة الأسامي', patch: { wK: -1, wAg: '' } };
+      else if (s.wBus !== -1) backStep = { to: 'العربيات', patch: { wBus: -1 } };
+      else backStep = { to: 'الرئيسية', patch: homeP };
+    } else if (s.screen === 'bus') backStep = s.busMode ? { to: 'صفحة العربية', patch: { busMode: '', stay: {} } } : { to: 'الرئيسية', patch: homeP };
+    else if (s.screen === 'vehicle') backStep = s.exitIdx >= 0 ? { to: 'العربيات اللي جوه', patch: { exitIdx: -1, exitErr: '' } } : { to: 'الرئيسية', patch: homeP };
+    else if (s.screen === 'newW') backStep = s.nwFrom === 'worker' ? { to: 'قايمة الأسامي', patch: { screen: 'worker', wBus: s.nwBus, wK: -1 } } : { to: 'صفحة العربية', patch: { screen: 'bus', busSel: s.nwBus } };
+    else if (s.screen !== 'home' && s.screen !== 'login') backStep = { to: 'الرئيسية', patch: homeP };
+
+    return {
+      appRef: this.appRef || (this.appRef = function (el) { self.appEl = el; }),
+      dateText: dateText(d), timeText: hm(now),
+      isLogin: s.screen === 'login', isRegister: s.screen === 'register', isIn: ['login', 'register'].indexOf(s.screen) < 0,
+      isHome: s.screen === 'home', isBus: s.screen === 'bus', isAgency: s.screen === 'agency', isWorker: s.screen === 'worker', isVisitor: s.screen === 'visitor', isVehicle: s.screen === 'vehicle',
+      isLate: s.screen === 'late', isInside: s.screen === 'inside', isLog: s.screen === 'log',
+      userLine: g.name + ' · ' + (g.role ? g.role + (g.sub ? ' (بدل ' + SEC_HEAD + ')' : '') : 'فرد أمن') + ' · ' + (isNightNow(now) ? 'وردية الليل' : 'وردية النهار'), regName: g.name,
+      netBg: s.online ? '#E8F3EC' : '#FBE4E2', netFg: s.online ? '#1F6A34' : '#A11E14', netDot: s.online ? '#1F8A4C' : '#B42318', netText: s.online ? 'متصل' : 'من غير نت',
+      pinDots: pinDots, pinKeys: pinKeys, pinErr: s.pinErr,
+      confirmRegister: function () { var dv = s.devices.slice(); dv[s.user] = 'this'; self.setState({ devices: dv, screen: 'home', toast: 'الموبايل اتسجل باسمك' }); },
+      logout: function () { self.setState({ screen: 'login', pin: '', pinErr: '', toast: '' }); },
+      hasStopped: stoppedRows.length > 0, stoppedCount: stoppedRows.length, stoppedRows: stoppedRows,
+      goNewWBus: function () { self.setState({ screen: 'newW', nwBus: bi, nwFrom: 'bus', nwName: '', nwJob: -1, nwG: BUSES[bi].g || 's', nwShot: false, nwErr: '', toast: '' }); },
+      wBusNew: s.wBus >= 0 && !W, goNewWWorker: function () { self.setState({ screen: 'newW', nwBus: s.wBus, nwFrom: 'worker', nwName: '', nwJob: -1, nwG: BUSES[s.wBus].g || 's', nwShot: false, nwErr: '', toast: '' }); },
+      isNewW: s.screen === 'newW', nwBusName: BUSES[s.nwBus].stay ? 'بيات في المصنع' : BUSES[s.nwBus].self ? 'إدارة ومهندسين · بييجي لوحده' : 'في عربية ' + BUSES[s.nwBus].name,
+      newBtnLabel: (s.screen === 'bus' ? mgrGrp(bi) : (s.wBus >= 0 && mgrGrp(s.wBus))) ? '+ موظف جديد في المصنع' : (s.screen === 'bus' ? BUSES[bi].stay : (s.wBus >= 0 && BUSES[s.wBus].stay)) ? '+ عامل جديد بيات في المصنع' : '+ عامل جديد في العربية دي',
+      nwTitle: mgrGrp(s.nwBus) ? 'موظف جديد في المصنع' : 'عامل جديد', nwSaveLabel: BUSES[s.nwBus].self ? 'ضيفه للمصنع' : 'ضيفه للعربية',
+      nwNote: BUSES[s.nwBus].self ? 'هيظهر في «إدارة ومهندسين» من دلوقتي، وبياناته بتتبعت للـ HR يأكدها ويكمّلها.' : 'هيظهر في كشف العربية من دلوقتي، وبياناته بتتبعت للـ HR يأكدها ويكمّلها.',
+      nwName: s.nwName, setNwName: function (e) { self.setState({ nwName: toDig(e.target.value), nwErr: '' }); }, nwNameBd: s.nwErr && !s.nwName.trim() ? '#B42318' : '#D9D7D0',
+      nwJobOpts: (BUSES[s.nwBus].self ? NEW_STAFF_JOBS : NEW_JOBS).map(function (j, i) { return Object.assign({ name: j[0], pick: function () { self.setState({ nwJob: i, nwErr: '' }); } }, sel(s.nwJob === i)); }),
+      nwGOpts: [{ k: 'w', n: 'ويفر ' + hm(BASE.w) }, { k: 's', n: 'سادة ' + hm(BASE.s) }].map(function (o) { return Object.assign({ name: o.n, pick: function () { self.setState({ nwG: o.k }); } }, sel(s.nwG === o.k)); }),
+      toggleNwShot: function () { self.setState({ nwShot: !s.nwShot, nwErr: '' }); },
+      nwShotText: s.nwShot ? '✓ صورة البطاقة اتصورت' : '📷 صوّر بطاقته', nwShotBd: s.nwShot ? '#1F6A34' : (s.nwErr ? '#B42318' : '#0E6B63'), nwShotBg: s.nwShot ? '#E8F3EC' : '#F1F8F7', nwShotFg: s.nwShot ? '#1F6A34' : '#0E6B63',
+      nwErr: s.nwErr,
+      saveNewW: function () {
+        var need = [], n = s.nwName.trim();
+        if (!n) need.push('الاسم');
+        if (s.nwJob < 0) need.push('الوظيفة');
+        if (!s.nwShot) need.push('صورة البطاقة');
+        if (need.length) { self.setState({ nwErr: 'ناقص: ' + need.join('، ') }); return; }
+        var nb = s.nwBus, j = (BUSES[nb].self ? NEW_STAFF_JOBS : NEW_JOBS)[s.nwJob], k = WORKERS.length;
+        WORKERS.push({ k: k, bus: nb, name: n, job: j[0], place: j[1] || '—', g: s.nwG || 's', leave: '', isNew: true });
+        BUSES[nb].riders.push(k);
+        var np = P.concat([{ st: 'out', arr: null, absent: false }]);
+        self.commit({ P: np, screen: s.nwFrom, wBus: s.nwFrom === 'worker' ? nb : s.wBus, wK: -1, busSel: s.nwFrom === 'bus' ? nb : s.busSel, nwName: '', nwJob: -1, nwShot: false, nwErr: '' },
+          (mgrGrp(nb) ? 'موظف جديد في المصنع · ' : 'عامل جديد · ') + n + ' · ' + j[0] + ' · ' + (BUSES[nb].self ? BUSES[nb].name : 'عربية ' + BUSES[nb].name) + ' · اتبعت للـ HR يأكد بياناته', false, { newK: k, bus: nb });
+      },
+      hasFile: !!W && !s.wMode, fCode: W ? wCode(W.k) : '', fHasTiles: fTiles.length > 0, fTiles: fTiles, fGroups: fGroups,
+      fTabs: tabs([{ k: 'now', n: 'الحضور' }, { k: 'leave', n: 'الإجازات' }, { k: 'pen', n: 'الجزاءات' }, { k: 'info', n: 'بياناته' }], fTab, 'fTab'),
+      hasBack: !!backStep, backAria: backStep ? 'رجوع لـ ' + backStep.to : '', goBack: function () { if (backStep) self.setState(Object.assign({ toast: '' }, backStep.patch)); },
+      goHome: function () { self.setState({ screen: 'home', wK: -1, wBus: -1, wMode: '', busMode: '', exitIdx: -1, vErr: '', vhErr: '', agErr: '', toast: '' }); },
+      goWorker: function () { self.setState({ screen: 'worker', wK: -1, wBus: -1, wAg: '', wMode: '', wFrom: '', toast: '' }); },
+      goVisitor: go('visitor'), goVehicle: go('vehicle'), goLate: go('late'), goInside: go('inside'), goLog: go('log'),
+      skipTime: function () { SIM.skip += 10; self.setState({ toast: 'الساعة بقت ' + hm(nowMin()) + ' (للتجربة بس)', lastId: null }); },
+      toast: s.toast, canUndo: self.canUndoEntry(s.log.filter(function (x) { return x.id === s.lastId; })[0]),
+      undo: function () { self.undoEntry(s.lastId); },
+      undoMore: s.screen !== 'log' && undoOther > 0, undoMoreText: (undoOther === 1 ? 'عملية تانية' : 'عمليات تانية') + ' تقدر تلغيها (' + undoOther + ')', goUndoLog: function () { self.setState({ screen: 'log', toast: '' }); },
+
+      expectedBanners: pendExp.map(function (x) {
+        return { at: 'الساعة ' + hm(x.at), name: x.name, host: x.host, arrive: function () { self.setState({ screen: 'visitor', vName: x.name, vCompany: x.company || '', vKnown: false, vOrg: x.org, vHost: x.host, vN: 1, vShot: false, vErr: '', toast: '' }); } };
+      }),
+      cntWorkers: workersIn, cntVisitors: visPeople, cntVehicles: vehIn.length,
+      toutLine: toutW.length ? toutW.length + ' برة بإذن ولسه ما رجعوش' : 'مفيش حد برة بإذن', toutFg: toutW.length ? '#8A4500' : '#5F5E58',
+      busesLine: 'وصل ' + arrivedBuses + ' من ' + BUSES.filter(function (b) { return !b.self; }).length, busTiles: busTiles,
+      visTileSub: 'جوه: ' + visPeople + (pendExp.length ? ' · مستنيين: ' + pendExp.length : ''), visTileFg: pendExp.length ? '#8A4500' : '#5F5E58',
+      vehTileSub: 'جوه: ' + vehIn.length + ' · توريد وتحميل',
+      lateTileSub: (lateBuses.length ? lateBuses.length + ' عربية متأخرة · ' : '') + absCount + ' غايب · ' + lateRows.length + ' متأخر',
+      lateTileFg: lateBuses.length || absCount ? '#8A4500' : '#5F5E58', lateTileBd: lateBuses.length || absCount ? '#C26A00' : '#E3E1DA',
+      logCount: s.log.length,
+
+      busName: bsel.self ? bsel.name : 'عربية ' + bsel.name, busInfo: bsel.self ? bsel.from + ' · كل واحد بيتسجل لوحده · الوردية ' + hm(busDue(bi, now)) : 'من ' + bsel.from + ' · ' + bsel.n + ' راكب · لازم توصل ' + hm(busDue(bi, now)),
+      busStText: bst.t, busStBg: bst.bg, busStFg: bst.fg,
+      busWaiting: bb.arr == null && !bsel.self, busChecking: checking,
+      busHint: 'كل اللي في العربية متعلمين حاضر. دوس «غايب» على اللي ما نزلش من العربية بس.',
+      rosterRows: rosterRows,
+      busArrive: function () {
+        var due = busDue(bi, now), late = now - due > GRACE;
+        self.commit({ B: setB(bi, { arr: now }), draftAbs: {} }, 'عربية ' + bsel.name + ' وصلت' + (late ? ' متأخرة ' + fmtDur(now - due) + ' · التأخير على السواق مش على الركاب · ' + fineTxt(now - due) + ' · اتبلّغ الـ HR' : ''), true);
+      },
+      // ===== عذر قهري لتأخير العربية =====
+      fmShow: !bsel.self && ((bb.arr != null && bb.arr - busDue(bi, now) > GRACE) || !!depI),
+      fmLateText: fk === 'fmL' ? depTxt(depI) + ' · التأخير على السواق مش على الركاب' : bb.arr != null ? 'العربية اتأخرت ' + fmtDur(bb.arr - busDue(bi, now)) + ' · التأخير على السواق مش على الركاب' + (bb.fm ? '' : ' · ' + fineTxt(bb.arr - busDue(bi, now))) : '',
+      fmAsk: !bb[fk] && s.busMode !== 'fm', fmForm: !bb[fk] && s.busMode === 'fm', fmDone: !!bb[fk],
+      fmStart: function () { self.setState({ busMode: 'fm', fmR: '', fmPhoto: false, fmWit: {} }); },
+      fmCancel: function () { self.setState({ busMode: '' }); },
+      fmReasonOpts: FM_REASONS.map(function (r) { return Object.assign({ name: r, pick: function () { self.setState({ fmR: r }); } }, sel(s.fmR === r)); }),
+      fmPhotoText: s.fmPhoto ? '✓ صورة من السواق وقت المشكلة' : 'صوّر الصورة اللي السواق صوّرها وقت المشكلة', fmPhotoBd: s.fmPhoto ? '#1F6A34' : '#9A9890', fmPhotoBg: s.fmPhoto ? '#E8F3EC' : '#FFFFFF', fmPhotoFg: s.fmPhoto ? '#1F6A34' : '#1B1B18',
+      fmTogglePhoto: function () { self.setState({ fmPhoto: !s.fmPhoto }); },
+      fmWitOpts: riders.filter(function (k) { return !WORKERS[k].leave && !(s.draftAbs || {})[k] && !P[k].absent; }).map(function (k) { var w = WORKERS[k]; return Object.assign({ name: w.name, sub: w.job, pick: function () { var o = Object.assign({}, s.fmWit || {}); if (o[k]) delete o[k]; else o[k] = 1; self.setState({ fmWit: o }); } }, sel(!!(s.fmWit || {})[k])); }),
+      fmMissing: !s.fmR ? 'اختار السبب' : (!s.fmPhoto && !Object.keys(s.fmWit || {}).length) ? 'لازم إثبات: صورة من السواق أو شهادة حد من الركاب' : '',
+      fmCanSave: !!s.fmR && (s.fmPhoto || Object.keys(s.fmWit || {}).length > 0),
+      fmSave: function () {
+        var wit = Object.keys(s.fmWit || {}).map(function (k) { return WORKERS[k].name; });
+        if (!s.fmR || (!s.fmPhoto && !wit.length)) return;
+        var proof = [s.fmPhoto ? 'صورة من السواق' : '', wit.length ? 'شهادة ' + wit.join('، ') : ''].filter(Boolean).join(' + ');
+        var fo = {}; fo[fk] = { r: s.fmR, photo: !!s.fmPhoto, wit: wit, st: 'مستني القرار' };
+        self.commit({ B: setB(bi, fo), busMode: '' }, 'عربية ' + bsel.name + ' · عذر قهري للتأخير' + (fk === 'fmL' ? ' في الانصراف' : '') + ': ' + s.fmR + ' · الإثبات: ' + proof + ' · خصم التأخير متعلق لحد قرار الـ HR والمدير العام', true);
+      },
+      fmDoneText: bb[fk] ? 'عذر قهري' + (fk === 'fmL' ? ' في الانصراف' : '') + ': ' + bb[fk].r + ' · الإثبات: ' + [bb[fk].photo ? 'صورة من السواق' : '', bb[fk].wit.length ? 'شهادة ' + bb[fk].wit.join('، ') : ''].filter(Boolean).join(' + ') + ' · خصم التأخير متعلق لحد قرار الـ HR والمدير العام' : '',
+      busConfirmLabel: 'تأكيد الحضور', busConfirmSub: 'حاضر ' + cntPr + ' · غايب ' + cntAbs + (cntSelf ? ' · جه لوحده ' + cntSelf : '') + (cntLv ? ' · إجازة ' + cntLv : ''),
+      busConfirm: function () {
+        var o = {}, ab = [];
+        riders.forEach(function (k) { var w = WORKERS[k]; if (w.leave || P[k].arr != null) return; if (s.draftAbs[k]) { o[k] = { absent: true }; ab.push(w.name); } else o[k] = { st: 'in', arr: bb.arr, absent: false, via: 'bus' }; });
+        self.commit({ P: setPk(o), B: setB(bi, { confirmed: true }), draftAbs: {} }, 'حضور عربية ' + bsel.name + ' · حاضر ' + cntPr + (ab.length ? ' · غايب: ' + ab.join('، ') + (bsel.self || bsel.stay ? '' : ' · الغايب بيتخصم منه تمن كرسيه') + ' · اتبلّغ المشرف والـ HR' : ''));
+      },
+      busCanLeave: !bsel.self && bb.confirmed && bb.left == null && !leaving && inRiders.length > 0,
+      depNote: !bsel.self && !bsel.stay && bb.confirmed && bb.left == null ? 'ميعاد انصراف العربية ' + hm(shiftEndBus) + ' · لازم تسجّل انصرافها هنا ساعتها. التأخير بيتحسب على السواق، ولو ما سجلتش انصراف بيتحسب عليها نص ساعة تأخير.' : '',
+      busStartLeave: function () { self.setState({ busMode: 'leave', stay: {} }); },
+      busLeaving: leaving,
+      busLeaveLabel: 'العربية مشيت', busLeaveSub: 'ماشيين ' + (inRiders.length - cntStay) + (cntStay ? ' · أوفرتايم ' + cntStay : '') + (now < shiftEndBus ? ' · قبل الميعاد بـ ' + fmtDur(shiftEndBus - now) : now - shiftEndBus > GRACE ? ' · هتتسجل متأخرة ' + fmtDur(now - shiftEndBus) : ''),
+      busLeave: function () {
+        var o = {}, st = [];
+        inRiders.forEach(function (k) { if (s.stay[k]) st.push(WORKERS[k].name); else o[k] = { st: 'out', outAt: now }; });
+        var dl = now - shiftEndBus;
+        self.commit({ P: setPk(o), B: setB(bi, { left: now }), busMode: '', stay: {} }, 'انصراف عربية ' + bsel.name + ' · ماشيين ' + (inRiders.length - st.length) + (st.length ? ' · أوفرتايم: ' + st.join('، ') : '') + (dl > GRACE ? ' · متأخرة عن ميعاد الانصراف (' + hm(shiftEndBus) + ') ' + fmtDur(dl) + ' · التأخير على السواق · اتبلّغ الـ HR' : ''), true);
+      },
+
+      agLateShow: agLateList.length > 0, agLateText: 'تأخير المكتب النهارده: ' + agLateList.length + (agLateList.length === 1 ? ' عامل' : ' عمال') + ' · ' + fmtDur(agLateSum) + ' · على المكتب', agLateRule: 'التأخير على المكتب مش على العمال، والحساب عند الـ HR. اتبلّغ الـ HR.',
+      agCount: 'جه ' + s.agToday.length + ' من ' + (s.agReq['إنتاج'] + s.agReq['نظافة']) + ' مطلوبين',
+      agReqRows: AG_ROLES.map(function (r) {
+        var got = s.agToday.filter(function (a) { return a.role === r; }).length, req = s.agReq[r];
+        var setR = function (v) { return function () { var q = Object.assign({}, s.agReq); q[r] = Math.max(0, v); self.setState({ agReq: q }); }; };
+        return { name: r, got: 'جه ' + got + ' من', req: req, fg: got < req ? '#8A4500' : '#1F6A34', dn: setR(req - 1), up: setR(req + 1) };
+      }),
+      agRoleOpts: AG_ROLES.map(function (r) { return Object.assign({ name: r, pick: function () { self.setState({ agRole: r }); } }, sel(s.agRole === r)); }), agRows: agRows, hasAgRecent: agRecent.length > 0, agRecent: agRecent,
+      agName: s.agName, setAgName: function (e) { self.setState({ agName: toDig(e.target.value), agErr: '' }); }, agNameBd: s.agErr && !s.agName.trim() ? '#B42318' : '#D9D7D0',
+      toggleAgShot: function () { self.setState({ agShot: !s.agShot, agErr: '' }); },
+      agShotText: s.agShot ? '✓ البطاقة اتصورت' : '📷 صوّر بطاقته (أول مرة بس)', agShotAria: s.agShot ? 'البطاقة اتصورت · صوّر تاني' : 'صوّر بطاقة العامل',
+      agShotBd: s.agShot ? '#1F6A34' : (s.agErr ? '#B42318' : '#0E6B63'), agShotBg: s.agShot ? '#E8F3EC' : '#F1F8F7', agShotFg: s.agShot ? '#1F6A34' : '#0E6B63',
+      agErr: s.agErr, agAnyIn: agIn.length > 0,
+      saveAgent: function () {
+        var n = s.agName.trim(), need = [];
+        if (!n) need.push('الاسم');
+        var known = agRoleOf(s.agKnown, n);
+        if (n && !known && !s.agShot) need.push('صورة البطاقة');
+        if (n && agNames.indexOf(n) >= 0) { self.setState({ agErr: n + ' متسجل النهارده خلاص' }); return; }
+        if (need.length) { self.setState({ agErr: 'ناقص: ' + need.join('، ') }); return; }
+        var isNew = !known, role = known || s.agRole;
+        self.commit({ agToday: s.agToday.concat([{ name: n, role: role, arr: now, out: null, isNew: isNew }]), agKnown: isNew ? [[n, role]].concat(s.agKnown) : s.agKnown, agName: '', agShot: false, agErr: '' },
+          'مكتب البراء · حضور ' + n + ' (' + role + (isNew ? ' · أول مرة' : '') + ')' + agLateTxt(now, now), true);
+      },
+      agAllOut: function () { self.commit({ agToday: s.agToday.map(function (a) { return a.out == null ? Object.assign({}, a, { out: now }) : a; }) }, 'مكتب البراء · انصراف الكل (' + agIn.length + ')'); },
+
+      wPickBus: s.wBus === -1 && !W, wPickName: (s.wBus >= 0 || (isAgBus && !s.wAg)) && !W, wHas: !!W || !!(isAgBus && s.wAg), wAgNew: isAgBus && !s.wAg, goAgNew: function () { self.setState({ screen: 'agency', agErr: '', toast: '' }); },
+      hasToutChips: toutW.length + agToutChips.length > 0, toutChips: toutW.map(function (w) { return { name: w.name, pick: function () { self.setState({ wBus: w.bus, wK: w.k, wAg: '', wMode: '' }); } }; }).concat(agToutChips),
+      wBusOpts: BUSES.map(function (bs, i) { return { name: bs.name, pick: function () { self.setState({ wBus: i }); } }; }).concat([{ name: 'مكتب البراء', pick: function () { self.setState({ wBus: -2, wAg: '', wK: -1, wMode: '' }); } }]),
+      wBusName: s.wBus >= 0 ? 'عربية ' + BUSES[s.wBus].name : isAgBus ? 'مكتب البراء' : '',
+      wNameOpts: isAgBus ? agNameOpts : s.wBus >= 0 ? BUSES[s.wBus].riders.map(function (k) { var st = stOf(k); return { name: WORKERS[k].name, st: st.t, fg: st.fg, pick: function () { self.setState({ wK: k, wMode: '' }); } }; }) : [],
+      wBackBus: function () { self.setState({ wBus: -1, wAg: '' }); }, wBackName: function () { self.setState({ wK: -1, wAg: '', wMode: '' }); },
+      wName: W ? W.name : isAgBus ? s.wAg : '', wJob: W ? W.job + ' · ' + W.place + ' · عربية ' + BUSES[W.bus].name : isAgBus && s.wAg ? 'عمالة مؤقتة · مكتب البراء · ' + agKnownRole : '',
+      wShift: isAgBus && s.wAg ? 'وردية السادة: ' + hm(shiftStart('s', now)) + ' – ' + hm(shiftStart('s', now) + SHIFT_LEN) : W ? 'الوردية: ' + hm(shiftStart(W.g, now)) + ' – ' + hm(shiftStart(W.g, now) + SHIFT_LEN) : '',
+      wStText: wSt.t, wStBg: wSt.bg, wStFg: wSt.fg, wWarn: wWarn, wActs: wActs, wToutMode: (!!W || !!(isAgBus && s.wAg)) && ['tout', 'brk', 'rest'].indexOf(s.wMode) >= 0, toutTitle: s.wMode === 'brk' ? 'بريك ولا صلاة؟' : s.wMode === 'rest' ? 'سبب الراحة الاستثنائية' : 'خارج ليه؟', toutNote: s.wMode === 'brk' ? 'البريك ساعة في اليوم في أي وقت، والمهم المجموع. والصلاة مرتين كل مرة ' + PRAY_MIN + ' دقايق. اللي يزيد بيتحسب تأخير.' : s.wMode === 'rest' ? 'الراحة الاستثنائية ما بتتخصمش من ساعة البريك، بس لازم سبب وبتتبلّغ للمشرف.' : 'الإذن لازم يكون من رئيسه المباشر. هيتسجل وقت الخروج ووقت الرجوع.', wModeBack: function () { self.setState({ wMode: s.wMode === 'rest' ? 'brk' : '' }); }, toutReasons: toutReasons, wChgMode: !!W && (s.wMode === 'chg' || s.wMode === 'why'), wChgTitle: s.wMode === 'chg' ? 'ورديته النهارده إيه؟' : 'جه لوحده ليه؟', chgOpts: chgOpts, wChgBack: function () { self.setState({ wMode: s.wMode === 'chg' ? 'why' : '' }); },
+
+      hasVisInside: visInside.length > 0, visInside: visInside,
+      vName: s.vName, setVName: function (e) { self.setState({ vName: toDig(e.target.value), vKnown: false, vErr: '' }); }, vNameBd: vMiss(!!s.vName.trim()),
+      vOrgOpts: chipList(V_ORGS, s.vOrg, 'vOrg'), vHostOpts: chipList(V_HOSTS, s.vHost, 'vHost'),
+      vCoOpts: uniq(s.vBook.map(function (b) { return b.company; })).map(function (c) { return Object.assign({ name: c, pick: function () { self.setState({ vCo: s.vCo === c ? '' : c }); } }, sel(s.vCo === c)); }),
+      hasVBookRows: !!s.vCo, vBookRows: s.vBook.filter(function (b) { return b.company === s.vCo; }).map(function (b) {
+        var inside = visIn.some(function (v) { return v.name === b.name; }), picked = s.vName === b.name && s.vKnown;
+        return { name: b.name, sub: b.org + ' · آخر مرة عند ' + b.host, act: inside ? 'جوه دلوقتي' : picked ? '✓ اتختار' : 'اختار', bd: picked ? '#0E6B63' : '#D9D7D0',
+          pick: function () { if (inside) return; self.setState({ vName: b.name, vCompany: b.company, vOrg: b.org, vHost: b.host, vN: 1, vShot: true, vKnown: true, vErr: '' }); } };
+      }),
+      vCompany: s.vCompany, setVCompany: function (e) { self.setState({ vCompany: toDig(e.target.value), vKnown: false, vErr: '' }); }, vCompanyBd: vMiss(!!s.vCompany.trim()),
+      vNOpts: [1, 2, 3, 4, 5].map(function (n) { return Object.assign({ name: String(n), pick: function () { self.setState({ vN: n }); } }, sel(s.vN === n)); }),
+      toggleVShot: function () { self.setState({ vShot: !s.vShot, vErr: '' }); },
+      vShotText: s.vKnown ? '✓ بطاقته محفوظة من الزيارة اللي فاتت' : s.vShot ? '✓ صورة البطاقة اتصورت' : '📷 صوّر بطاقة الزائر', vShotAria: s.vShot ? 'البطاقة اتصورت · صوّر تاني' : 'صوّر بطاقة الزائر',
+      vShotBd: s.vShot ? '#1F6A34' : (s.vErr ? '#B42318' : '#0E6B63'), vShotBg: s.vShot ? '#E8F3EC' : '#F1F8F7', vShotFg: s.vShot ? '#1F6A34' : '#0E6B63',
+      vErr: s.vErr,
+      saveVisitor: function () {
+        var need = [];
+        if (!s.vName.trim()) need.push('الاسم');
+        if (!s.vCompany.trim()) need.push('الشركة أو الجهة');
+        if (!s.vOrg) need.push('نوع الزيارة');
+        if (!s.vHost) need.push('جاي عند مين');
+        if (!s.vShot) need.push('صورة البطاقة');
+        if (need.length) { self.setState({ vErr: 'ناقص: ' + need.join('، ') }); return; }
+        var ex = s.expected.map(function (x) { return x.name === s.vName ? Object.assign({}, x, { done: true }) : x; });
+        var vnm = s.vName.trim(), vco = s.vCompany.trim();
+        var book = s.vBook.filter(function (b) { return !(b.name === vnm && b.company === vco); }).concat([{ name: vnm, company: vco, org: s.vOrg, host: s.vHost }]);
+        self.commit({ visitors: s.visitors.concat([{ name: vnm, company: vco, org: s.vOrg, host: s.vHost, n: s.vN, at: now, out: null }]), expected: ex, vBook: book, vName: '', vCompany: '', vOrg: '', vHost: '', vN: 1, vShot: false, vKnown: false, vErr: '' },
+          'زائر دخل · ' + vnm + (s.vN > 1 ? ' ومعاه ' + (s.vN - 1) : '') + ' (' + vco + ' · ' + s.vOrg + ') · اتبلّغ ' + s.vHost);
+      },
+
+      vhTabs: tabs([{ k: 'in', n: 'عربية داخلة' }, { k: 'out', n: 'جوه دلوقتي (' + vehIn.length + ')' }], s.vhTab, 'vhTab'),
+      vhTabIn: s.vhTab === 'in', vhTabOut: s.vhTab === 'out',
+      vhCoOpts: uniq(s.vhBook.map(function (b) { return b.company; })).map(function (c) { return Object.assign({ name: c, pick: function () { self.setState({ vhCo: s.vhCo === c ? '' : c }); } }, sel(s.vhCo === c)); }),
+      hasVhBookRows: !!s.vhCo, vhBookRows: s.vhBook.filter(function (b) { return b.company === s.vhCo; }).map(function (b) {
+        var inside = vehIn.some(function (o) { return o.v.plate === b.plate; }), picked = s.vPlate === b.plate && s.vhKnown;
+        return { plate: b.plate, sub: b.kind + (b.mat ? ' · ' + b.mat : '') + ' · السواق: ' + b.drivers.join(' أو '), act: inside ? 'جوه دلوقتي' : picked ? '✓ اتختارت' : 'اختار', fg: inside ? '#5F5E58' : '#0E6B63', bd: picked ? '#0E6B63' : '#D9D7D0',
+          pick: function () { if (inside) return; self.setState({ vPlate: b.plate, vhCompany: b.company, vKind: b.kind, vMat: b.mat, vDriver: b.drivers[0], vGate: -1, vhShot: true, vhKnown: true, vhErr: '' }); } };
+      }),
+      vhCompany: s.vhCompany, setVhCompany: function (e) { self.setState({ vhCompany: toDig(e.target.value), vhKnown: false, vhErr: '' }); }, vhCompanyBd: vhMiss(!!s.vhCompany.trim()),
+      hasDrvOpts: drvOpts.length > 0, vDrvOpts: drvOpts.map(function (d) { return Object.assign({ name: d, pick: function () { self.setState({ vDriver: d, vhErr: '' }); } }, sel(s.vDriver === d)); }),
+      vKindOpts: VH_KINDS.map(function (k) { return Object.assign({ name: k, pick: function () { self.setState({ vKind: k, vGate: -1, vMat: '', vhErr: '' }); } }, sel(s.vKind === k)); }),
+      isSupply: s.vKind === 'توريد خامة',
+      vMatOpts: VH_MATS.map(function (k) { return Object.assign({ name: k, pick: function () { self.setState({ vMat: k, vhErr: '' }); } }, sel(s.vMat === k)); }),
+      vSup: s.vSup, setVSup: function (e) { self.setState({ vSup: toDig(e.target.value) }); },
+      vPlate: s.vPlate, setVPlate: function (e) { self.setState({ vPlate: toDig(e.target.value), vhKnown: false, vhErr: '' }); }, vPlateBd: vhMiss(!!s.vPlate.trim()),
+      vGateOpts: GATES.map(function (gt, i) { return Object.assign({ name: gt.name, pick: function () { self.setState({ vGate: i }); } }, sel(vGateEff === i)); }),
+      vDriver: s.vDriver, setVDriver: function (e) { self.setState({ vDriver: toDig(e.target.value), vhErr: '' }); }, vDriverBd: vhMiss(!!s.vDriver.trim()),
+      toggleVhShot: function () { self.setState({ vhShot: !s.vhShot, vhErr: '' }); },
+      vhShotText: s.vhKnown ? '✓ صورة العربية محفوظة من المرة اللي فاتت' : s.vhShot ? '✓ العربية واللوحة اتصوروا' : '📷 صوّر العربية واللوحة', vhShotAria: s.vhShot ? 'العربية اتصورت · صوّر تاني' : 'صوّر العربية واللوحة',
+      vhShotBd: s.vhShot ? '#1F6A34' : (s.vhErr ? '#B42318' : '#0E6B63'), vhShotBg: s.vhShot ? '#E8F3EC' : '#F1F8F7', vhShotFg: s.vhShot ? '#1F6A34' : '#0E6B63',
+      vhErr: s.vhErr,
+      saveVehicle: function () {
+        var need = [];
+        if (!s.vhCompany.trim()) need.push('الشركة');
+        if (!s.vKind) need.push('نوع العربية');
+        if (s.vKind === 'توريد خامة' && !s.vMat) need.push('جايبة إيه');
+        if (!s.vPlate.trim()) need.push('رقم اللوحة');
+        if (!s.vDriver.trim()) need.push('اسم السواق');
+        if (!s.vhShot) need.push('صورة العربية');
+        if (need.length) { self.setState({ vhErr: 'ناقص: ' + need.join('، ') }); return; }
+        var gi = vGateEff < 0 ? 0 : vGateEff;
+        var who = s.vKind === 'توريد خامة' ? ' · اتبلّغ أمين مخزن الخامات' : s.vKind === 'تحميل منتج تام' ? ' · اتبلّغ مخزن المنتج التام' : '';
+        var pl = s.vPlate.trim(), co = s.vhCompany.trim(), dr = s.vDriver.trim();
+        var old = s.vhBook.filter(function (b) { return b.plate === pl; })[0];
+        var vbook = s.vhBook.filter(function (b) { return b.plate !== pl; }).concat([{ plate: pl, company: co, kind: s.vKind, mat: s.vMat, drivers: uniq([dr].concat(old ? old.drivers : [])) }]);
+        self.commit({ vehicles: s.vehicles.concat([{ plate: pl, kind: s.vKind, mat: s.vMat, sup: co, gate: gi, driver: dr, at: now, out: null }]), vhBook: vbook,
+          vKind: '', vMat: '', vSup: '', vPlate: '', vGate: -1, vDriver: '', vhShot: false, vhErr: '', vhCompany: '', vhKnown: false },
+          'عربية نقل دخلت · ' + pl + ' · ' + co + ' · ' + s.vKind + (s.vMat ? ' ' + s.vMat : '') + ' · ' + GATES[gi].name + who);
+      },
+      noVehInside: vehInside.length === 0, vehInside: vehInside,
+      exitOpen: !!EX, exitPlate: EX ? EX.plate : '', exitNeedDoc: !!EX && EX.kind === 'تحميل منتج تام', exitNeedLoad: !!EX && EX.kind === 'توريد خامة',
+      exitDoc: s.exitDoc, setExitDoc: function (e) { self.setState({ exitDoc: toDig(e.target.value).replace(/[^0-9]/g, ''), exitErr: '' }); },
+      exitDocBd: s.exitErr && !s.exitDoc ? '#B42318' : '#D9D7D0',
+      exitLoadOpts: ['فاضية', 'راجعة بحمولة (مرتجع)'].map(function (k) { return Object.assign({ name: k, pick: function () { self.setState({ exitLoad: k, exitErr: '' }); } }, sel(s.exitLoad === k)); }),
+      exitErr: s.exitErr,
+      cancelExit: function () { self.setState({ exitIdx: -1, exitErr: '' }); },
+      confirmExit: function () {
+        if (!EX) return;
+        if (EX.kind === 'تحميل منتج تام' && !s.exitDoc) { self.setState({ exitErr: 'اكتب رقم إذن الخروج الأول' }); return; }
+        if (EX.kind === 'توريد خامة' && !s.exitLoad) { self.setState({ exitErr: 'اختار العربية خارجة فاضية ولا بحمولة' }); return; }
+        var vs = s.vehicles.slice(); vs[s.exitIdx] = Object.assign({}, EX, { out: now });
+        var extra = EX.kind === 'تحميل منتج تام' ? ' · إذن خروج رقم ' + s.exitDoc : ' · ' + s.exitLoad + (s.exitLoad.indexOf('مرتجع') >= 0 ? ' · اتبلّغ مدير المخازن' : '');
+        self.commit({ vehicles: vs, exitIdx: -1, exitDoc: '', exitLoad: '', exitErr: '' }, 'عربية نقل خرجت · ' + EX.plate + ' · ' + EX.kind + extra + ' · فضلت جوه ' + fmtDur(now - EX.at));
+      },
+
+      lateTabs: tabs([{ k: 'b', n: 'عربيات (' + lateBuses.length + ')' }, { k: 'a', n: 'غياب (' + absRows.length + ')' }, { k: 'l', n: 'تأخير (' + lateRows.length + ')' }], s.lateTab, 'lateTab'),
+      lateList: lateList, noLateRows: lateList.length === 0,
+      noLateText: s.lateTab === 'b' ? 'مفيش عربيات متأخرة' : s.lateTab === 'a' ? 'مفيش غياب لحد دلوقتي' : 'مفيش حد متأخر',
+      insideTotal: (workersIn + visPeople) + ' شخص و' + vehIn.length + ' عربية نقل',
+      inTabs: tabs([{ k: 'w', n: 'موظفين (' + workersIn + ')' }, { k: 'v', n: 'زوار (' + visPeople + ')' }, { k: 'c', n: 'عربيات (' + vehIn.length + ')' }], s.inTab, 'inTab'), inRows: inRows,
+      logRows: s.log.map(function (l) { var can = self.canUndoEntry(l), left = can ? Math.max(1, Math.ceil((UNDO_MS - (nowMs() - l.at)) / 60000)) : 0;
+        return { t: hm(l.m), text: l.text, sentText: l.sent ? '✓ اتبعت' : 'مستني النت', sentFg: l.sent ? '#1F6A34' : '#8A4500',
+          canUndo: can, undoHint: 'تقدر تلغيها لمدة ' + (left === 1 ? 'دقيقة' : left === 2 ? 'دقيقتين' : left + ' دقايق') + ' كمان', undo: function () { self.undoEntry(l.id); },
+          undone: !!l.undone, textDeco: l.undone ? 'line-through' : 'none', textFg: l.undone ? '#8A8880' : '#1B1B18' }; }),
+      logHint: undoN ? 'أي عملية عدى عليها أقل من 3 دقايق تقدر تلغيها من هنا.' : 'الإلغاء متاح لأي عملية لحد 3 دقايق من تسجيلها.'
+    };
+  }
+}
+
+AppRuntime.mount(GateApp, {"nightShift": false});
+
+})();
