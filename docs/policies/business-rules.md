@@ -30,6 +30,7 @@ Seven buses. Ibrahim (Baltan) and El Roby serve the wafer shift and are due at 6
 
 ## Lateness and agency labour
 
+- At a workstation everyone starts as **absent**, and the person in charge marks each worker present one by one (owner, 23 December 2026). At the gate, riders of a bus that has arrived start as present.
 - Workers have no grace period. Late minutes are deducted from hours worked.
 - Three **consecutive** late days trigger a penalty under the penalties regulation, which has not been received.
 - El Baraa agency supplies 10 to 15 temporary workers a day, about 5 of them cleaners. The people change often and each must be registered.

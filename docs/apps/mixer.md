@@ -38,6 +38,7 @@ Demo PINs: 12345 opens on this device. The other PINs in `USERS` show the "regis
 
 ## Behaviour to know
 
+- **Crew attendance starts as absent.** `state.att` holds `غايب` for everyone except people on approved leave (`null`), and the mixer marks each person present. Someone added from a bus or the labour pool enters as present. The gate app works the other way: bus riders start as present.
 - `checkAlerts()` runs every 10 seconds. It decides when a round or count is due and plays the sounds.
 - `isWeighHour()` and `isLastHour()` decide when sweepings and leftover dough are asked for.
 - `renderVals()` holds nearly all validation, next to the values it affects.
