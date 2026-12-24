@@ -44,10 +44,10 @@ if (!tableArg || !fileArg) {
   exit(1);
 }
 
-const URL = env.SUPABASE_URL;
+const SB_URL = env.SUPABASE_URL;
 const KEY = env.SUPABASE_SERVICE_ROLE;
 
-if (!URL || !KEY) {
+if (!SB_URL || !KEY) {
   stderr.write('✗ Missing env vars.\n');
   stderr.write('  Required: SUPABASE_URL, SUPABASE_SERVICE_ROLE\n');
   stderr.write('  Get them from Supabase Dashboard → Settings → API.\n');
@@ -79,7 +79,7 @@ if (rows.length === 0) {
 }
 
 // Build endpoint
-const url = new URL(`${URL}/rest/v1/${tableArg}`);
+const url = new URL(`${SB_URL}/rest/v1/${tableArg}`);
 if (onConflict) url.searchParams.set('on_conflict', onConflict);
 
 const prefer = onConflict

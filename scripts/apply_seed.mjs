@@ -35,10 +35,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(__dirname, '..');
 const SEED_DIR = resolve(REPO, 'supabase/seed-data');
 
-const URL = env.SUPABASE_URL;
+const SB_URL = env.SUPABASE_URL;
 const KEY = env.SUPABASE_SERVICE_ROLE;
 
-if (!URL || !KEY) {
+if (!SB_URL || !KEY) {
   stderr.write('✗ Missing env vars.\n');
   stderr.write('  Required: SUPABASE_URL, SUPABASE_SERVICE_ROLE\n');
   stderr.write('  Get them from Supabase Dashboard → Settings → API.\n');
@@ -61,7 +61,7 @@ function headers(prefer) {
 
 async function upsert(table, rows, onConflict) {
   if (!rows.length) return [];
-  const url = new URL(`${URL}/rest/v1/${table}`);
+  const url = new URL(`${SB_URL}/rest/v1/${table}`);
   if (onConflict) url.searchParams.set('on_conflict', onConflict);
   const resp = await fetch(url, {
     method: 'POST',
@@ -76,7 +76,7 @@ async function upsert(table, rows, onConflict) {
 }
 
 async function select(table, columns = '*', filter = null) {
-  const url = new URL(`${URL}/rest/v1/${table}`);
+  const url = new URL(`${SB_URL}/rest/v1/${table}`);
   url.searchParams.set('select', columns);
   if (filter) {
     for (const [k, v] of Object.entries(filter)) url.searchParams.set(k, v);
@@ -90,7 +90,7 @@ async function select(table, columns = '*', filter = null) {
 }
 
 async function rpc(fn, args) {
-  const resp = await fetch(`${URL}/rest/v1/rpc/${fn}`, {
+  const resp = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: headers(),
     body: JSON.stringify(args),
