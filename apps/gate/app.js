@@ -46,12 +46,28 @@ function prevLates(k) { return k % 7 === 2 ? 2 : k % 5 === 1 ? 1 : 0; }
 function busFine(lateMin) { return Math.round(Math.max(0, lateMin - BUS_EARLY) * BUS_FINE_HOUR / 60); }
 function fineTxt(lateMin) { var f = busFine(lateMin); return f ? 'اتأخرت ' + fmtDur(lateMin - BUS_EARLY) + ' بعد بداية الوردية' : 'وصلت قبل بداية الوردية'; }
 var NIGHT = false;
-// ساعة التجربة: النموذج بيبدأ الساعة 6:38 الصبح وبيمشي مع الوقت، وزرار «قدّم الساعة» بيزود 10 دقايق
-var SIM = { t0: Date.now(), start: 6 * 60 + 38, skip: 0 };
-function nowMin() { return SIM.start + Math.floor((Date.now() - SIM.t0) / 60000) + SIM.skip; }
+// الساعة الحقيقية افتراضياً. لفتح وضع التجربة (ساعة وهمية + زرار «قدّم الساعة 10 د»):
+//   ?sim=1       → بيبدأ الساعة 6:38 الصبح
+//   ?sim=HH:MM   → بيبدأ من وقت مخصوص (مثلاً ?sim=07:10)
+var SIM = (function () {
+  try {
+    var p = new URLSearchParams(window.location.search).get('sim');
+    if (!p) return null;
+    var start = 6 * 60 + 38;
+    if (p !== '1' && p !== 'true') {
+      var m = /^(\d{1,2}):?(\d{2})$/.exec(p);
+      if (m) start = (+m[1]) * 60 + (+m[2]);
+    }
+    return { t0: Date.now(), start: start, skip: 0 };
+  } catch (e) { return null; }
+})();
+function nowMin() {
+  if (SIM) return SIM.start + Math.floor((Date.now() - SIM.t0) / 60000) + SIM.skip;
+  var d = new Date(); return d.getHours() * 60 + d.getMinutes();
+}
 // ===== إلغاء أي عملية عدى عليها أقل من 3 دقايق =====
 var UNDO_MS = 3 * 60 * 1000;
-function nowMs() { return Date.now() + SIM.skip * 60000; }
+function nowMs() { return Date.now() + (SIM ? SIM.skip * 60000 : 0); }
 var UNDO_IDX = { P: true, B: true };
 function jsq(a) { return JSON.stringify(a); }
 function clone(a) { return a === undefined ? undefined : JSON.parse(JSON.stringify(a)); }
@@ -231,25 +247,29 @@ class GateApp extends AppRuntime.View {
     var now = nowMin(), P = WORKERS.map(function (w) { return { st: 'out', arr: null, absent: false, stopped: w.stopped }; });
     var B = BUSES.map(function () { return { arr: null, confirmed: false, left: null }; });
     var log = [];
-    // للعرض: عربيتين وصلوا واتأكد حضورهم، والتالتة لسه واصلة
-    [[0, -18, [3]], [1, -14, []]].forEach(function (x) {
-      var bi = x[0], at = now + x[1]; B[bi] = { arr: at, confirmed: true, left: null };
-      var pr = 0, ab = [];
-      BUSES[bi].riders.forEach(function (k) {
-        var w = WORKERS[k];
-        if (w.leave) return;
-        if (x[2].indexOf(k) >= 0) { P[k] = { st: 'out', arr: null, absent: true }; ab.push(w.name); return; }
-        P[k] = { st: 'in', arr: at, absent: false, via: 'bus' }; pr++;
+    var agToday = [], vehicles = [];
+    // بيانات تجريبية بتظهر بس في وضع ?sim (علشان الساعة والميعاد يبقوا متوافقين).
+    // من غير sim الشاشة بتبدأ فاضية — الحضور الحقيقي هيدخل من الأمن.
+    if (SIM) {
+      [[0, -18, [3]], [1, -14, []]].forEach(function (x) {
+        var bi = x[0], at = now + x[1]; B[bi] = { arr: at, confirmed: true, left: null };
+        var pr = 0, ab = [];
+        BUSES[bi].riders.forEach(function (k) {
+          var w = WORKERS[k];
+          if (w.leave) return;
+          if (x[2].indexOf(k) >= 0) { P[k] = { st: 'out', arr: null, absent: true }; ab.push(w.name); return; }
+          P[k] = { st: 'in', arr: at, absent: false, via: 'bus' }; pr++;
+        });
+        log.push({ m: at, text: 'حضور عربية ' + BUSES[bi].name + ' · حاضر ' + pr + (ab.length ? ' · غايب: ' + ab.join('، ') : ''), sent: true });
       });
-      log.push({ m: at, text: 'حضور عربية ' + BUSES[bi].name + ' · حاضر ' + pr + (ab.length ? ' · غايب: ' + ab.join('، ') : ''), sent: true });
-    });
-    B[2] = { arr: now - 2, confirmed: false, left: null };
-    log.push({ m: now - 2, text: 'عربية الروبي وصلت', sent: true });
-    var agToday = [{ name: 'تامر إبراهيم موسى', role: 'إنتاج', arr: now - 9, out: null }, { name: 'محمد سعد صفتي', role: 'إنتاج', arr: now - 9, out: null }, { name: 'حليمة علي إدريس', role: 'نظافة', arr: now - 8, out: null }];
-    log.push({ m: now - 9, text: 'مكتب البراء · حضور تامر إبراهيم موسى، محمد سعد صفتي، حليمة علي إدريس', sent: true });
-    var vehicles = [{ plate: 'ن ص ر 4821', kind: 'توريد خامة', mat: 'دقيق', sup: '', gate: 0, driver: 'سعيد', at: now - 25, out: null }];
-    log.push({ m: now - 25, text: 'عربية نقل دخلت · ن ص ر 4821 · توريد دقيق · بوابة العربيات 1', sent: true });
-    log.sort(function (a, b) { return b.m - a.m; });
+      B[2] = { arr: now - 2, confirmed: false, left: null };
+      log.push({ m: now - 2, text: 'عربية الروبي وصلت', sent: true });
+      agToday = [{ name: 'تامر إبراهيم موسى', role: 'إنتاج', arr: now - 9, out: null }, { name: 'محمد سعد صفتي', role: 'إنتاج', arr: now - 9, out: null }, { name: 'حليمة علي إدريس', role: 'نظافة', arr: now - 8, out: null }];
+      log.push({ m: now - 9, text: 'مكتب البراء · حضور تامر إبراهيم موسى، محمد سعد صفتي، حليمة علي إدريس', sent: true });
+      vehicles = [{ plate: 'ن ص ر 4821', kind: 'توريد خامة', mat: 'دقيق', sup: '', gate: 0, driver: 'سعيد', at: now - 25, out: null }];
+      log.push({ m: now - 25, text: 'عربية نقل دخلت · ن ص ر 4821 · توريد دقيق · بوابة العربيات 1', sent: true });
+      log.sort(function (a, b) { return b.m - a.m; });
+    }
     this.state = {
       screen: 'login', user: 0, pin: '', pinErr: '', devices: GUARDS.map(function (u) { return u.device; }), online: true,
       log: log, toast: '', lastId: null,
@@ -768,7 +788,8 @@ class GateApp extends AppRuntime.View {
       goHome: function () { self.setState({ screen: 'home', wK: -1, wBus: -1, wMode: '', busMode: '', exitIdx: -1, vErr: '', vhErr: '', agErr: '', toast: '' }); },
       goWorker: function () { self.setState({ screen: 'worker', wK: -1, wBus: -1, wAg: '', wMode: '', wFrom: '', toast: '' }); },
       goVisitor: go('visitor'), goVehicle: go('vehicle'), goLate: go('late'), goInside: go('inside'), goLog: go('log'),
-      skipTime: function () { SIM.skip += 10; self.setState({ toast: 'الساعة بقت ' + hm(nowMin()) + ' (للتجربة بس)', lastId: null }); },
+      canSkipTime: !!SIM,
+      skipTime: function () { if (!SIM) return; SIM.skip += 10; self.setState({ toast: 'الساعة بقت ' + hm(nowMin()) + ' (للتجربة بس)', lastId: null }); },
       toast: s.toast, canUndo: self.canUndoEntry(s.log.filter(function (x) { return x.id === s.lastId; })[0]),
       undo: function () { self.undoEntry(s.lastId); },
       undoMore: s.screen !== 'log' && undoOther > 0, undoMoreText: (undoOther === 1 ? 'عملية تانية' : 'عمليات تانية') + ' تقدر تلغيها (' + undoOther + ')', goUndoLog: function () { self.setState({ screen: 'log', toast: '' }); },

@@ -158,7 +158,9 @@
     </button>
   </div>
   <button type="button" class="back" onClick="{{goLog}}">سجل الوردية ({{logCount}})</button>
-  <button type="button" onClick="{{skipTime}}" style="min-height: 44px; border-radius: 12px; border: 1px dashed #9A9890; background: transparent; color: #5F5E58; font-size: 13px; font-weight: 600">⏩ للتجربة: قدّم الساعة 10 دقايق</button>
+  <sc-if value="{{canSkipTime}}" hint-placeholder-val="{{ false }}">
+    <button type="button" onClick="{{skipTime}}" style="min-height: 44px; border-radius: 12px; border: 1px dashed #9A9890; background: transparent; color: #5F5E58; font-size: 13px; font-weight: 600">⏩ للتجربة: قدّم الساعة 10 دقايق</button>
+  </sc-if>
   <button type="button" onClick="{{logout}}" style="height: 48px; border-radius: 14px; border: none; background: transparent; color: #A11E14; font-size: 16px; font-weight: 600">مش أنا · خروج</button>
 </div>
 </sc-if>
