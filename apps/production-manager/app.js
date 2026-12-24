@@ -306,6 +306,32 @@ function timeText(d) { var h = d.getHours(), m = d.getMinutes(), h12 = h % 12 ==
 function clock() { var d = new Date(), m = d.getMinutes(); return d.getHours() + ':' + (m < 10 ? '0' + m : m); }
 function hm(min) { min = ((min % 1440) + 1440) % 1440; var h = Math.floor(min / 60), m = min % 60, h12 = h % 12 === 0 ? 12 : h % 12; return h12 + ':' + (m < 10 ? '0' + m : m) + (h < 12 ? ' ص' : ' م'); }
 function sel(on, dis) { return { bg: on ? '#0E6B63' : '#FFFFFF', fg: on ? '#FFFFFF' : (dis ? '#9A988F' : '#1B1B18'), bd: on ? '#0E6B63' : (dis ? '#E3E1DA' : '#D9D7D0'), op: dis ? '0.5' : '1' }; }
+// ===== التقويم: «النهارده» و«بكره» وتحتهم تقويم ظاهر على طول بيتحرك لفوق وتحت، في أي اختيار تاريخ (المالك 24 ديسمبر 2026، قاعدة الدليل لكل الموديولات) =====
+// اليوم بيتحسب بعدد الأيام من النهارده (-1 = لسه) · badOf بترجع سبب المنع أو '' · bad = آخر يوم رمادي اتداس عليه، عشان سببه يتكتب
+var CAL_WD = ['سبت', 'حد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة'].map(function (n) { return { n: n }; }), CAL_MONTHS = 13;
+var FRI_ERR = 'الجمعة يوم الراحة';
+function calDate(off) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + off); return d; }
+function isFriOff(off) { return calDate(off).getDay() === 5; }
+function calText(off) { var d = calDate(off); return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); }
+function calName(off) { return off === 0 ? 'النهارده' : off === 1 ? 'بكره' : calText(off); }
+function calView(ask, cur, bad, badOf, pick, onBad) {
+  var t = calDate(0), months = [];
+  var cell = function (o, col) {
+    var why = o < 0 ? 'اليوم ده فات' : badOf(o), on = o === cur && !why;
+    return { n: String(calDate(o).getDate()), full: calText(o) + (why ? ' · مش متاح' : ''), on: on ? 'true' : 'false', col: col || 'auto',
+      bg: why ? 'transparent' : on ? '#0E6B63' : '#F4F3EF', fg: why ? '#A3A19A' : on ? '#FFFFFF' : '#1B1B18', bd: on || o === 0 ? '#0E6B63' : 'transparent', why: why,
+      pick: function () { if (why) onBad(o); else pick(o); } };
+  };
+  for (var m = 0; m < CAL_MONTHS; m++) {
+    var first = new Date(t.getFullYear(), t.getMonth() + m, 1, 12), n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), o0 = Math.round((first - t) / 864e5), days = [];
+    var from = m ? 0 : Math.max(0, t.getDate() - 1 - (t.getDay() + 1) % 7); // الشهر ده بيبدأ من الأسبوع اللي إحنا فيه
+    for (var i = from; i < n; i++) days.push(cell(o0 + i, i === from ? String((calDate(o0 + i).getDay() + 1) % 7 + 1) : ''));
+    months.push({ title: MONTHS[first.getMonth()] + ' ' + first.getFullYear(), days: days });
+  }
+  var quick = [0, 1].map(function (o) { var c = cell(o); return Object.assign({ name: calName(o), full: c.full, pick: c.pick }, sel(c.on === 'true'), { on: c.on }, c.why ? { bg: '#F4F3EF', fg: '#A3A19A', bd: '#E3E1DA' } : {}); });
+  var badWhy = bad == null ? '' : bad < 0 ? 'اليوم ده فات' : badOf(bad);
+  return { quick: quick, wd: CAL_WD, months: months, head: badWhy ? calText(bad) + ': ' + badWhy : cur >= 0 ? calText(cur) : ask, headFg: badWhy ? '#A11E14' : cur >= 0 ? '#0E6B63' : '#1B1B18' };
+}
 var ATT_COL = { 'حاضر': ['#E8F3EC', '#1F6A34'], 'متأخر': ['#FDF0DC', '#8A4500'], 'غايب': ['#FBE6E3', '#A11E14'], 'إجازة': ['#E6EEF8', '#1D4F8A'], 'في المصنع': ['#E8F3EC', '#1F6A34'], 'لسه ماوصلش': ['#FDF0DC', '#8A4500'] };
 function lineStart(l) { return l === 'WF' ? 7 * 60 : 7 * 60 + 30; }
 function lvPathOf(type, days, lead) {
@@ -353,8 +379,8 @@ function initState() {
     ],
     pnG: '', pnWho: '', pnType: '', pnPen: '', pnNote: '', pnErr: '',
     attTab: 'today',
-    hrTab: 'lab', hrKind: 'يومي', hrWhen: 'بكره', hrN: { PRD: 0, PK: 2, CLN: 0 }, hrReason: '', hrNote: '', hrErr: '',
-    hireRole: 'OPR', hireN: { N: 1 }, hireWhen: 'خلال أسبوعين',
+    hrTab: 'lab', hrKind: 'يومي', hrOff: -1, hrBad: null, hrN: { PRD: 0, PK: 2, CLN: 0 }, hrReason: '', hrNote: '', hrErr: '',
+    hireRole: 'OPR', hireN: { N: 1 }, hireOff: -1,
     hrReqs: [
       { id: 1, kind: 'عمالة يومية', title: '2 تغليف من البراء · بكره', detail: 'غياب متوقع في تغليف السادة', state: 'ack', t: '8:45', ackBy: 'نادية · الموارد البشرية', ackAt: '9:02' },
       { id: 2, kind: 'تعيين جديد', title: 'تعيين 2 مشغّل ماكينة تغليف (PRD-5-OPR)', detail: 'لماكينة 5 في تغليف السادة · خلال أسبوعين', state: 'sent', t: 'امبارح 3:10 م', gmAt: 'امبارح 5:40 م' },
@@ -389,7 +415,7 @@ function initState() {
       { id: 1, by: 'سيد خميس · عجان سادة 1', what: 'شورتنج 10 كراتين + مركز برتقال 50 كجم', t: '9:05', st: 'بيتجهز' },
       { id: 2, by: 'إبراهيم طلعت · عجان سادة 2', what: 'عسل أسود 110 كجم (سماش قرفة)', t: '8:20', st: 'اتسلّم' }
     ],
-    mntTab: 'open', partTitle: '', partLine: '', partUrg: 'عاجل', partErr: '', mntAlt: 0,
+    mntTab: 'open', partTitle: '', partLine: '', partUrg: 'عاجل', partErr: '', mntAlt: null,
     faults: [
       { code: 'EVT-FLT-MEC', line: 'سادة 2', mach: 'السير الشبك بتاع الفرن', from: '10:20', by: 'إبراهيم طلعت (العجان)', st: 'فني الميكانيكا بيشتغل' },
       { code: 'EVT-FLT-ELC', line: 'التعبئة', mach: 'ماكينة تغليف 4', from: 'امبارح 4:10 م', by: 'فاطمة ناصر', st: 'مستنية قطعة غيار (EVT-PUR-REQ)' }
@@ -429,7 +455,7 @@ class ProductionManagerApp extends AppRuntime.View {
   componentWillUnmount() { clearInterval(this.timer); window.removeEventListener('online', this.onNet); window.removeEventListener('offline', this.onNet); }
   componentDidUpdate(pp, ps) { if (ps && ps.screen !== this.state.screen) { try { window.scrollTo(0, 0); } catch (e) {} } }
   snap() { var s = this.state; return JSON.parse(JSON.stringify({ plans: s.plans, shiftRpts: s.shiftRpts, lends: s.lends, stkReqs: s.stkReqs, mntPlans: s.mntPlans, parts: s.parts, qcHolds: s.qcHolds, clnIssues: s.clnIssues, leads: s.leads, sumSent: s.sumSent, people: s.people, stations: s.stations, labReqs: s.labReqs, lvReqs: s.lvReqs, pens: s.pens, hrReqs: s.hrReqs, hrsDays: s.hrsDays, buses: s.buses, brkProps: s.brkProps, gmReqs: s.gmReqs })); }
-  open(screen, extra) { var s = this.state; this.setState(Object.assign({ screen: screen, nav: s.nav.concat([s.screen]), toast: '' }, extra || {})); }
+  open(screen, extra) { var s = this.state; this.setState(Object.assign({ screen: screen, nav: s.nav.concat([s.screen]), mntAlt: null, hrBad: null, toast: '' }, extra || {})); }
   back() { var s = this.state, nav = s.nav.slice(), to = nav.pop() || 'home'; this.setState({ screen: to, nav: nav, toast: '' }); }
   // بعد الحفظ الشاشة بتفضل مكانها (قاعدة الدليل) ورسالة تحت فيها الكود ورايح لمين
   commit(patch, text, ev) {
@@ -680,8 +706,9 @@ class ProductionManagerApp extends AppRuntime.View {
     // ===== الموارد البشرية =====
     var isHire = s.hrTab === 'hire';
     var stepper = function (obj, key, label, setKey) { return { label: label, v: String(obj[key]), minus: function () { var o = Object.assign({}, obj); o[key] = Math.max(0, o[key] - 1); var x = {}; x[setKey] = o; x.hrErr = ''; self.setState(x); }, plus: function () { var o = Object.assign({}, obj); o[key] = o[key] + 1; var x = {}; x[setKey] = o; x.hrErr = ''; self.setState(x); } }; };
+    var hrDaily = !isHire && s.hrKind === 'يومي', hrOff = isHire ? s.hireOff : s.hrOff, hrWhen = hrOff < 0 ? '' : (isHire ? 'يستلم ' : hrDaily ? '' : 'أسبوع من ') + calName(hrOff);
     var hrTotal = isHire ? s.hireN.N : s.hrN.PRD + s.hrN.PK + s.hrN.CLN;
-    var hrReady = hrTotal > 0 && !!s.hrReason;
+    var hrReady = hrOff >= 0 && hrTotal > 0 && !!s.hrReason;
     var hrCards = s.hrReqs.map(function (r) {
       var ack = r.state === 'ack', gmw = r.state === 'gm', gmno = r.state === 'gmno';
       var stTxt = ack ? 'استلمته الموارد البشرية' : gmw ? 'مستني موافقة المدير العام الأول' : gmno ? 'المدير العام رفضه · ما راحش للموارد البشرية' : 'اتبعت · لسه ما اتفتحش';
@@ -961,11 +988,18 @@ class ProductionManagerApp extends AppRuntime.View {
     var PUR_ST = { new: ['جديد', '#8A4500', '#FDF0DC'], study: ['قيد الدراسة', '#1D4F8A', '#E6EEF8'], ok: ['معتمد', '#1F6A34', '#E8F3EC'], no: ['مرفوض', '#A11E14', '#FBE6E3'] };
     var sinceTxt = function (t) { var m = /^(\d+):(\d+)$/.exec(t); if (!m) return 'من ' + t; var a = +m[1] * 60 + +m[2], b = now.getHours() * 60 + now.getMinutes(), d = b - a; return 'من ' + t + (d > 0 && d < 720 ? ' · بقاله ' + d + ' د' : ''); };
     var faultRows = s.faults.map(function (f) { return { title: f.line + ' · ' + f.mach, sub: f.code + ' · ' + sinceTxt(f.from) + ' · سجّله ' + f.by, st: f.st }; });
-    var ALT = ['بعد الوردية', 'السبت قبل الوردية', 'يوم ما الخط يكون مقفول'];
+    var ALT = ['قبل الوردية', 'وقت الوردية', 'بعد الوردية'];
     var mntCards = s.mntPlans.map(function (r) {
+      var al = s.mntAlt && s.mntAlt.id === r.id ? s.mntAlt : null, alOk = !!al && al.off >= 0 && !!al.part;
+      var setAl = function (x) { self.setState({ mntAlt: Object.assign({}, al, x) }); };
       return { title: r.mach, sub: r.when + ' · ' + r.min + ' د · ' + r.by, isNew: r.st === 'new', st: r.st === 'new' ? 'مستني ردك' : r.st === 'ok' ? 'موافق · اتحط في الخطة' : 'اقترحت: ' + r.alt,
         ok: function () { var n = s.mntPlans.map(function (x) { return x.id === r.id ? Object.assign({}, x, { st: 'ok' }) : x; }); self.commit({ mntPlans: n }, 'موافق على الصيانة المخططة: ' + r.mach + ' · ' + r.when, EVT.MNTPLN); },
-        alts: ALT.map(function (a) { return { name: a, pick: function () { var n = s.mntPlans.map(function (x) { return x.id === r.id ? Object.assign({}, x, { st: 'alt', alt: a }) : x; }); self.commit({ mntPlans: n }, 'اقترحت ميعاد تاني للصيانة: ' + r.mach + ' · ' + a, EVT.MNTPLN); } }; }) };
+        open: al ? 'true' : 'false', toggle: function () { self.setState({ mntAlt: al ? null : { id: r.id, off: -1, part: '' } }); },
+        // الجمعة متاحة هنا: الخطوط واقفة فيها فتنفع للصيانة
+        cal: al ? calView('اختار اليوم من التقويم', al.off, al.bad, function () { return ''; }, function (o) { setAl({ off: o, bad: null }); }, function (o) { setAl({ bad: o }); }) : null,
+        parts: al ? ALT.map(function (a) { return Object.assign({ name: a, pick: function () { setAl({ part: a }); } }, sel(al.part === a)); }) : [],
+        sendBg: alOk ? '#0E6B63' : '#6F6D66', sendTxt: alOk ? 'ابعت الاقتراح' : 'حدد اليوم والوقت',
+        send: function () { if (!alOk) return; var a = calName(al.off) + ' ' + al.part, n = s.mntPlans.map(function (x) { return x.id === r.id ? Object.assign({}, x, { st: 'alt', alt: calText(al.off) + ' ' + al.part }) : x; }); self.commit({ mntPlans: n, mntAlt: null }, 'اقترحت ميعاد تاني للصيانة: ' + r.mach + ' · ' + a, EVT.MNTPLN); } };
     });
     var partCards = s.parts.map(function (r) {
       var c = PUR_ST[r.st];
@@ -1200,6 +1234,7 @@ class ProductionManagerApp extends AppRuntime.View {
       goBack: function () {
         if (s.screen === 'sup' && s.fillId) { self.setState({ fillId: 0, fillPick: [], fillErr: '' }); return; }
         if (s.screen === 'pn' && s.pnTab === 'new' && s.pnWho) { self.setState({ pnWho: '', pnType: '', pnPen: '', pnErr: '' }); return; }
+        if (s.screen === 'mnt' && s.mntTab === 'plan' && s.mntAlt) { self.setState({ mntAlt: null }); return; }
         self.back();
       },
       pinDots: [0, 1, 2, 3, 4].map(function (i) { return { bg: i < s.pin.length ? '#1B1B18' : 'transparent' }; }), keys: keys, pinErr: s.pinErr,
@@ -1269,25 +1304,28 @@ class ProductionManagerApp extends AppRuntime.View {
       hrForm: s.hrTab !== 'list', hrList: s.hrTab === 'list', hrCards: hrCards,
       hrQ1: isHire ? 'الوظيفة' : 'يومي ولا أسبوعي؟',
       hrKinds: isHire ? ['OPR', 'WRK', 'MIX', 'SUP'].map(function (k) { return Object.assign({ name: ROLES[k].name, pick: function () { self.setState({ hireRole: k }); } }, sel(s.hireRole === k)); })
-        : ['يومي', 'أسبوعي'].map(function (k) { return Object.assign({ name: k, pick: function () { self.setState({ hrKind: k, hrWhen: k === 'يومي' ? 'بكره' : 'الأسبوع الجاي' }); } }, sel(s.hrKind === k)); }),
-      hrWhen: (isHire ? ['في أسرع وقت', 'خلال أسبوعين', 'خلال شهر'] : (s.hrKind === 'يومي' ? ['النهارده', 'بكره', 'بعد بكره'] : ['الأسبوع ده', 'الأسبوع الجاي'])).map(function (w) {
-        var cur = isHire ? s.hireWhen : s.hrWhen; return Object.assign({ name: w, pick: function () { self.setState(isHire ? { hireWhen: w } : { hrWhen: w }); } }, sel(cur === w)); }),
+        : ['يومي', 'أسبوعي'].map(function (k) { return Object.assign({ name: k, pick: function () { self.setState({ hrKind: k, hrOff: -1, hrBad: null }); } }, sel(s.hrKind === k)); }),
+      hrQWhen: isHire ? 'يستلم الشغل إمتى؟' : hrDaily ? 'محتاجهم إمتى؟' : 'الأسبوع يبدأ إمتى؟',
+      // اليومي بس الجمعة فيه متاحة، عشان تشغيل الجمعة اللي المدير العام بيوافق عليه
+      hrCal: calView('اختار اليوم من التقويم', hrOff, s.hrBad, function (o) { return !hrDaily && isFriOff(o) ? FRI_ERR : ''; },
+        function (o) { self.setState(isHire ? { hireOff: o, hrBad: null, hrErr: '' } : { hrOff: o, hrBad: null, hrErr: '' }); }, function (o) { self.setState({ hrBad: o }); }),
+      hrFri: hrDaily && hrOff >= 0 && isFriOff(hrOff) ? 'الجمعة يوم الراحة: تشغيلها لازم المدير العام يوافق عليه الأول.' : '',
       hrQ2: isHire ? 'العدد' : 'العدد لكل نوع شغل',
       hrCounts: isHire ? [stepper(s.hireN, 'N', ROLES[s.hireRole].name, 'hireN')] : [stepper(s.hrN, 'PRD', 'إنتاج', 'hrN'), stepper(s.hrN, 'PK', 'تغليف', 'hrN'), stepper(s.hrN, 'CLN', 'نظافة', 'hrN')],
       hrReasons: (isHire ? ['ماكينة أو خط جديد', 'بدل ناس سابت', 'زيادة الإنتاج', 'تثبيت بدل البراء'] : ['غياب متوقع', 'خطة أكبر', 'استلامات أو تحميل', 'تشغيل يوم زيادة']).map(function (r) { return Object.assign({ name: r, pick: function () { self.setState({ hrReason: r, hrErr: '' }); } }, sel(s.hrReason === r)); }),
       hrNote: s.hrNote, setHrNote: function (e) { self.setState({ hrNote: e.target.value }); }, hrErr: s.hrErr,
-      hrSendBg: hrReady ? '#0E6B63' : '#6F6D66', hrSendLabel: hrReady ? (isHire ? 'ابعت للمدير العام يوافق' : 'ابعت للموارد البشرية') : 'حدد العدد والسبب', hrHireNote: isHire ? 'التعيين الجديد لازم المدير العام يوافق عليه الأول، وبعد موافقته الطلب بيروح للموارد البشرية لوحده.' : '',
+      hrSendBg: hrReady ? '#0E6B63' : '#6F6D66', hrSendLabel: hrReady ? (isHire ? 'ابعت للمدير العام يوافق' : 'ابعت للموارد البشرية') : 'حدد اليوم والعدد والسبب', hrHireNote: isHire ? 'التعيين الجديد لازم المدير العام يوافق عليه الأول، وبعد موافقته الطلب بيروح للموارد البشرية لوحده.' : '',
       sendHr: function () {
-        if (!hrReady) { self.setState({ hrErr: 'ناقص: ' + [hrTotal === 0 && 'العدد', !s.hrReason && 'السبب'].filter(Boolean).join(' و') }); return; }
+        if (!hrReady) { self.setState({ hrErr: 'ناقص: ' + [hrOff < 0 && 'اليوم', hrTotal === 0 && 'العدد', !s.hrReason && 'السبب'].filter(Boolean).join(' و') }); return; }
         var title = isHire ? 'تعيين ' + s.hireN.N + ' ' + ROLES[s.hireRole].name + ' (' + ROLES[s.hireRole].code + ')'
-          : [s.hrN.PRD && s.hrN.PRD + ' إنتاج', s.hrN.PK && s.hrN.PK + ' تغليف', s.hrN.CLN && s.hrN.CLN + ' نظافة'].filter(Boolean).join(' · ') + ' · ' + s.hrWhen;
+          : [s.hrN.PRD && s.hrN.PRD + ' إنتاج', s.hrN.PK && s.hrN.PK + ' تغليف', s.hrN.CLN && s.hrN.CLN + ' نظافة'].filter(Boolean).join(' · ') + ' · ' + hrWhen;
         var rid = Date.now();
-        var r = { id: rid, kind: isHire ? 'تعيين جديد' : 'عمالة ' + s.hrKind, title: title, detail: s.hrReason + (isHire ? ' · ' + s.hireWhen : '') + (s.hrNote ? ' · ' + s.hrNote : ''), state: isHire ? 'gm' : 'sent', t: 'النهارده ' + clock() };
+        var r = { id: rid, kind: isHire ? 'تعيين جديد' : 'عمالة ' + s.hrKind, title: title, detail: s.hrReason + (isHire ? ' · ' + hrWhen : '') + (s.hrNote ? ' · ' + s.hrNote : ''), state: isHire ? 'gm' : 'sent', t: 'النهارده ' + clock() };
         if (isHire) {
           // التعيين لازم يوافق عليه المدير العام الأول، وبعد موافقته بيروح للموارد البشرية
           var g = { id: rid + 1, type: 'تعيين جديد', title: title, detail: r.detail + ' · بعد موافقتك بيروح للموارد البشرية', state: 'wait', t: 'النهارده ' + clock(), auto: true, hireId: rid };
-          self.commit({ hrReqs: [r].concat(s.hrReqs), gmReqs: [g].concat(s.gmReqs), hrTab: 'list', hrReason: '', hrNote: '', hrErr: '' }, 'طلب تعيين للمدير العام يوافق الأول: ' + title, EVT.GMREQ);
-        } else self.commit({ hrReqs: [r].concat(s.hrReqs), hrTab: 'list', hrReason: '', hrNote: '', hrErr: '' }, 'طلبت من الموارد البشرية: ' + title, EVT.HRLAB);
+          self.commit({ hrReqs: [r].concat(s.hrReqs), gmReqs: [g].concat(s.gmReqs), hrTab: 'list', hireOff: -1, hrBad: null, hrReason: '', hrNote: '', hrErr: '' }, 'طلب تعيين للمدير العام يوافق الأول: ' + title, EVT.GMREQ);
+        } else self.commit({ hrReqs: [r].concat(s.hrReqs), hrTab: 'list', hrOff: -1, hrBad: null, hrReason: '', hrNote: '', hrErr: '' }, 'طلبت من الموارد البشرية: ' + title, EVT.HRLAB);
       },
       // الساعات
       isHrs: s.screen === 'hrs', hrsDays: hrsDays, hrsLines: hrsLines, busRows: busRows,

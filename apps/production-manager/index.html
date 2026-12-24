@@ -551,11 +551,31 @@
           <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
         </sc-for>
       </div>
-      <div style="display: flex; flex-wrap: wrap; gap: 8px">
-        <sc-for list="{{hrWhen}}" as="c" hint-placeholder-count="3">
-          <button type="button" onClick="{{c.pick}}" class="chip" style="font-size: 14px; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}">{{c.name}}</button>
+      <div style="font-size: 16px; font-weight: 700">{{hrQWhen}}</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{hrCal.quick}}" as="q" hint-placeholder-count="2">
+          <button type="button" class="chip" onClick="{{q.pick}}" aria-label="{{q.full}}" aria-pressed="{{q.on}}" style="font-size: 16px; min-height: 48px; padding: 0 4px; background: {{q.bg}}; color: {{q.fg}}; border-color: {{q.bd}}">{{q.name}}</button>
         </sc-for>
       </div>
+      <div role="group" aria-label="التقويم" style="background: #FFFFFF; border: 2px solid #D9D7D0; border-radius: 16px; padding: 10px 8px 0; display: flex; flex-direction: column; gap: 6px">
+        <div role="status" style="min-height: 46px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: {{hrCal.headFg}}">{{hrCal.head}}</div>
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; border-bottom: 1px solid #E3E1DA; padding-bottom: 6px">
+          <sc-for list="{{hrCal.wd}}" as="w" hint-placeholder-count="7"><span style="font-size: 12px; font-weight: 600; color: #5F5E58">{{w.n}}</span></sc-for>
+        </div>
+        <div tabindex="0" role="region" aria-label="شهور التقويم" style="height: 316px; overflow-y: auto; position: relative">
+          <sc-for list="{{hrCal.months}}" as="m" hint-placeholder-count="2">
+            <div style="padding-bottom: 14px">
+              <div style="font-size: 16px; font-weight: 700; color: #0E6B63; padding: 4px 0 6px">{{m.title}}</div>
+              <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+                <sc-for list="{{m.days}}" as="d" hint-placeholder-count="31">
+                  <button type="button" onClick="{{d.pick}}" aria-label="{{d.full}}" aria-pressed="{{d.on}}" style="grid-column-start: {{d.col}}; min-height: 44px; padding: 0; border-radius: 12px; border: 2px solid {{d.bd}}; background: {{d.bg}}; color: {{d.fg}}; font-size: 17px; font-weight: 700">{{d.n}}</button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <sc-if value="{{hrFri}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #8A4500; font-weight: 600">{{hrFri}}</div></sc-if>
     </div>
     <div class="card">
       <div style="font-size: 16px; font-weight: 700">{{hrQ2}}</div>
@@ -1197,10 +1217,37 @@
         <span style="font-size: 13px; font-weight: 700; color: #1D4F8A">{{r.st}}</span>
         <sc-if value="{{r.isNew}}" hint-placeholder-val="{{ true }}">
           <button type="button" onClick="{{r.ok}}" class="pbtn" style="height: 52px">موافق</button>
-          <div style="font-size: 13px; color: #5F5E58">أو اقترح ميعاد تاني:</div>
-          <div style="display: flex; flex-wrap: wrap; gap: 6px">
-            <sc-for list="{{r.alts}}" as="a" hint-placeholder-count="3"><button type="button" onClick="{{a.pick}}" class="chip" style="font-size: 13px; min-height: 44px; background: #FFFFFF; color: #1B1B18">{{a.name}}</button></sc-for>
-          </div>
+          <button type="button" onClick="{{r.toggle}}" aria-expanded="{{r.open}}" class="chip" style="background: #FFFFFF; color: #1B1B18">اقترح ميعاد تاني</button>
+          <sc-if value="{{r.cal}}" hint-placeholder-val="{{ false }}">
+            <div style="font-size: 16px; font-weight: 700">الصيانة تتعمل إمتى؟</div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{r.cal.quick}}" as="q" hint-placeholder-count="2">
+                <button type="button" class="chip" onClick="{{q.pick}}" aria-label="{{q.full}}" aria-pressed="{{q.on}}" style="font-size: 16px; min-height: 48px; padding: 0 4px; background: {{q.bg}}; color: {{q.fg}}; border-color: {{q.bd}}">{{q.name}}</button>
+              </sc-for>
+            </div>
+            <div role="group" aria-label="التقويم" style="background: #FFFFFF; border: 2px solid #D9D7D0; border-radius: 16px; padding: 10px 8px 0; display: flex; flex-direction: column; gap: 6px">
+              <div role="status" style="min-height: 46px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: {{r.cal.headFg}}">{{r.cal.head}}</div>
+              <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; border-bottom: 1px solid #E3E1DA; padding-bottom: 6px">
+                <sc-for list="{{r.cal.wd}}" as="w" hint-placeholder-count="7"><span style="font-size: 12px; font-weight: 600; color: #5F5E58">{{w.n}}</span></sc-for>
+              </div>
+              <div tabindex="0" role="region" aria-label="شهور التقويم" style="height: 316px; overflow-y: auto; position: relative">
+                <sc-for list="{{r.cal.months}}" as="m" hint-placeholder-count="2">
+                  <div style="padding-bottom: 14px">
+                    <div style="font-size: 16px; font-weight: 700; color: #0E6B63; padding: 4px 0 6px">{{m.title}}</div>
+                    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+                      <sc-for list="{{m.days}}" as="d" hint-placeholder-count="31">
+                        <button type="button" onClick="{{d.pick}}" aria-label="{{d.full}}" aria-pressed="{{d.on}}" style="grid-column-start: {{d.col}}; min-height: 44px; padding: 0; border-radius: 12px; border: 2px solid {{d.bd}}; background: {{d.bg}}; color: {{d.fg}}; font-size: 17px; font-weight: 700">{{d.n}}</button>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px">
+              <sc-for list="{{r.parts}}" as="a" hint-placeholder-count="3"><button type="button" onClick="{{a.pick}}" class="chip" style="font-size: 14px; background: {{a.bg}}; color: {{a.fg}}; border-color: {{a.bd}}">{{a.name}}</button></sc-for>
+            </div>
+            <button type="button" onClick="{{r.send}}" class="pbtn" style="height: 52px; background: {{r.sendBg}}">{{r.sendTxt}}</button>
+          </sc-if>
         </sc-if>
       </div>
     </sc-for>

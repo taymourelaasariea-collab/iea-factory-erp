@@ -224,8 +224,8 @@ var LV_TODAY = ['عارضة', 'مرضية', 'وفاة', 'أبوة', 'مخالط�
 var LV_DOCS = { 'سنوية': 'نموذج طلب الإجازة قبل ما تبدأ', 'عارضة': 'النموذج في أول يوم بعد الرجوع، وإلا اليوم يتحسب غياب', 'مرضية': 'تقرير طبي معتمد خلال يومين من الرجوع', 'وفاة': 'ما يثبت الوفاة خلال أسبوع من الرجوع (3 أيام للدرجة الأولى، يوم للتانية)', 'أبوة': 'شهادة الميلاد خلال أسبوع من الرجوع', 'امتحانات': 'جدول الامتحانات أو إفادة من جهة الدراسة قبل ما تبدأ', 'حج': 'ما يثبت قبول الحج قبل السفر', 'مخالطة مريض معدي': 'قرار الجهة الطبية بالمخالطة', 'بدون أجر': 'طلب مكتوب بالسبب والمدة' };
 function workDaysBefore(start) { var n = 0, d = new Date(); for (var k = 0; k < start; k++) { var x = new Date(d); x.setDate(d.getDate() + k); if (x.getDay() !== 5) n++; } return n; }
 function lvNoticeErr(type, days, start) {
+  if (isFriOff(start)) return 'الجمعة يوم الراحة، الإجازة تبدأ من يوم شغل';
   if (LV_TODAY.indexOf(type) >= 0) return start === 0 ? '' : 'إجازة ' + type + ' بتتبلغ في نفس اليوم قبل الوردية، مش بتتطلب مقدماً';
-  var sd = new Date(); sd.setDate(sd.getDate() + start); if (sd.getDay() === 5) return 'الجمعة يوم الراحة، الإجازة تبدأ من يوم شغل';
   if (type === 'سنوية' && days === 1 && start < 1) return 'السنوية يوم واحد تتطلب من النهارده لبكره على الأقل، مش لنفس اليوم';
   if (type === 'سنوية' && days > 1 && days <= 3 && workDaysBefore(start) < 3) return 'السنوية من يومين لـ 3 أيام لازم تتطلب قبلها بـ 3 أيام عمل على الأقل';
   if (type === 'سنوية' && days > 3 && start < 15) return 'السنوية أكتر من 3 أيام لازم تتطلب قبلها بـ 15 يوم على الأقل';
@@ -250,6 +250,32 @@ function dayLabel(off) { var d = new Date(); d.setDate(d.getDate() + off); retur
 var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 function dateText(d) { return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
+// ===== التقويم: «النهارده» و«بكره» وتحتهم تقويم ظاهر على طول بيتحرك لفوق وتحت، في أي اختيار تاريخ (المالك 24 ديسمبر 2026، قاعدة الدليل لكل الموديولات) =====
+// اليوم بيتحسب بعدد الأيام من النهارده (-1 = لسه) · badOf بترجع سبب المنع أو '' · bad = آخر يوم رمادي اتداس عليه، عشان سببه يتكتب
+var CAL_WD = ['سبت', 'حد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة'].map(function (n) { return { n: n }; }), CAL_MONTHS = 13;
+var FRI_ERR = 'الجمعة يوم الراحة';
+function calDate(off) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + off); return d; }
+function isFriOff(off) { return calDate(off).getDay() === 5; }
+function calText(off) { var d = calDate(off); return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); }
+function calName(off) { return off === 0 ? 'النهارده' : off === 1 ? 'بكره' : calText(off); }
+function calView(ask, cur, bad, badOf, pick, onBad) {
+  var t = calDate(0), months = [];
+  var cell = function (o, col) {
+    var why = o < 0 ? 'اليوم ده فات' : badOf(o), on = o === cur && !why;
+    return { n: String(calDate(o).getDate()), full: calText(o) + (why ? ' · مش متاح' : ''), on: on ? 'true' : 'false', col: col || 'auto',
+      bg: why ? 'transparent' : on ? '#0E6B63' : '#F4F3EF', fg: why ? '#A3A19A' : on ? '#FFFFFF' : '#1B1B18', bd: on || o === 0 ? '#0E6B63' : 'transparent', why: why,
+      pick: function () { if (why) onBad(o); else pick(o); } };
+  };
+  for (var m = 0; m < CAL_MONTHS; m++) {
+    var first = new Date(t.getFullYear(), t.getMonth() + m, 1, 12), n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), o0 = Math.round((first - t) / 864e5), days = [];
+    var from = m ? 0 : Math.max(0, t.getDate() - 1 - (t.getDay() + 1) % 7); // الشهر ده بيبدأ من الأسبوع اللي إحنا فيه
+    for (var i = from; i < n; i++) days.push(cell(o0 + i, i === from ? String((calDate(o0 + i).getDay() + 1) % 7 + 1) : ''));
+    months.push({ title: MONTHS[first.getMonth()] + ' ' + first.getFullYear(), days: days });
+  }
+  var quick = [0, 1].map(function (o) { var c = cell(o); return Object.assign({ name: calName(o), full: c.full, pick: c.pick }, sel(c.on === 'true'), { on: c.on }, c.why ? { bg: '#F4F3EF', fg: '#A3A19A', bd: '#E3E1DA' } : {}); });
+  var badWhy = bad == null ? '' : bad < 0 ? 'اليوم ده فات' : badOf(bad);
+  return { quick: quick, wd: CAL_WD, months: months, head: badWhy ? calText(bad) + ': ' + badWhy : cur >= 0 ? calText(cur) : ask, headFg: badWhy ? '#A11E14' : cur >= 0 ? '#0E6B63' : '#1B1B18' };
+}
 function timeText(d) { var h = d.getHours(), m = d.getMinutes(), h12 = h % 12 === 0 ? 12 : h % 12; return h12 + ':' + (m < 10 ? '0' + m : m) + (h < 12 ? ' ص' : ' م'); }
 function clock() { var d = new Date(); var m = d.getMinutes(); return d.getHours() + ':' + (m < 10 ? '0' + m : m); }
 
@@ -266,7 +292,7 @@ class MixerApp extends AppRuntime.View {
       labMoves: [{ dir: 'out', who: 12, to: 'التغليف', why: 'التغليف عنده 2 غايبين', by: 'مدير الإنتاج', done: false }], att: ['غايب', 'غايب', 'غايب', 'غايب', 'غايب', 'غايب', null, 'غايب', 'غايب', 'غايب', 'غايب', 'غايب', 'غايب', 'غايب', 'غايب'], attSaved: false,
       outs: [], attErr: '', crewTab: 'att',
       leaves: [{ who: 6, type: 'سنوية', start: 0, days: 2, state: 'اتوافق عليها' }, { who: 3, type: 'سنوية', start: 5, days: 3, state: 'مستنية مدير الإنتاج' }],
-      lvWho: -1, lvType: '', lvStart: -1, lvDays: 1, lvErr: '',
+      lvWho: -1, lvType: '', lvStart: -1, lvDays: 1, lvErr: '', lvBad: null,
       pens: PN_PAST.slice(), pnWho: -1, pnType: '', pnDay: 0, pnPen: '', pnNote: '', pnErr: '', fixKind: '', fixIdx: -1, fixAgo: 0,
       roundHour: 11, alertMsg: '', alertTo: '', alertKey: '', sakOpen: 18, sakClose: '', wSak: '', wWaste: '', roundErr: '', addMat: 'flour', addStr: '', addErr: '', adjMode: 'add', subReason: '',
       newProduct: 'SML-VAN', reason: 'خطة الإنتاج', back: true,
@@ -886,10 +912,8 @@ class MixerApp extends AppRuntime.View {
       },
       lvPeople: CREW.map(function (c, i) { return Object.assign({ name: c.name + ' · ' + c.role, pick: function () { self.setState({ lvWho: i, lvErr: '' }); } }, sel(s.lvWho === i)); }),
       lvTypes: LV_TYPES.map(function (n) { return Object.assign({ name: n, pick: function () { var st = s.lvStart >= 0 && lvNoticeErr(n, Math.min(s.lvDays, LV_MAX[n] || 30), s.lvStart) ? -1 : s.lvStart; self.setState({ lvType: n, lvStart: st, lvDays: Math.min(s.lvDays, LV_MAX[n] || 30), lvErr: '' }); } }, sel(s.lvType === n)); }),
-      lvStarts: [0, 1, 2, 3, 5, 7, 10, 15, 30, 60].map(function (o) {
-        var bad = s.lvType ? lvNoticeErr(s.lvType, s.lvDays, o) : '';
-        if (bad) return { name: dayLabel(o) + (o > 6 ? ' (بعد ' + o + (o <= 10 ? ' أيام)' : ' يوم)') : ''), on: 'false', bg: '#F4F3EF', fg: '#A3A19A', bd: '#E3E1DA', pick: function () { self.setState({ lvErr: bad }); } };
-        return Object.assign({ name: dayLabel(o) + (o > 6 ? ' (بعد ' + o + (o <= 10 ? ' أيام)' : ' يوم)') : ''), pick: function () { self.setState({ lvStart: o, lvErr: '' }); } }, sel(s.lvStart === o)); }),
+      lvCal: calView('اختار يوم البداية من التقويم', s.lvStart, s.lvBad, function (o) { return lvNoticeErr(s.lvType, s.lvDays, o); },
+        function (o) { self.setState({ lvStart: o, lvErr: '', lvBad: null }); }, function (o) { self.setState({ lvBad: o }); }),
       lvBal: s.lvWho >= 0 ? (function () { var x = lvCheck(s.lvWho, 'مرضية', 0, 0); return 'رصيد ' + CREW[s.lvWho].name + ': سنوي ' + Math.max(0, x.ann) + ' يوم · عارضة ' + Math.max(0, x.cas) + ' من 7'; })() : '',
       lvDocs: s.lvType ? 'المطلوب: ' + LV_DOCS[s.lvType] : '',
       lvBtn: lvRes && lvRes.errs.length ? 'الطلب مش مستوفي الشروط' : 'ابعت طلب الإجازة',
@@ -906,13 +930,13 @@ class MixerApp extends AppRuntime.View {
         if (s.lvStart < 0) { self.setState({ lvErr: 'اختار الإجازة تبدأ امتى' }); return; }
         if (lvRes && lvRes.errs.length) { self.setState({ lvErr: 'مايتبعتش: ' + lvRes.errs[0] }); return; }
         var r = { who: s.lvWho, type: s.lvType, start: s.lvStart, days: s.lvDays, state: 'مستنية المشرف المباشر' };
-        self.commit({ leaves: s.leaves.concat([r]), lvWho: -1, lvType: '', lvStart: -1, lvDays: 1, lvErr: '', prev: null },
-          'اتبعت طلب إجازة ' + r.type + ' لـ ' + CREW[r.who].name + ' · ' + r.days + ' يوم من ' + dayLabel(r.start) + evtTxt(EVT.LV));
+        self.commit({ leaves: s.leaves.concat([r]), lvWho: -1, lvType: '', lvStart: -1, lvDays: 1, lvErr: '', lvBad: null, prev: null },
+          'اتبعت طلب إجازة ' + r.type + ' لـ ' + CREW[r.who].name + ' · ' + r.days + ' يوم من ' + calName(r.start) + evtTxt(EVT.LV));
       },
       lvList: s.leaves.slice().reverse().map(function (r) {
         var ok = r.state.indexOf('اتوافق') === 0;
         return { who: CREW[r.who].name + ' · ' + CREW[r.who].role, state: r.state, color: ok ? '#1F6A34' : '#9A4A00',
-          what: 'إجازة ' + r.type + ' · ' + r.days + ' يوم · من ' + dayLabel(r.start) };
+          what: 'إجازة ' + r.type + ' · ' + r.days + ' يوم · من ' + calName(r.start) };
       }),
       changeNote: openStop ? 'الخط متسجل واقف بالفعل (' + openStop.type + ')، ولما يرجع دوس «رجع الشغل»' : 'بعد التأكيد الخط هيتسجل واقف «تغيير منتج» لحد ما تدوس «رجع الشغل» لما الإنتاج يبدأ تاني، عشان نحسب زمن التغيير الحقيقي',
       isStop: s.screen === 'stop', goStop: function () { self.setState({ screen: 'stop', stopErr: '', toast: '' }); },

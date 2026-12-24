@@ -72,5 +72,6 @@ The factory also manufactures for customers who supply their own materials: Smas
 - No greetings on any screen.
 - Never put an inner scroll area inside a fixed-height layout: it renders blank on iPhones until touched. Let the page scroll and use `position: sticky`.
 - A request that breaks its regulation cannot be sent: the button is grey and the reason is shown in red.
+- **Every date is picked the same way** (owner, 24 December 2026): two buttons, today and tomorrow, with an always-visible calendar under them that scrolls up and down. No other preset dates. Fridays, past days and days the regulation forbids are grey, and tapping one shows why. Our reading, not yet confirmed: Friday stays selectable for daily labour (a Friday run approved by the general manager) and for maintenance. The calendar is a short scroll box inside a page that itself scrolls, so the rule above on inner scroll areas still holds.
 - At the gate, any action can be cancelled within 3 minutes. The cancellation is logged and the original stays visible.
 - Use Western digits (1 2 3), and convert Arabic-Indic digits on input.

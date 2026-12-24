@@ -33,6 +33,7 @@ Demo PINs: 12345 opens on this device. The other PINs in `USERS` show the "regis
 | `MACHS`, `machKinds()`, `FK`, `EVT` | Machines, possible fault types, event codes and recipients |
 | `CREW`, `BUS_POOL`, `OUT_KINDS`, `NOPERM`, `BREAK_MAX` | Crew, riders who can be added, break types and limits, and the "without permission" exit |
 | `LV_*`, `lvNoticeErr()`, `lvPathOf()` | Leave limits, notice check and approval path |
+| `calView()`, `calText()`, `calName()`, `isFriOff()` | The date picker. Dates are day offsets from today. The same code is in the production manager app; keep both equal |
 | `PN_TYPES`, `PN_LADDER` | Violations and the placeholder penalty ladder |
 | `DAY_MIN`, `SHIFT_MIN`, `OT_RATE` | 480, 720 and 1.35 |
 
