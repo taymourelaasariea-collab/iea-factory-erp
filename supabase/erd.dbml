@@ -1,0 +1,242 @@
+// =============================================================================
+// Factory ERP — ERD in DBML
+// Paste into https://dbdiagram.io for a laid-out diagram.
+// Source of truth is supabase/migrations/20261224120000_init.sql — if the SQL
+// changes, regenerate this file (or edit here first and reflect in the SQL).
+// =============================================================================
+
+Project factory_erp {
+  database_type: 'PostgreSQL'
+  Note: 'Gate + attendance pilot. Mixer / prod-mgr / warehouse come later against the same people + events tables.'
+}
+
+// ------- Enums --------------------------------------------------------------
+Enum shift_kind {
+  plain
+  wafer
+}
+
+Enum person_kind {
+  employee
+  manager
+  engineer
+  supervisor
+  guard
+  admin
+  agency
+  other
+}
+
+Enum bus_roster_status {
+  complete
+  pending
+}
+
+// ------- Lookup tables ------------------------------------------------------
+Table departments {
+  id         uuid        [pk, default: `gen_random_uuid()`]
+  code       text        [unique, not null]
+  name_ar    text        [not null]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table places {
+  id            uuid        [pk, default: `gen_random_uuid()`]
+  code          text        [unique, not null]
+  name_ar       text        [not null]
+  department_id uuid        [ref: > departments.id]
+  created_at    timestamptz [not null, default: `now()`]
+}
+
+Table roles {
+  code           text    [pk]
+  name_ar        text    [not null]
+  level          int
+  can_see_money  boolean [not null, default: false]
+  created_at     timestamptz [not null, default: `now()`]
+}
+
+Table event_codes {
+  code            text    [pk]
+  category        text    [not null]
+  description_ar  text
+  description_en  text
+  routes_to       "text[]" [not null, default: `'{}'`]
+  created_at      timestamptz [not null, default: `now()`]
+}
+
+// ------- Buses --------------------------------------------------------------
+Table buses {
+  id                 uuid              [pk, default: `gen_random_uuid()`]
+  code               text              [unique, not null]
+  name_ar            text              [not null]
+  origin             text
+  shift              shift_kind
+  driver_name        text
+  daily_fare_egp     "numeric(10,2)"
+  roster_status      bus_roster_status [not null, default: 'pending']
+  is_self_transport  boolean           [not null, default: false]
+  is_stay_at_factory boolean           [not null, default: false]
+  due_offset_min     int               [not null, default: -15]
+  grace_min          int               [not null, default: 5]
+  fine_egp_per_hour  "numeric(10,2)"   [not null, default: 1500]
+  created_at         timestamptz       [not null, default: `now()`]
+  updated_at         timestamptz       [not null, default: `now()`]
+}
+
+// ------- People -------------------------------------------------------------
+Table people {
+  id                 uuid        [pk, default: `gen_random_uuid()`]
+  code               text        [unique, not null]
+  name_ar            text        [not null]
+  job_ar             text
+  kind               person_kind [not null, default: 'employee']
+  role_code          text        [ref: > roles.code]
+  shift              shift_kind
+  bus_id             uuid        [ref: > buses.id]
+  supervisor_id      uuid        [ref: > people.id]
+  hire_date          date
+  annual_leave_days  int         [default: 15]
+  stopped_at         date
+  pin_hash           text        [note: 'bcrypt via pgcrypto crypt()']
+  email              text        [unique]
+  auth_user_id       uuid        [unique, note: 'FK to auth.users']
+  is_pending_hr      boolean     [not null, default: false]
+  created_at         timestamptz [not null, default: `now()`]
+  updated_at         timestamptz [not null, default: `now()`]
+  Note: 'Department/place membership lives in people_departments and people_places (M2M with history).'
+
+  Indexes {
+    role_code
+    bus_id
+    supervisor_id
+    auth_user_id
+  }
+}
+
+Table people_departments {
+  person_id      uuid    [ref: > people.id, not null]
+  department_id  uuid    [ref: > departments.id, not null]
+  is_primary     boolean [not null, default: false]
+  since          date    [not null, default: `current_date`]
+  until          date
+  note_ar        text
+
+  Indexes {
+    (person_id, department_id, since) [pk]
+    person_id
+    department_id
+  }
+  Note: 'At most one primary department per person at a time (partial unique index in SQL).'
+}
+
+Table people_places {
+  person_id   uuid    [ref: > people.id, not null]
+  place_id    uuid    [ref: > places.id, not null]
+  is_primary  boolean [not null, default: false]
+  since       date    [not null, default: `current_date`]
+  until       date
+  note_ar     text
+
+  Indexes {
+    (person_id, place_id, since) [pk]
+    person_id
+    place_id
+  }
+  Note: 'At most one primary place per person at a time (partial unique index in SQL).'
+}
+
+Table bus_riders {
+  bus_id     uuid [ref: > buses.id, not null]
+  person_id  uuid [ref: > people.id, not null]
+  since      date [not null, default: `current_date`]
+  until      date
+
+  Indexes {
+    (bus_id, person_id, since) [pk]
+    person_id
+  }
+}
+
+// ------- Agency / visitors / vehicles --------------------------------------
+Table agency_workers {
+  id            uuid        [pk, default: `gen_random_uuid()`]
+  name_ar       text        [unique, not null]
+  role          text        [not null, note: 'إنتاج | نظافة | مخازن']
+  first_seen    date        [not null, default: `current_date`]
+  id_photo_url  text
+  created_at    timestamptz [not null, default: `now()`]
+}
+
+Table visitor_book {
+  id          uuid        [pk, default: `gen_random_uuid()`]
+  name_ar     text        [not null]
+  company     text        [not null]
+  kind        text
+  last_host   text
+  last_seen   date
+  created_at  timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (name_ar, company) [unique]
+  }
+}
+
+Table vehicle_book {
+  id          uuid        [pk, default: `gen_random_uuid()`]
+  plate       text        [unique, not null]
+  company     text
+  kind        text
+  material    text
+  drivers     "text[]"    [not null, default: `'{}'`]
+  created_at  timestamptz [not null, default: `now()`]
+}
+
+// ------- Guard sessions -----------------------------------------------------
+Table guard_sessions {
+  id                 uuid        [pk, default: `gen_random_uuid()`]
+  guard_id           uuid        [ref: > people.id, not null]
+  started_at         timestamptz [not null, default: `now()`]
+  ended_at           timestamptz
+  device_fingerprint text
+  claimed_device     boolean     [not null, default: false]
+}
+
+// ------- Agency requirements (per-day config) ------------------------------
+Table agency_requirements {
+  date           date    [not null]
+  role           text    [not null, note: 'إنتاج | نظافة | مخازن (free text)']
+  required_count int     [not null]
+  set_by         uuid    [ref: > people.id, note: 'who set this target']
+  source         text    [not null, default: 'manual', note: 'manual | carry_forward | production_plan']
+  note_ar        text
+  created_at     timestamptz [not null, default: `now()`]
+  updated_at     timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (date, role) [pk]
+  }
+  Note: 'Daily headcount target from the agency per role. See supabase/design-notes.md §3.'
+}
+
+// ------- Events (the heart) -------------------------------------------------
+Table events {
+  id                 bigserial   [pk, increment]
+  code               text        [ref: > event_codes.code, not null]
+  at_server          timestamptz [not null, default: `now()`]
+  at_device          timestamptz
+  by_person_id       uuid        [ref: > people.id]
+  payload            jsonb       [not null, default: `'{}'::jsonb`]
+  narrative_ar       text
+  cancels_event_id   bigint      [ref: > events.id]
+  device_fingerprint text
+  sent_at_server     timestamptz [not null, default: `now()`]
+
+  Indexes {
+    code
+    (at_server) [name: 'events_at_server_idx']
+    by_person_id
+    cancels_event_id
+  }
+  Note: 'Append-only. No UPDATE, no DELETE. Undo = new row with cancels_event_id.'
+}
