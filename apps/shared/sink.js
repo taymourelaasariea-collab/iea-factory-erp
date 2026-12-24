@@ -1,0 +1,265 @@
+/* apps/shared/sink.js — event sink (Level A: online-only)
+ *
+ * Thin fetch-based client for Supabase REST. No offline queue; when the network
+ * fails, requests are retried a few times then surfaced as 'offline' so the UI
+ * can grey out and tell the guard to use paper. See docs/gate-explained-* and
+ * supabase/design-notes.md §4 for the trust model and deferred hardening.
+ *
+ * Usage (expects SUPABASE_URL + SUPABASE_ANON_KEY on window; set by the host HTML):
+ *
+ *   await Sink.validatePin('45678', Sink.deviceFingerprint());
+ *   Sink.setSession(result);  // after a successful login
+ *   await Sink.log('EVT-BUS-ARR', { bus_id, lateness_min }, 'عربية الروبي وصلت');
+ *
+ * Status:
+ *   const off = Sink.onStatus((s) => { ... });  // s is 'online' | 'trying' | 'offline'
+ *   Sink.isOnline();
+ */
+(function () {
+  var G = (typeof window !== 'undefined' ? window : {});
+
+  // ---------------------------------------------------------------------------
+  // Config
+  // ---------------------------------------------------------------------------
+  var CFG = {
+    url: G.SUPABASE_URL || '',
+    anonKey: G.SUPABASE_ANON_KEY || '',
+    timeoutMs: 15000,
+    retries: 3,
+    retryMs: 5000
+  };
+
+  function configure(opts) {
+    if (!opts) return;
+    if (opts.url)        CFG.url        = opts.url;
+    if (opts.anonKey)    CFG.anonKey    = opts.anonKey;
+    if (opts.timeoutMs)  CFG.timeoutMs  = opts.timeoutMs;
+    if (opts.retries)    CFG.retries    = opts.retries;
+    if (opts.retryMs)    CFG.retryMs    = opts.retryMs;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Session (set after validatePin succeeds)
+  // ---------------------------------------------------------------------------
+  var SESSION = null;    // { sessionId, personId, nameAr, isSubstitute }
+  var SESSION_KEY = 'iea_sink_session_v1';
+
+  try {
+    var raw = G.localStorage && G.localStorage.getItem(SESSION_KEY);
+    if (raw) SESSION = JSON.parse(raw);
+  } catch (e) { /* localStorage disabled or corrupt */ }
+
+  function setSession(s) {
+    SESSION = s || null;
+    try {
+      if (SESSION) G.localStorage.setItem(SESSION_KEY, JSON.stringify(SESSION));
+      else G.localStorage.removeItem(SESSION_KEY);
+    } catch (e) {}
+  }
+  function clearSession() { setSession(null); }
+  function currentSession() { return SESSION; }
+
+  // ---------------------------------------------------------------------------
+  // Device fingerprint (stable per-browser id for validate_pin)
+  // ---------------------------------------------------------------------------
+  var DEVICE_KEY = 'iea_sink_device_v1';
+  function deviceFingerprint() {
+    try {
+      var fp = G.localStorage.getItem(DEVICE_KEY);
+      if (fp) return fp;
+      fp = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      G.localStorage.setItem(DEVICE_KEY, fp);
+      return fp;
+    } catch (e) {
+      return 'dev-ephemeral-' + Math.random().toString(36).slice(2);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Status (online | trying | offline) — simple pub/sub
+  // ---------------------------------------------------------------------------
+  var STATUS = (G.navigator && G.navigator.onLine === false) ? 'offline' : 'online';
+  var listeners = [];
+
+  function emit(s) {
+    if (s === STATUS) return;
+    STATUS = s;
+    for (var i = 0; i < listeners.length; i++) {
+      try { listeners[i](s); } catch (e) {}
+    }
+  }
+  function onStatus(fn) {
+    listeners.push(fn);
+    try { fn(STATUS); } catch (e) {}
+    return function () {
+      var i = listeners.indexOf(fn);
+      if (i >= 0) listeners.splice(i, 1);
+    };
+  }
+  function isOnline()   { return STATUS === 'online'; }
+  function isOffline()  { return STATUS === 'offline'; }
+
+  if (G.addEventListener) {
+    G.addEventListener('online',  function () { emit('online'); });
+    G.addEventListener('offline', function () { emit('offline'); });
+  }
+
+  // ---------------------------------------------------------------------------
+  // HTTP core
+  // ---------------------------------------------------------------------------
+  function headers(extra) {
+    var h = {
+      'Content-Type': 'application/json',
+      'apikey': CFG.anonKey,
+      'Authorization': 'Bearer ' + CFG.anonKey,
+      'Prefer': 'return=representation'
+    };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+
+  function tryOnce(path, body, method) {
+    method = method || 'POST';
+    if (!CFG.url || !CFG.anonKey) {
+      return Promise.reject(new Error('Sink not configured (missing SUPABASE_URL or SUPABASE_ANON_KEY)'));
+    }
+
+    var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function () { if (controller) controller.abort(); }, CFG.timeoutMs);
+
+    return fetch(CFG.url + path, {
+      method: method,
+      headers: headers(),
+      body: body != null ? JSON.stringify(body) : null,
+      signal: controller ? controller.signal : undefined
+    }).then(function (resp) {
+      clearTimeout(timer);
+      if (!resp.ok) {
+        return resp.text().catch(function () { return ''; }).then(function (t) {
+          var err = new Error('HTTP ' + resp.status + (t ? ': ' + t.slice(0, 200) : ''));
+          err.status = resp.status;
+          throw err;
+        });
+      }
+      if (resp.status === 204) return null;
+      return resp.json().catch(function () { return null; });
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function withRetry(path, body, method) {
+    emit('trying');
+    var attempt = 0;
+    return (function go() {
+      return tryOnce(path, body, method).then(function (r) {
+        emit('online');
+        return r;
+      }, function (err) {
+        attempt++;
+        // Don't retry on 4xx (except 408, 429) — client's fault, won't change
+        if (err.status && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429) {
+          emit('online');   // the network is fine; this was a validation error
+          throw err;
+        }
+        if (attempt >= CFG.retries) {
+          emit('offline');
+          throw err;
+        }
+        return new Promise(function (res) { setTimeout(res, CFG.retryMs); }).then(go);
+      });
+    })();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Public: validate_pin RPC
+  // Returns the sink-shaped session: { ok, sessionId, personId, nameAr, isSubstitute }
+  // On success, caller should call setSession(result) to persist it.
+  // ---------------------------------------------------------------------------
+  function validatePin(pin, fingerprint) {
+    return withRetry('/rest/v1/rpc/validate_pin', {
+      pin: String(pin || ''),
+      device_fingerprint: fingerprint || deviceFingerprint()
+    }).then(function (data) {
+      // Supabase returns the function's JSONB directly as the response body.
+      var r = data;
+      if (!r || r.ok !== true) {
+        return { ok: false, error: (r && r.error) || 'unknown' };
+      }
+      return {
+        ok: true,
+        sessionId:    r.session_id,
+        personId:     r.person_id,
+        nameAr:       r.name_ar,
+        isSubstitute: !!r.is_substitute
+      };
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Public: log an event
+  // code: EVT-* code (must exist in event_codes seed)
+  // payload: JSON-serializable object (person_id, bus_id, reason, ...)
+  // narrativeAr: Arabic sentence shown in the log UI
+  // Returns the inserted row.
+  // ---------------------------------------------------------------------------
+  function log(code, payload, narrativeAr) {
+    if (!SESSION || !SESSION.personId) {
+      return Promise.reject(new Error('No session — call validatePin and setSession first'));
+    }
+    var row = {
+      code: code,
+      by_person_id: SESSION.personId,
+      at_device: new Date().toISOString(),
+      payload: payload || {},
+      narrative_ar: narrativeAr || '',
+      device_fingerprint: deviceFingerprint()
+    };
+    return withRetry('/rest/v1/events', row).then(function (rows) {
+      // PostgREST returns an array of inserted rows when Prefer: return=representation
+      return Array.isArray(rows) ? rows[0] : rows;
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Public: cancel a previously logged event (3-min undo)
+  // The 3-min check is enforced client-side. Server accepts any cancel; task
+  // #11 restores a server-side window check.
+  // Returns the new EVT-CANCEL row.
+  // ---------------------------------------------------------------------------
+  function cancel(eventId, origCode, origPayload, origNarrativeAr) {
+    if (!SESSION || !SESSION.personId) {
+      return Promise.reject(new Error('No session — call validatePin and setSession first'));
+    }
+    var row = {
+      code: 'EVT-CANCEL',
+      by_person_id: SESSION.personId,
+      at_device: new Date().toISOString(),
+      cancels_event_id: eventId,
+      payload: { original_code: origCode, original_payload: origPayload || {} },
+      narrative_ar: 'اتلغت: ' + (origNarrativeAr || origCode || 'عملية'),
+      device_fingerprint: deviceFingerprint()
+    };
+    return withRetry('/rest/v1/events', row).then(function (rows) {
+      return Array.isArray(rows) ? rows[0] : rows;
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Expose
+  // ---------------------------------------------------------------------------
+  G.Sink = {
+    configure: configure,
+    deviceFingerprint: deviceFingerprint,
+    validatePin: validatePin,
+    setSession: setSession,
+    clearSession: clearSession,
+    currentSession: currentSession,
+    log: log,
+    cancel: cancel,
+    onStatus: onStatus,
+    isOnline: isOnline,
+    isOffline: isOffline
+  };
+})();

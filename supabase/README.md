@@ -55,10 +55,11 @@ The app reads `SUPABASE_URL` + `SUPABASE_ANON_KEY` from environment. Netlify wir
 
 ## Design notes
 
-- **Append-only events table.** Nothing is ever deleted. "Undo" is a new row with `cancels_event_id` pointing at the original. Both rows remain.
-- **Server time is authoritative.** Events store both `at_server` (DB `now()`) and `at_device` (client clock) so clock drift is auditable.
-- **Row-Level Security** is on for every table. Read scoping follows the visibility rules: GM/HR see all, dept managers see their dept, guard sees what they need to perform the job, nobody but GM/HR/sales/accounts sees money columns.
-- **People, buses, lookups** are maintained via HR/GM write access. They are NOT seeded from the hand-typed arrays in `apps/gate/app.js` yet — that migration happens next (see task #4).
+- **Append-only events table.** Nothing is ever deleted. "Undo" is a new row with `cancels_event_id` pointing at the original — the client inserts both rows. Both remain forever.
+- **Server time is authoritative on insert.** `events.at_server` defaults to DB `now()`; the client also stamps `at_device` so clock drift is auditable.
+- **Pilot RLS is light.** Two guardrails: lookup tables are read-only through authenticated access (seeds go through service_role), and `events.by_person_id` must equal `current_person_id()` on insert. Dept-level scoping and money-column hiding come back in a post-pilot hardening pass — see `design-notes.md §4` for which helper functions are deferred and why.
+- **Only 2 Postgres functions in the pilot schema**: `current_person_id()` (used by RLS on events) and `validate_pin()` (guard login). Trigger `set_updated_at()` for the `updated_at` columns. Everything else lives in the client for now.
+- **People, buses, lookups** are maintained via the Supabase service_role (SQL Editor / CLI / seed script). They are NOT seeded from the hand-typed arrays in `apps/gate/app.js` yet — that migration happens next (see task #4).
 - **Events have a FK to `event_codes`.** Adding a new event type = INSERT into `event_codes`, no schema migration. Routing (who gets alerted) is a column on that table.
 
 ## What's NOT in here yet

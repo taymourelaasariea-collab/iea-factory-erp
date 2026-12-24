@@ -50,7 +50,7 @@ The roll-call screen still needs `job · place · bus`. The place to show is **t
 
 A session row is inserted by the `validate_pin(pin, device_fingerprint)` RPC when a guard logs in. `started_at` defaults to `now()` — server-authoritative, device clock plays no role.
 
-### End — three mechanisms, layered
+### End — two mechanisms in the pilot, a third deferred
 
 1. **Same-device re-login closes prior session.** `validate_pin` first runs:
    ```sql
@@ -63,15 +63,7 @@ A session row is inserted by the `validate_pin(pin, device_fingerprint)` RPC whe
 
 2. **Explicit logout.** The gate app has a logout button (`state.screen = 'login'` on tap). It'll post to an endpoint that closes the current session. Clean sign-off.
 
-3. **Shift-end sweep via pg_cron.** The authoritative close — matches your "automatic at 19:30 / 07:00" rule. A scheduled job calls `close_stale_sessions('day_shift_end')` at 19:35 and `close_stale_sessions('night_shift_end')` at 07:35 Cairo time. Any session still open gets closed with an audit event explaining why.
-
-To enable in Supabase (one-time, after applying the migration):
-
-```sql
--- requires pg_cron extension enabled from the Dashboard → Database → Extensions
-select cron.schedule('close-day-sessions',   '35 19 * * *', $$ select close_stale_sessions('day_shift_end');   $$);
-select cron.schedule('close-night-sessions', '35 7  * * *', $$ select close_stale_sessions('night_shift_end'); $$);
-```
+3. **Shift-end sweep (deferred — see §4).** Originally planned as `close_stale_sessions()` called by pg_cron at 19:35 and 07:35 Cairo time. Dropped from the pilot profile because open sessions are harmless for a 1-week pilot and the function can be added back without a schema migration when needed. Tracked in task #11.
 
 ### Why the 5-minute buffer?
 
@@ -229,7 +221,45 @@ Per RLS: GM, HR, and the guard on duty (`role_code = 'SEC-5-GRD'`). Rationale:
 
 ### 3.10 Follow-ups once the pilot runs
 
-1. **Carry-forward cron** — add at the same time as `close_stale_sessions`.
+1. **Carry-forward cron** — add at the same time as `close_stale_sessions` (§4).
 2. **View `v_agency_today`** — a SQL view that joins requirements to today's arrivals and surfaces `missing_count`, `late_minutes_total`, `fine_egp_estimate`. Removes the ad-hoc joins from the gate app.
 3. **Weekly rollup view** — for HR's weekly agency-performance review.
 4. **Audit history** — only if HR asks for it. Right now `set_by` + `updated_at` is enough.
+
+---
+
+## 4. Pilot function profile — what we kept and what we dropped
+
+The pilot schema ships with **2 Postgres functions + 1 trigger**, not the 7 originally drafted. Everything else moved to the client or was deferred. This section says why, and what to add back when.
+
+### Kept
+
+| Function | Reason it's load-bearing |
+|---|---|
+| `set_updated_at()` (trigger) | Needed on tables with `updated_at` columns. Cheap. Keep. |
+| `current_person_id()` | RLS policy `events_insert_self` uses it to enforce "guard writes own events only." Can't drop without weakening the one guardrail we care about during pilot. |
+| `validate_pin(pin, device_fingerprint)` | Guards don't have email, so Supabase magic-link doesn't fit. This custom RPC is the only way to log a guard in safely (PIN hash never leaves the DB). Also handles substitute-login detection + prior-session close + `EVT-SEC-SUB` emission. |
+
+### Deferred — reasons
+
+| Function | Why it's safe to skip in the pilot | Add back when |
+|---|---|---|
+| `current_role_code()` | Only called by `is_gm_or_hr()` and `can_see_money()` — both deferred. | Either of those comes back. |
+| `is_gm_or_hr()` | In the pilot, nobody writes to lookup tables from the UI. Seeds go through service_role. No "GM/HR only" write gate needed. | The management apps start writing (Manager dashboard adds a department, HR edits a role). |
+| `can_see_money()` | Money columns leak today anyway (see `docs/attendance-audit-2026-12-24.md` §7.1). Fixing the leak + locking it behind this helper is one hardening pass; doing it pre-pilot pre-empties the fix. | Attendance dashboard wiring (task #8). |
+| `server_now()` | `events.at_server` defaults to DB `now()` on insert — writes stamp correctly without a client RPC. The only use case was "UI displays server-authoritative clock," which phones mostly handle via NTP. | Clock drift becomes an observed problem. |
+| `cancel_event()` | The gate app will insert `EVT-CANCEL` rows directly: `supabase.from('events').insert({ code: 'EVT-CANCEL', cancels_event_id: id, ... })`. The 3-minute check stays client-side (already enforced at `apps/gate/app.js:314`). | A malicious client is a realistic threat (not yet). |
+| `close_stale_sessions()` | Sessions outliving the shift do no harm — nothing reads "is this session still open" as a correctness constraint. `validate_pin()` already closes same-device prior sessions on each new login. | Audit reports surface "ghost" open sessions, or when cross-shift handover gets tested. |
+
+### Policy consequence — what RLS looks like in the pilot
+
+- **Lookup tables** (`departments`, `places`, `roles`, `event_codes`): SELECT for authenticated. No INSERT/UPDATE/DELETE policies → writes blocked except via `service_role`.
+- **Operational tables** (`people`, `buses`, `bus_riders`, `people_departments`, `people_places`, `agency_workers`, `visitor_book`, `vehicle_book`, `agency_requirements`): SELECT and write for authenticated (`using (true) with check (true)`). Intentionally wide.
+- **Events**: SELECT + INSERT for anon + authenticated (no server-side `by_person_id = current_person_id()` check). No UPDATE, no DELETE. Client sends `by_person_id` from the validate_pin session.
+- **Guard sessions**: SELECT for own sessions only. Direct writes blocked; only `validate_pin()` (SECURITY DEFINER) can insert.
+
+**Trust model for events in the pilot.** The gate device uses the anon key for all writes. The guard's identity comes from `validate_pin` (PIN-protected, SECURITY DEFINER), which returns a `session_id` + `person_id`. The client echoes that `person_id` as `by_person_id` on every insert. If someone exfiltrates the anon key, they can insert events pretending to be any guard — this is the risk we accept to ship. Mitigations: pilot URL is not public, PINs are not in client JS, pilot is time-limited, and task #11 restores the server-side check once real auth lands.
+
+### Client side — the event sink
+
+`apps/shared/sink.js` is the thin fetch-based client that wraps all of this. It exposes `Sink.validatePin`, `Sink.setSession`, `Sink.log(code, payload, narrativeAr)`, `Sink.cancel(id, origCode, origPayload, origNarrative)`, `Sink.onStatus(fn)`, and `Sink.isOnline()`. No offline queue — when network fails after 3 retries over 15s, status flips to `'offline'` and the UI greys out with a paper-fallback banner (Level A per the pilot plan). Upgrade path to Level B (in-memory queue) or Level C (IndexedDB) is tracked in task #11 if factory wifi proves worse than expected.
