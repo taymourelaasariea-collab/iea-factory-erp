@@ -218,8 +218,8 @@ var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو'
 function dateText(d) { return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
 function pad(onDigit, onClear, onBack) {
   return ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'c', '0', 'b'].map(function (k) {
-    if (k === 'c') return { label: 'مسح', aria: 'مسح الكل', size: '17px', bg: '#FFFFFF', fg: '#A11E14', bd: '#D9D7D0', press: onClear };
-    if (k === 'b') return { label: '⌫', aria: 'امسح رقم', size: '24px', bg: '#FFFFFF', fg: '#1B1B18', bd: '#D9D7D0', press: onBack };
+    if (k === 'c') return { label: 'امسح الكل', aria: 'امسح الكل', size: '17px', bg: '#FFFFFF', fg: '#A11E14', bd: '#D9D7D0', press: onClear };
+    if (k === 'b') return { label: '⌫', aria: 'امسح آخر رقم', size: '24px', bg: '#FFFFFF', fg: '#1B1B18', bd: '#D9D7D0', press: onBack };
     return { label: k, aria: k, size: '26px', bg: '#FFFFFF', fg: '#1B1B18', bd: '#D9D7D0', press: function () { onDigit(k); } };
   });
 }

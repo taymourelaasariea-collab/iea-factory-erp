@@ -766,13 +766,16 @@ class ProductionManagerApp extends AppRuntime.View {
     });
     var gmReady = !!s.gmType && s.gmTitle.trim().length > 3;
     // ===== لوحة الدخول =====
-    var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(function (k) {
-      if (k === 'del') return { label: 'مسح', aria: 'مسح آخر رقم', size: '17px', press: function () { self.setState({ pin: s.pin.slice(0, -1), pinErr: '' }); } };
-      if (k === 'ok') return { label: 'دخول', aria: 'دخول', size: '17px', press: function () {
-        if (s.pin === '22222' || s.pin === '33333') { var u = s.pin === '22222' ? 'QOTB' : 'EKR'; self.setState({ user: u, screen: 'home', nav: [], pin: '', pinErr: '', toast: decideTotal + ' حاجة مستنية قرارك' }); }
+    var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clr', '0', 'del'].map(function (k) {
+      if (k === 'clr') return { label: 'امسح الكل', aria: 'امسح الكل', size: '17px', fg: '#A11E14', press: function () { self.setState({ pin: '', pinErr: '' }); } };
+      if (k === 'del') return { label: '⌫', aria: 'امسح آخر رقم', size: '24px', fg: '#1B1B18', press: function () { self.setState({ pin: self.state.pin.slice(0, -1), pinErr: '' }); } };
+      // الدخول تلقائي مع الرقم الخامس
+      return { label: k, aria: k, size: '24px', fg: '#1B1B18', press: function () {
+        var p = (self.state.pin + k).slice(0, 5);
+        if (p.length < 5) { self.setState({ pin: p, pinErr: '' }); return; }
+        if (p === '22222' || p === '33333') { var u = p === '22222' ? 'QOTB' : 'EKR'; self.setState({ user: u, screen: 'home', nav: [], pin: '', pinErr: '', toast: decideTotal + ' حاجة مستنية قرارك' }); }
         else self.setState({ pin: '', pinErr: 'الرقم السري غلط، جرّب تاني' });
       } };
-      return { label: k, aria: k, size: '24px', press: function () { if (s.pin.length < 5) self.setState({ pin: s.pin + k, pinErr: '' }); } };
     });
     var tab = function (list, cur, key) { return list.map(function (o) { return Object.assign({ name: o[1], pick: function () { var x = {}; x[key] = o[0]; self.setState(x); } }, sel(cur === o[0])); }); };
     var BACK_NAMES = { home: 'للرئيسية', team: 'لفريقي', dist: 'للتوزيع', station: 'للموقع', sup: 'لطلبات العمالة', att: 'للحضور', pn: 'للجزاءات', gm: 'لطلبات المدير العام', plan: 'للخطة', line: 'للخطوط', rep: 'للتقارير', whs: 'للمخازن', mnt: 'للصيانة', qc: 'للجودة', sec: 'للأمن', cln: 'للنضافة' };

@@ -40,7 +40,7 @@ Demo PINs: 12345 opens on this device. The other PINs in `USERS` show the "regis
 
 - **Crew attendance starts as absent.** `state.att` holds `غايب` for everyone except people on approved leave (`null`), and the mixer marks each person present. Someone added from a bus or the labour pool enters as present. Once present, a worker cannot go back to absent: the chip is grey and only shows a message. A mistaken tap is reversed with the undo that appears right after it. The gate app works the other way: bus riders start as present.
 - **Leaving without permission** (`NOPERM`) counts entirely as lateness, unlike the other exits, which count only the time over the limit. It sends `EVT-ATT-NOP` on leaving and on return.
-- The PIN pad logs in on the fifth digit.
+- The PIN pad logs in on the fifth digit, with no enter button. The gate and production manager apps do the same.
 - `checkAlerts()` runs every 10 seconds. It decides when a round or count is due and plays the sounds.
 - `isWeighHour()` and `isLastHour()` decide when sweepings and leftover dough are asked for.
 - `renderVals()` holds nearly all validation, next to the values it affects.

@@ -71,7 +71,7 @@
   </sc-if>
   <div dir="ltr" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
     <sc-for list="{{keys}}" as="k" hint-placeholder-count="12">
-      <button type="button" onClick="{{k.press}}" aria-label="{{k.aria}}" style="height: 64px; border-radius: 16px; border: 2px solid #D9D7D0; background: #FFFFFF; color: #1B1B18; font-size: {{k.size}}; font-weight: 700">{{k.label}}</button>
+      <button type="button" onClick="{{k.press}}" aria-label="{{k.aria}}" style="height: 64px; border-radius: 16px; border: 2px solid #D9D7D0; background: #FFFFFF; color: {{k.fg}}; font-size: {{k.size}}; font-weight: 700">{{k.label}}</button>
     </sc-for>
   </div>
   <div style="font-size: 13px; color: #5F5E58">للتجربة: <span dir="ltr">22222</span> م. أحمد قطب (مدير الإنتاج) · <span dir="ltr">33333</span> م. إكرامي (نائبه)</div>
