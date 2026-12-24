@@ -63,9 +63,8 @@ Treat the prototypes as the visual and behavioural specification. Reuse the logi
 - The guide's module table still lists security as "next", although the gate prototype is built.
 - The production manager log lists the deputy as undecided. He has since been named: Eng. Ekramy.
 - The substitute guard appears as both «رجب خليفة» and «رجب أبو خليفة». Confirm the name with the owner.
-- The leave regulation asks for 3 working days' notice for one day of annual leave. The owner later relaxed it to the day before, and the mixer app follows that.
 - The leave regulation calls the labour agency «مكتب أسامة»; everything else says «مكتب البراء». It also names the maintenance manager «متولي رجب», elsewhere «متولي أبو رجب». Confirm both.
-- The leave regulation allows one mixer absent out of six. The app applies only the 10% rule.
+- Leave: the apps treat mixers as workers, so the production manager is final for them. The owner has not confirmed this. Substitutes for department managers are also undefined.
 - Stock contains negative physical totals for fructose, lecithin and whey. These are count errors awaiting correction.
 
 ## Working agreements with the owner

@@ -32,7 +32,7 @@ Demo PINs: 12345 opens on this device. The other PINs in `USERS` show the "regis
 | `LAG_N` | Batches behind before the lag alert (3) |
 | `MACHS`, `machKinds()`, `FK`, `EVT` | Machines, possible fault types, event codes and recipients |
 | `CREW`, `BUS_POOL`, `OUT_KINDS`, `NOPERM`, `BREAK_MAX` | Crew, riders who can be added, break types and limits, and the "without permission" exit |
-| `LV_*`, `lvNoticeErr()`, `lvPathOf()` | Leave limits, notice check and approval path |
+| `LV_STAFF`, `lvErrs()`, `lvSteps()`, `lvForm()`, `lvCard()` | Leave: people and their managers, regulation checks, approval path, form and card. Shared with the other three apps; change all copies together. See [leave](../processes/leave-and-penalties.md) |
 | `calView()`, `calText()`, `calName()`, `isFriOff()` | The date picker. Dates are day offsets from today. The same code is in the production manager app; keep both equal |
 | `PN_TYPES`, `PN_LADDER` | Violations and the placeholder penalty ladder |
 | `DAY_MIN`, `SHIFT_MIN`, `OT_RATE` | 480, 720 and 1.35 |

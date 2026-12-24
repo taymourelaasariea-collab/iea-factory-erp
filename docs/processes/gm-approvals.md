@@ -16,7 +16,7 @@ While a request is in **Discuss**, an orange bar stays on every screen of the re
 **Needs approval:**
 
 - New hires
-- Leave beyond the department manager's authority, and any leave for a department manager
+- All leave except workers' and mixers', after HR has checked it
 - Referral to investigation
 - Friday work, or more than 12 hours in a day
 - Changing a product recipe
@@ -25,4 +25,4 @@ While a request is in **Discuss**, an orange bar stays on every screen of the re
 
 **Escalates to the general manager on its own:** a long stop, 6 batches behind plan, an unresolved material shortage, an HR request not received the same day. The times are *estimates*.
 
-**Status:** requests and replies are built in the production manager app, where demo buttons play the general manager. There is no general manager app.
+**Status:** requests and replies are built in the production manager app, where demo buttons play the general manager. Leave is approved on the general manager board of the attendance app. There is no separate general manager app.

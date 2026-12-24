@@ -1,6 +1,6 @@
 # Attendance dashboard
 
-Two read-only pages. Source: [`apps/attendance/`](../../apps/attendance/). User guide: [Arabic](../user-guides/attendance.md). History: [change log](../changelogs/attendance.md). No PIN.
+Two pages: attendance is read-only, leave requests and approvals are interactive. Source: [`apps/attendance/`](../../apps/attendance/). User guide: [Arabic](../user-guides/attendance.md). History: [change log](../changelogs/attendance.md). No PIN.
 
 | Page | For | Shows |
 | --- | --- | --- |
@@ -19,6 +19,10 @@ The main page keeps `tab` (`today`, `late`, `gate`, `month`), `shift`, `gf` (gat
 | `cardFor(name)` | Worker card: demo defaults, overridden for selected people |
 
 Most cards, bars and lists on the four tabs are written directly in `index.html`.
+
+## Leave
+
+The main page shows requests waiting for the general manager's final decision. The manager page lets any department manager approve their people's requests and file their own; a demo switch chooses which manager is viewing, including HR. The code is shared with the other apps. See [leave](../processes/leave-and-penalties.md).
 
 ## Demo parts
 

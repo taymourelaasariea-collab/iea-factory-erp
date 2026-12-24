@@ -17,6 +17,7 @@ Demo PINs: 45678 for the guard, 56789 for his substitute. Add `?nightShift=true`
 | `visitor`, `vehicle` | Entry and exit, with companies and vehicles remembered |
 | `late` | Late buses, absentees, late individuals |
 | `inside` | Everyone on site, for emergencies |
+| `leave` | The guard's own leave request and its status |
 | `log` | Shift log with undo |
 
 ## Data and rules in `app.js`

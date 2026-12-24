@@ -38,7 +38,8 @@ New → seen → in progress → closed. The first specialist to open it is show
 | `EVT-BRK-SET` | Break times set | Production manager | Production manager |
 | `EVT-HR-LAB`, `EVT-HR-HIRE` | Labour request; new hire | Production manager | Production manager |
 | `EVT-HR-ACK` | HR received the request | HR | Demo button |
-| `EVT-LV-REQ`, `EVT-LV-DEC` | Leave request; decision | Mixer; production manager | Mixer; production manager |
+| `EVT-LV-REQ` | Leave request, sent to each approver in turn | Anyone for themselves; supervisor, engineer or manager for their people | Mixer, production manager, gate, attendance |
+| `EVT-LV-DEC` | Leave decision | Department manager for workers; general manager for others; any approver who refuses | Mixer, production manager, attendance |
 | `EVT-PN-REQ`, `EVT-PN-DEC`, `EVT-PN-RED` | Violation; decision; reduction request | Mixer; production manager; mixer | Mixer; production manager; mixer |
 | `EVT-GM-REQ` | Needs general manager approval | Any manager | Production manager |
 | `EVT-GM-DEC`, `EVT-GM-DSC` | Decision; wants to discuss | General manager | Demo buttons |

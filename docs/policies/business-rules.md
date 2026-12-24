@@ -45,6 +45,7 @@ Seven buses. Ibrahim (Baltan) and El Roby serve the wafer shift and are due at 6
 - Permissions follow the role code and place, not the person. A supervisor or engineer can record anything the people below them can, within their own area.
 - A substitute always logs in with their own PIN.
 - The person who files a request never approves it.
+- **Leave** (owner, 24 December 2026): everyone with an app requests their own leave in it; workers' leave is filed by their supervisor or engineer. Requests climb from the direct manager. The department manager is final for workers; the general manager is always final for everyone else. No request may exceed the annual balance. See [leave](../processes/leave-and-penalties.md).
 
 ## Production
 

@@ -12,7 +12,7 @@ Demo PINs: 22222 manager, 33333 deputy.
 | `team` | Entry to all people screens | — |
 | `dist`, `station`, `person` | Headcount per station; add people; set place and task | `EVT-LAB-ASG`, `EVT-LAB-MOV` |
 | `sup` | Labour requests from supervisors and the warehouse | `EVT-LAB-MOV`, `EVT-LAB-REQ`, `EVT-LAB-WHS` |
-| `lv`, `pn` | Leave and penalty decisions | `EVT-LV-DEC`, `EVT-PN-DEC`, `EVT-PN-REQ` |
+| `lv`, `pn` | Leave: approve, request for self or team, track. Penalty decisions | `EVT-LV-REQ`, `EVT-LV-DEC`, `EVT-PN-DEC`, `EVT-PN-REQ` |
 | `att` | Attendance, other managers, coming leave | — |
 | `hr` | Ask for labour or a new hire | `EVT-HR-LAB`, `EVT-HR-HIRE` |
 | `hrs` | Working days and hours per line, bus exceptions | `EVT-LINE-HRS`, `EVT-BUS-SCH` |

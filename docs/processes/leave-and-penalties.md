@@ -2,24 +2,34 @@
 
 ## Leave
 
+Owner's decision, 24 December 2026. The path depends on **who** is taking the leave, not on its type or length.
+
 ```mermaid
 flowchart LR
-  R[Request recorded by supervisor or mixer<br>EVT-LV-REQ] --> S[Direct supervisor]
+  R[Request EVT-LV-REQ<br>self, or filed by the supervisor or engineer] --> S[Direct manager]
   S --> M[Department manager]
-  M -- casual, annual up to 3 days, bereavement --> H1[HR records]
-  M -- sick up to 3 days --> H2[HR approves after medical report]
-  M -- longer or other types --> H3[HR checks balance] --> G[General manager]
+  M -- worker or mixer --> H1[Final. HR records]
+  M -- everyone else --> H2[HR checks balance and documents] --> G[General manager: final]
 ```
 
-The app rejects a request before it is sent if notice is too short, the balance is not enough, it starts on a Friday, or more than 10% of the station would be away. Decisions return as `EVT-LV-DEC`.
+- Workers have no app, so their supervisor or engineer files for them. Mixers, supervisors, engineers, managers and the gate guard file for themselves in their own app. An engineer can also file for a supervisor.
+- Nobody approves their own request or one they filed.
+- Everyone except workers and mixers names a substitute. Substitutes for department managers are not defined yet.
+- **Assumption:** mixers count as workers.
 
-| Step | Status |
+The app rejects a request before it is sent if it exceeds the annual balance, notice is too short, service is under six months, it starts on a rest day, more than 10% of the station would be away, or another mixer is already away that day. The rules are checked again at each approval. Every step raises `EVT-LV-REQ` to the next approver; the final decision returns as `EVT-LV-DEC`.
+
+| Step | Where |
 | --- | --- |
-| Request | Built in the mixer app |
-| Production manager decision | Built |
-| HR and general manager steps | Not built |
+| Request, supervisor and engineer approval | Mixer app |
+| Production manager decision, own and team requests | Production manager app |
+| Gate guard's own request | Gate app |
+| Other department managers and HR | Attendance app, manager board |
+| General manager's final decision | Attendance app, general manager board |
 
-The [leave regulation](../policies/leave-regulation.md) is the source. Two differences are known: one-day annual leave now needs only the day before, and the "one mixer absent out of six" limit is not enforced separately from the 10% rule.
+All of this is built as prototypes. Each app holds its own demo data, so a request does not yet travel between apps. Balances and service dates are invented until HR supplies them. The shared code (`LV_STAFF`, `lvErrs`, `lvSteps`, `lvForm`, `lvCard`) is copied into each app; change it in all of them together.
+
+The [leave regulation](../policies/leave-regulation.md) is the source.
 
 ## Penalties
 
