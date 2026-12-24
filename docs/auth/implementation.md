@@ -6,7 +6,7 @@
 
 Pairs with:
 - `supabase/migrations/20261224120000_init.sql` — schema + RPC + RLS
-- `supabase/design-notes.md` §4 — pilot RLS profile rationale
+- `supabase/design-notes.md` §5 — pilot RLS profile rationale
 - `apps/shared/sink.js` — client-side session + HTTP
 
 ---
@@ -240,7 +240,7 @@ When task #11 fires:
 - [ ] Add `people_id`-mismatch test: log in as guard A, try to insert `by_person_id = guard B` → must return 403.
 - [ ] Add integration test to `tests/smoke.test.mjs` covering the three paths above.
 - [ ] Update `docs/auth/README.md` §2 to reflect new login flow.
-- [ ] Remove the pilot caveats from `docs/auth/README.md` §4 and `supabase/design-notes.md` §4.
+- [ ] Remove the pilot caveats from `docs/auth/README.md` §4 and `supabase/design-notes.md` §5.
 
 ---
 

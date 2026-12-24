@@ -122,19 +122,82 @@ All empty (0 rows). That's correct.
 
 ## 5. Apply the seed
 
-5.1. Still in **SQL Editor**, click **+ New query**.
+**Single path, Node script.** Requires Node 20+ (in `package.json` engines) and the **service_role** key — the **secret** one from Settings → API (NOT the anon public key).
 
-5.2. Open **`supabase/seed.sql`** on your computer. Copy its entire contents.
+```bash
+export SUPABASE_URL=https://xxxxxx.supabase.co
+export SUPABASE_SERVICE_ROLE=eyJ...        # SECRET — never commit, never share
+node scripts/apply_seed.mjs
+```
 
-5.3. Paste into the new query tab.
+This uploads, in order:
 
-5.4. Click **Run**.
+| # | Table | Rows | Source |
+|---|---|---|---|
+| 1 | `departments` | 11 | `seed-data/departments.json` |
+| 2 | `roles` | 25 | `seed-data/roles.json` |
+| 3 | `event_codes` | 26 | `seed-data/event_codes.json` |
+| 4 | `places` | 21 | `seed-data/places.json` (dept FK resolved by code→id) |
+| 5 | `buses` | 9 | `seed-data/buses.json` |
+| 6 | `people` | 124 | `seed-data/people.json` (bus FK resolved by code→id; `pin_plain` stripped) |
+| 7 | *(guards)* | 2 | `set_person_pin()` RPC hashes each guard's PIN server-side |
+| 8 | `bus_riders` | 124 | `seed-data/bus_riders.json` (both FKs resolved) |
+| 9 | `agency_requirements` | 3 | Today's row, computed at runtime |
 
-5.5. **Expected output:** `Success. No rows returned.`
+Expected output:
 
-5.6. **Verify:** go to **Table Editor** → click `departments`. Should see **11 rows** (الإدارة العامة, الإنتاج, الجودة, الصيانة, ...).
+```
+→ departments
+  11 rows upserted
+→ roles
+  25 rows upserted
+→ event_codes
+  26 rows upserted
+→ places
+  21 rows upserted
+→ buses
+  9 rows upserted
+→ people
+  124 rows upserted
+→ guard PINs (2)
+  ✓ SEC-GRD-01
+  ✓ SEC-GRD-02
+→ bus_riders
+  124 rows upserted
+→ agency_requirements (today = 2026-12-24)
+  3 rows upserted
 
-Check `roles` → **25 rows**. Check `event_codes` → **26 rows**. Check `agency_requirements` → **3 rows** (today's date, 3 roles).
+✓ Seed complete.
+```
+
+Idempotent — safe to re-run. Edits to any JSON file propagate on next run.
+
+### Verify
+
+Go to **Table Editor** → check row counts:
+- `departments`: 11
+- `roles`: 25
+- `event_codes`: 26
+- `places`: 21
+- `buses`: 9
+- `people`: 124
+- `bus_riders`: 124
+- `agency_requirements`: 3
+
+Verify guard PINs work:
+```sql
+-- in SQL Editor
+select * from validate_pin('45678');  -- should return ok:true for رجب حامد
+```
+
+### To regenerate seed data from the review xlsx
+
+If the manager edits `supabase/seed-review/seed-for-review.xlsx`:
+
+```bash
+python3 scripts/import_from_review.py        # regenerates the 4 JSONs
+node scripts/apply_seed.mjs                  # re-uploads (upserts in place)
+```
 
 ---
 

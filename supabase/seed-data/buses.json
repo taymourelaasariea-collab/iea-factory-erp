@@ -1,0 +1,110 @@
+[
+  {
+    "code": "BUS-SHKMOS",
+    "name_ar": "الشيخ مصطفى",
+    "origin": "الفيوم",
+    "shift": "plain",
+    "driver_name": null,
+    "daily_fare_egp": null,
+    "roster_status": "complete",
+    "is_self_transport": false,
+    "is_stay_at_factory": false,
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "BUS-ABSHWAY",
+    "name_ar": "ابشواي بنات",
+    "origin": "الفيوم",
+    "shift": "plain",
+    "driver_name": null,
+    "daily_fare_egp": null,
+    "roster_status": "complete",
+    "is_self_transport": false,
+    "is_stay_at_factory": false,
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "BUS-RUBI",
+    "name_ar": "الروبي",
+    "origin": "الفيوم",
+    "shift": "wafer",
+    "driver_name": null,
+    "daily_fare_egp": null,
+    "roster_status": "complete",
+    "is_self_transport": false,
+    "is_stay_at_factory": false,
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "BUS-SMIR",
+    "name_ar": "سمير رجب",
+    "origin": "الفيوم",
+    "shift": "plain",
+    "driver_name": null,
+    "daily_fare_egp": null,
+    "roster_status": "complete",
+    "is_self_transport": false,
+    "is_stay_at_factory": false,
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "BUS-BLTN",
+    "name_ar": "إبراهيم",
+    "origin": "بلتان",
+    "shift": "wafer",
+    "driver_name": null,
+    "daily_fare_egp": null,
+    "roster_status": "pending",
+    "is_self_transport": false,
+    "is_stay_at_factory": false,
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "BUS-H6",
+    "name_ar": "الحي السادس",
+    "origin": "6 أكتوبر",
+    "shift": "plain",
+    "driver_name": null,
+    "daily_fare_egp": null,
+    "roster_status": "pending",
+    "is_self_transport": false,
+    "is_stay_at_factory": false,
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "BUS-H12",
+    "name_ar": "الحي الاتناشر",
+    "origin": "6 أكتوبر",
+    "shift": "plain",
+    "driver_name": null,
+    "daily_fare_egp": null,
+    "roster_status": "pending",
+    "is_self_transport": false,
+    "is_stay_at_factory": false,
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "BUS-STAY",
+    "name_ar": "بيات في المصنع",
+    "origin": "بيباتوا في المصنع",
+    "shift": "plain",
+    "driver_name": null,
+    "daily_fare_egp": null,
+    "roster_status": "complete",
+    "is_self_transport": true,
+    "is_stay_at_factory": true,
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "BUS-MGMT",
+    "name_ar": "إدارة ومهندسين",
+    "origin": "بيجوا لوحدهم",
+    "shift": "plain",
+    "driver_name": null,
+    "daily_fare_egp": null,
+    "roster_status": "complete",
+    "is_self_transport": true,
+    "is_stay_at_factory": false,
+    "admin_note": "pre-review snapshot 2026-12-24"
+  }
+]

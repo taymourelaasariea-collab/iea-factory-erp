@@ -228,7 +228,36 @@ Per RLS: GM, HR, and the guard on duty (`role_code = 'SEC-5-GRD'`). Rationale:
 
 ---
 
-## 4. Pilot function profile — what we kept and what we dropped
+## 4. Admin-operability columns
+
+Owner-level CRUD needs plumbing on every table that an admin will reasonably edit. We added two columns to the right tables:
+
+| Column | Type | Meaning |
+|---|---|---|
+| `admin_note` | `text` | Free-form note from an admin — "imported from Dec xlsx", "confirmed by HR 2026-12-25", "driver changed, new number pending" |
+| `deleted_at` | `timestamptz` | Soft-delete marker. Non-null = this row is hidden from the apps |
+
+### Where they live
+
+| Table | `admin_note` | `deleted_at` | Notes |
+|---|---|---|---|
+| `departments`, `places`, `roles`, `event_codes` | ✓ | ✓ | Lookup tables — rarely touched but need admin operability |
+| `buses` | ✓ | ✓ | + `driver_phone` for HR contact |
+| `people` | ✓ | ✓ | + `phone`. Note: `deleted_at` ≠ `stopped_at`. The latter is a business state ("employee abandoned the job"); the former is admin housekeeping ("this row was wrong and should be hidden"). |
+| `agency_workers`, `visitor_book`, `vehicle_book` | ✓ | ✓ | + `phone` (where meaningful) |
+| `bus_riders`, `people_departments`, `people_places` | ✓ | — | Junction tables use `since`/`until` for history; `deleted_at` would be redundant. `admin_note` captures why a reassignment happened. |
+| `agency_requirements` | existing `note_ar` | — | Already has a note column from the design-notes §3 pass. Hard delete OK since PK is `(date, role)`. |
+| `events`, `guard_sessions` | — | — | Append-only. Never edited or soft-deleted. Corrections flow via `EVT-CANCEL` + a new event. |
+
+### What this means for the apps
+
+- **Read paths (attendance dashboards, gate app lookups)** should always filter `WHERE deleted_at IS NULL`. Views in the attendance-views migration (task #8 prep) will bake this in.
+- **The admin UI (deferred)** reads and writes these columns directly. For the pilot, admin edits happen via Supabase Dashboard → Table Editor (service_role bypasses RLS).
+- **`admin_note` is observable to the apps** today — nothing hides it. If an admin writes something sensitive in there, it's visible to anyone with dashboard access. If this becomes a problem, we add a per-column visibility rule in task #11.
+
+---
+
+## 5. Pilot function profile — what we kept and what we dropped
 
 The pilot schema ships with **2 Postgres functions + 1 trigger**, not the 7 originally drafted. Everything else moved to the client or was deferred. This section says why, and what to add back when.
 

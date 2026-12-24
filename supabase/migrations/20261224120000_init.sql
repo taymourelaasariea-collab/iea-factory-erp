@@ -42,6 +42,8 @@ create table departments (
   id          uuid primary key default gen_random_uuid(),
   code        text unique not null,                 -- 'PRD', 'HR', 'SEC', 'QA', 'MNT', 'WHS', 'PLN', 'PUR', 'SLS', 'ACC'
   name_ar     text not null,
+  admin_note  text,                                 -- free-form admin note
+  deleted_at  timestamptz,                          -- soft-delete marker
   created_at  timestamptz not null default now()
 );
 comment on table departments is 'Top-level departments. Code matches first segment of role_code.';
@@ -51,6 +53,8 @@ create table places (
   code           text unique not null,              -- 'S1', 'S1-OVN', 'WF', 'PK-S', 'PREP', 'GATE-P', ...
   name_ar        text not null,
   department_id  uuid references departments(id) on delete set null,
+  admin_note     text,
+  deleted_at     timestamptz,
   created_at     timestamptz not null default now()
 );
 comment on table places is 'Physical locations / stations. People are assigned to a place.';
@@ -60,6 +64,8 @@ create table roles (
   name_ar       text not null,
   level         int,                                -- 1=GM .. 2=mgr .. 3=eng .. 4=sup .. 5=operator .. 6=worker
   can_see_money boolean not null default false,
+  admin_note    text,
+  deleted_at    timestamptz,
   created_at    timestamptz not null default now()
 );
 comment on table roles is 'Role codes department-level-job. can_see_money = GM/HR/sales/accounts only.';
@@ -70,6 +76,8 @@ create table event_codes (
   description_ar  text,
   description_en  text,
   routes_to       text[] not null default '{}',     -- array of role_code values to alert
+  admin_note      text,
+  deleted_at      timestamptz,
   created_at      timestamptz not null default now()
 );
 comment on table event_codes is 'Catalog of all event types. Adding a new event = INSERT here, no DDL needed.';
@@ -85,6 +93,7 @@ create table buses (
   origin              text,                          -- 'الفيوم', 'بلتان', '6 أكتوبر'
   shift               shift_kind,                    -- null for self/stay buses
   driver_name         text,
+  driver_phone        text,                          -- for HR to reach the driver
   daily_fare_egp      numeric(10,2),                 -- for seat-forfeit math; sensitive column
   roster_status       bus_roster_status not null default 'pending',
   is_self_transport   boolean not null default false,-- management / engineers who come alone
@@ -92,6 +101,8 @@ create table buses (
   due_offset_min      int not null default -15,      -- minutes relative to shift start (bus must arrive 15 min before)
   grace_min           int not null default 5,
   fine_egp_per_hour   numeric(10,2) not null default 1500,
+  admin_note          text,
+  deleted_at          timestamptz,
   created_at          timestamptz not null default now(),
   updated_at          timestamptz not null default now()
 );
@@ -111,6 +122,7 @@ create table people (
   shift                 shift_kind,
   bus_id                uuid references buses(id) on delete set null,
   supervisor_id         uuid references people(id) on delete set null,
+  phone                 text,                        -- for HR to reach the person
   hire_date             date,
   annual_leave_days     int default 15,              -- computed from service: 15 / 21 / 30 — see HR SOP
   stopped_at            date,                        -- set when "متوقف عن الحضور"; null if active
@@ -118,6 +130,8 @@ create table people (
   email                 text unique,                 -- for managers using magic-link login
   auth_user_id          uuid unique,                 -- FK to auth.users when they first authenticate
   is_pending_hr         boolean not null default false, -- new hire not yet confirmed by HR
+  admin_note            text,
+  deleted_at            timestamptz,                 -- soft delete (different from stopped_at, which is a business state)
   created_at            timestamptz not null default now(),
   updated_at            timestamptz not null default now()
 );
@@ -136,6 +150,7 @@ create table bus_riders (
   person_id   uuid not null references people(id) on delete cascade,
   since       date not null default current_date,
   until       date,                                   -- null = current assignment
+  admin_note  text,
   primary key (bus_id, person_id, since)
 );
 comment on table bus_riders is 'A person rides a bus for a period. Reassignments keep history.';
@@ -198,6 +213,9 @@ create table agency_workers (
   role          text not null,                       -- 'إنتاج', 'نظافة', 'مخازن'
   first_seen    date not null default current_date,
   id_photo_url  text,
+  phone         text,
+  admin_note    text,
+  deleted_at    timestamptz,
   created_at    timestamptz not null default now()
 );
 comment on table agency_workers is 'Temporary labour from the agency. Not on payroll. Recognized by name on return.';
@@ -212,8 +230,11 @@ create table visitor_book (
   name_ar     text not null,
   company     text not null,                          -- required, visitors are indexed by company
   kind        text,                                   -- 'مورد', 'عميل', 'فني صيانة', 'جهة حكومية', ...
+  phone       text,
   last_host   text,
   last_seen   date,
+  admin_note  text,
+  deleted_at  timestamptz,
   created_at  timestamptz not null default now()
 );
 comment on table visitor_book is 'Recurring visitors. App pre-fills on next visit.';
@@ -226,6 +247,8 @@ create table vehicle_book (
   kind        text,                                   -- 'توريد خامة', 'تحميل منتج تام', 'عربية الشركة', ...
   material    text,                                   -- 'دقيق', 'سكر', 'غاز', ...
   drivers     text[] not null default '{}',           -- known drivers for this truck
+  admin_note  text,
+  deleted_at  timestamptz,
   created_at  timestamptz not null default now()
 );
 comment on table vehicle_book is 'Recurring trucks/vehicles, indexed by plate.';
@@ -322,6 +345,25 @@ create or replace function current_person_id() returns uuid
 language sql stable as $$
   select id from people where auth_user_id = auth.uid() limit 1
 $$;
+
+-- Hash a plaintext PIN and store it on a people row, keyed by business code.
+-- Called by the seed orchestrator so PINs never travel in plaintext through the client.
+-- SECURITY DEFINER so it works via the anon key; service_role also works.
+create or replace function set_person_pin(person_code text, pin_plain text)
+returns boolean
+language plpgsql security definer as $$
+declare
+  n int;
+begin
+  update people
+     set pin_hash = crypt(pin_plain, gen_salt('bf'))
+   where code = person_code;
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+-- Revoke from anon so random callers can't brute-force PIN setting.
+revoke execute on function set_person_pin(text, text) from anon;
+grant execute on function set_person_pin(text, text) to service_role;
 
 -- =============================================================================
 -- 12. AUTH — GUARD PIN LOGIN

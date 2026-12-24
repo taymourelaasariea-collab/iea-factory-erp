@@ -1,0 +1,128 @@
+[
+  {
+    "code": "S1",
+    "name_ar": "خط سادة 1",
+    "department_code": "PRD",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "S1-MIX",
+    "name_ar": "معاجن خط سادة 1",
+    "department_code": "PRD",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "S1-OVN",
+    "name_ar": "فرن خط سادة 1",
+    "department_code": "PRD",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "S2",
+    "name_ar": "خط سادة 2",
+    "department_code": "PRD",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "S2-MIX",
+    "name_ar": "معاجن خط سادة 2",
+    "department_code": "PRD",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "S2-OVN",
+    "name_ar": "فرن خط سادة 2",
+    "department_code": "PRD",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "WF",
+    "name_ar": "خط الويفر",
+    "department_code": "PRD",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "WF-CRM",
+    "name_ar": "كريمة الويفر",
+    "department_code": "PRD",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "PK-S",
+    "name_ar": "صالة تعبئة السادة",
+    "department_code": "PRD",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "PK-W",
+    "name_ar": "تعبئة الويفر",
+    "department_code": "PRD",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "PREP",
+    "name_ar": "غرفة التحضير",
+    "department_code": "PRD",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "WEIGH",
+    "name_ar": "غرفة الوزن",
+    "department_code": "PRD",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "MILL",
+    "name_ar": "طحن السكر",
+    "department_code": "PRD",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "FG-WH",
+    "name_ar": "مخزن المنتج التام",
+    "department_code": "WHS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "RM-WH",
+    "name_ar": "مخزن الخامات",
+    "department_code": "WHS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "GATE-P",
+    "name_ar": "بوابة الموظفين",
+    "department_code": "SEC",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "GATE-T1",
+    "name_ar": "بوابة العربيات 1",
+    "department_code": "SEC",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "GATE-T2",
+    "name_ar": "بوابة العربيات 2",
+    "department_code": "SEC",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "MAINT",
+    "name_ar": "ورشة الصيانة",
+    "department_code": "MNT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "QC-LAB",
+    "name_ar": "معمل الجودة",
+    "department_code": "QA",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "OFFICE",
+    "name_ar": "المكاتب الإدارية",
+    "department_code": null,
+    "admin_note": "pre-review snapshot 2026-12-24"
+  }
+]

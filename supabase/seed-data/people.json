@@ -1,0 +1,1244 @@
+[
+  {
+    "code": "SEC-GRD-01",
+    "name_ar": "رجب حامد",
+    "job_ar": "فرد الأمن",
+    "kind": "guard",
+    "role_code": "SEC-5-GRD",
+    "shift": "plain",
+    "bus_code": null,
+    "admin_note": "pre-review snapshot 2026-12-24",
+    "pin_plain": "45678"
+  },
+  {
+    "code": "SEC-GRD-02",
+    "name_ar": "رجب خليفة",
+    "job_ar": "بديل فرد الأمن",
+    "kind": "guard",
+    "role_code": "SEC-5-GRD-SUB",
+    "shift": "plain",
+    "bus_code": null,
+    "admin_note": "pre-review snapshot 2026-12-24",
+    "pin_plain": "56789"
+  },
+  {
+    "code": "MGR-001",
+    "name_ar": "م. أحمد قطب",
+    "job_ar": "مدير الإنتاج",
+    "kind": "manager",
+    "role_code": "PRD-2-MGR",
+    "shift": "plain",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "MGR-002",
+    "name_ar": "م. إكرامي",
+    "job_ar": "نائب مدير الإنتاج",
+    "kind": "manager",
+    "role_code": "PRD-2-MGR",
+    "shift": "plain",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0001",
+    "name_ar": "م. نبيل",
+    "job_ar": "مهندس خطوط السادة",
+    "kind": "engineer",
+    "role_code": "PRD-3-ENG",
+    "shift": "plain",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "MGR-003",
+    "name_ar": "م. محمد عطية",
+    "job_ar": "مدير التخطيط",
+    "kind": "manager",
+    "role_code": "PLN-2-MGR",
+    "shift": "plain",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "MGR-004",
+    "name_ar": "هدير خالد",
+    "job_ar": "مديرة الجودة",
+    "kind": "manager",
+    "role_code": "QA-2-MGR",
+    "shift": "plain",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "MGR-005",
+    "name_ar": "متولي أبو رجب",
+    "job_ar": "مدير الصيانة",
+    "kind": "manager",
+    "role_code": "MNT-2-MGR",
+    "shift": "plain",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "MGR-006",
+    "name_ar": "محمد عبد اللطيف",
+    "job_ar": "مدير المخازن",
+    "kind": "manager",
+    "role_code": "WHS-2-MGR",
+    "shift": "plain",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "MGR-007",
+    "name_ar": "ياسمين أشرف",
+    "job_ar": "مسؤولة الموارد البشرية",
+    "kind": "manager",
+    "role_code": "HR-2-MGR",
+    "shift": "plain",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "MGR-008",
+    "name_ar": "أحمد فاروق",
+    "job_ar": "مدير المشتريات",
+    "kind": "manager",
+    "role_code": "PUR-2-MGR",
+    "shift": "plain",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "MGR-009",
+    "name_ar": "حسام خفاجة",
+    "job_ar": "مدير المبيعات",
+    "kind": "manager",
+    "role_code": "SLS-2-MGR",
+    "shift": "plain",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "MGR-010",
+    "name_ar": "محمد مصطفى",
+    "job_ar": "مدير الحسابات",
+    "kind": "manager",
+    "role_code": "ACC-2-MGR",
+    "shift": "plain",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0002",
+    "name_ar": "كرم سيد",
+    "job_ar": "محاسب الموردين",
+    "kind": "admin",
+    "role_code": "ACC-3-ACC",
+    "shift": "plain",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0003",
+    "name_ar": "أدهم محمد عبد التواب",
+    "job_ar": "مشرف ويفر",
+    "kind": "supervisor",
+    "role_code": "PRD-4-SUP",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0004",
+    "name_ar": "زياد رضا كمال",
+    "job_ar": "معجن",
+    "kind": "employee",
+    "role_code": "PRD-5-MIX",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0005",
+    "name_ar": "أمير تامر كمال",
+    "job_ar": "معجن",
+    "kind": "employee",
+    "role_code": "PRD-5-MIX",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0006",
+    "name_ar": "طه أحمد سلطان",
+    "job_ar": "رصاص",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0007",
+    "name_ar": "مصطفى منصور عبد العزيز",
+    "job_ar": "رصاص",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0008",
+    "name_ar": "يوسف عوض عبد العزيز",
+    "job_ar": "رصاص",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0009",
+    "name_ar": "محمد عوض عبد العزيز",
+    "job_ar": "رصاص",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0010",
+    "name_ar": "مصطفى عوف عبد الناصر",
+    "job_ar": "طحن سكر + معجن",
+    "kind": "employee",
+    "role_code": "PRD-5-MIX",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0011",
+    "name_ar": "ممدوح أحمد عبد المنعم",
+    "job_ar": "اسانسير",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0012",
+    "name_ar": "محمود مدحت رمضان",
+    "job_ar": "قادوس + رصاص + سير",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0013",
+    "name_ar": "أحمد محمد رزق",
+    "job_ar": "رصاص + معجن + سير",
+    "kind": "employee",
+    "role_code": "PRD-5-MIX",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0014",
+    "name_ar": "أحمد سلومة",
+    "job_ar": "مخزن",
+    "kind": "employee",
+    "role_code": "WHS-5-KEP",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0015",
+    "name_ar": "محمد عبد الله عبد الحليم",
+    "job_ar": "طحن سكر",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0016",
+    "name_ar": "محمود عيد عبد الباري",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0017",
+    "name_ar": "يوسف محمد جمعة",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0018",
+    "name_ar": "إيمان ماجد محمود",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24 · stopped 21/12"
+  },
+  {
+    "code": "E-0019",
+    "name_ar": "سما شعبان جمعة",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24 · stopped 21/12"
+  },
+  {
+    "code": "E-0020",
+    "name_ar": "جنى خميس فاروق",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0021",
+    "name_ar": "ملك محمود عبد التواب",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0022",
+    "name_ar": "ريم ياسر",
+    "job_ar": "تغليف + رصاص",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0023",
+    "name_ar": "شروق عطية",
+    "job_ar": "قادوس + سير + تعبئة",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0024",
+    "name_ar": "حبيبة عبد التواب",
+    "job_ar": "قادوس + سير + تعبئة + رصاص",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0025",
+    "name_ar": "بسمة عوض",
+    "job_ar": "قادوس + سير + تعبئة",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0026",
+    "name_ar": "فاطمة ناصر",
+    "job_ar": "مشرفة إنتاج وتعبئة",
+    "kind": "supervisor",
+    "role_code": "PRD-4-SUP",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0027",
+    "name_ar": "ابتسام شريف السيد",
+    "job_ar": "تعبئة + تقفيل علب",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0028",
+    "name_ar": "مريم طلبة",
+    "job_ar": "قادوس + سير + تعبئة + رصاص",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0029",
+    "name_ar": "أميرة جمعة",
+    "job_ar": "قادوس + سير + تعبئة",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0030",
+    "name_ar": "شروق نصر الله",
+    "job_ar": "قادوس + سير + تعبئة",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0031",
+    "name_ar": "ندى هاني",
+    "job_ar": "قادوس + سير + تعبئة",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0032",
+    "name_ar": "شهد هاني",
+    "job_ar": "قادوس + سير + تعبئة",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0033",
+    "name_ar": "نعمة ناصر",
+    "job_ar": "قادوس + سير + تعبئة + رصاص",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0034",
+    "name_ar": "حنين عبد التواب",
+    "job_ar": "قادوس + سير + تعبئة",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0035",
+    "name_ar": "ياسمين عجمي",
+    "job_ar": "تعبئة + سير",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0036",
+    "name_ar": "ليلى عبد التواب",
+    "job_ar": "تقفيل علب + اسكارتة",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0037",
+    "name_ar": "هاجر محمود عطية",
+    "job_ar": "تعبئة + تقفيل علب",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0038",
+    "name_ar": "أحمد أيمن عويس",
+    "job_ar": "تقفيل كراتين",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0039",
+    "name_ar": "أمير رمضان عبد الرحيم",
+    "job_ar": "قادوس + سير + تعبئة + رصاص",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0040",
+    "name_ar": "محمد لطفي طحاوي",
+    "job_ar": "معجن",
+    "kind": "employee",
+    "role_code": "PRD-5-MIX",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0041",
+    "name_ar": "محمد أحمد سيد",
+    "job_ar": "تعبئة + سير + تقفيل علب",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0042",
+    "name_ar": "حسن ياسر شحاتة",
+    "job_ar": "تعبئة + سير + تقفيل علب",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0043",
+    "name_ar": "كريم أحمد دياب",
+    "job_ar": "تقفيل كرتون + علب",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0044",
+    "name_ar": "أحمد عبد اللاه فتحي",
+    "job_ar": "رصاص + قادوس + سير",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0045",
+    "name_ar": "محمد عبد الرحيم عبد الصمد",
+    "job_ar": "تعبئة + تقفيل علب + سير + تقفيل كرتون",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0046",
+    "name_ar": "أحمد حسين عبد العال",
+    "job_ar": "نظافة ساحة",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0047",
+    "name_ar": "مروان سيد فخري",
+    "job_ar": "تقفيل كراتين + تعبئة",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0048",
+    "name_ar": "محمد أبو بكر قرني",
+    "job_ar": "تقفيل كرتون + علب",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0049",
+    "name_ar": "أحمد محمد فتحي",
+    "job_ar": "رصاص + قادوس + سير",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0050",
+    "name_ar": "محمود محمد محمود",
+    "job_ar": "تقفيل علب + كرتون",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0051",
+    "name_ar": "محمود أحمد عبد الرحيم",
+    "job_ar": "مخازن",
+    "kind": "employee",
+    "role_code": "WHS-5-KEP",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0052",
+    "name_ar": "محمد سلام حلمي",
+    "job_ar": "رصاص + قادوس + سير + تعبئة",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0053",
+    "name_ar": "أحمد سيد عبد الرحيم",
+    "job_ar": "رصاص + قادوس + سير + تعبئة",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0054",
+    "name_ar": "محمد مجدي يوسف",
+    "job_ar": "معجن + حشاية ويفر",
+    "kind": "employee",
+    "role_code": "PRD-5-MIX",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0055",
+    "name_ar": "سعد محمد عبد العزيز",
+    "job_ar": "ختامة + تقفيل علب (طباعة)",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "wafer",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0056",
+    "name_ar": "علي سالم عبد الرازق",
+    "job_ar": "معجن",
+    "kind": "employee",
+    "role_code": "PRD-5-MIX",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0057",
+    "name_ar": "عبد الله سالم عبد الرازق",
+    "job_ar": "معجن",
+    "kind": "employee",
+    "role_code": "PRD-5-MIX",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0058",
+    "name_ar": "أحمد محمود عوض",
+    "job_ar": "تغليف (تعبئة)",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0059",
+    "name_ar": "مصطفى محمود عوض",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0060",
+    "name_ar": "محمد حجاج عبد الهادي",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0061",
+    "name_ar": "عبد الرحمن جمال عبد العظيم",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0062",
+    "name_ar": "محمود وليد سلطان",
+    "job_ar": "مخزن",
+    "kind": "employee",
+    "role_code": "WHS-5-KEP",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0063",
+    "name_ar": "عمر عوض محمد",
+    "job_ar": "مخزن",
+    "kind": "employee",
+    "role_code": "WHS-5-KEP",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0064",
+    "name_ar": "ندى محمد عبد الله",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0065",
+    "name_ar": "ملك ممدوح أحمد",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0066",
+    "name_ar": "ملك سيد جابر",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0067",
+    "name_ar": "حبيبة حجاج عيد",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0068",
+    "name_ar": "رحمة علاء شعبان",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0069",
+    "name_ar": "صابرين مصطفى سلومة",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0070",
+    "name_ar": "مريم ثابت",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0071",
+    "name_ar": "هند محمود عبد الحافظ",
+    "job_ar": "تغليف",
+    "kind": "employee",
+    "role_code": "PRD-6-PK",
+    "shift": "plain",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0072",
+    "name_ar": "م. أحمد خالد",
+    "job_ar": "مهندس خط الويفر",
+    "kind": "engineer",
+    "role_code": "PRD-3-ENG",
+    "shift": "wafer",
+    "bus_code": "BUS-BLTN",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0073",
+    "name_ar": "سامح زينهم الطوخي",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "wafer",
+    "bus_code": "BUS-BLTN",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0074",
+    "name_ar": "الأسطى حمدان عبد المنعم",
+    "job_ar": "عجان",
+    "kind": "employee",
+    "role_code": "PRD-5-MIX",
+    "shift": "wafer",
+    "bus_code": "BUS-BLTN",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0075",
+    "name_ar": "أمير طلعت عبد المنعم",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "wafer",
+    "bus_code": "BUS-BLTN",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0076",
+    "name_ar": "إيمان علي حسن",
+    "job_ar": "عاملة",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "wafer",
+    "bus_code": "BUS-BLTN",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0077",
+    "name_ar": "عبد المنعم سعد",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "wafer",
+    "bus_code": "BUS-BLTN",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0078",
+    "name_ar": "محمد زكي محمد زكي",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "wafer",
+    "bus_code": "BUS-BLTN",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0079",
+    "name_ar": "محمد أحمد ناصر",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0080",
+    "name_ar": "حازم عثمان عبد العاطي",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0081",
+    "name_ar": "إسلام علي",
+    "job_ar": "فريق الجودة",
+    "kind": "employee",
+    "role_code": "QA-5-INS",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0082",
+    "name_ar": "محمد عبد الناصر",
+    "job_ar": "فريق الجودة",
+    "kind": "employee",
+    "role_code": "QA-5-INS",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0083",
+    "name_ar": "عصام الدين قنديل",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0084",
+    "name_ar": "أحمد محسن حسين",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0085",
+    "name_ar": "محمود سلامة",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0086",
+    "name_ar": "ياسر ناجي",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0087",
+    "name_ar": "سعد البحراوي",
+    "job_ar": "مشرف الجودة",
+    "kind": "supervisor",
+    "role_code": "QA-4-SUP",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0088",
+    "name_ar": "محمد سيد رضوان",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0089",
+    "name_ar": "نادر عبد العليم",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0090",
+    "name_ar": "إسلام كمال عبد الفتاح",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0091",
+    "name_ar": "آية محمد أبو المعاطي",
+    "job_ar": "عاملة",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0092",
+    "name_ar": "سهام عبد العاطي «أم أحمد»",
+    "job_ar": "مشرفة تعبئة",
+    "kind": "supervisor",
+    "role_code": "PRD-4-SUP",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0093",
+    "name_ar": "نور محمد أبو المعاطي",
+    "job_ar": "عاملة",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0094",
+    "name_ar": "محمد نصر",
+    "job_ar": "أمين مخزن",
+    "kind": "employee",
+    "role_code": "WHS-5-KEP",
+    "shift": "plain",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0095",
+    "name_ar": "محمد أيمن عبد العزيز",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0096",
+    "name_ar": "أحمد صلاح سالم",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0097",
+    "name_ar": "محمد رفعت سعيد",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0098",
+    "name_ar": "محمد مصطفى محمد",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0099",
+    "name_ar": "سمير علي يونس",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0100",
+    "name_ar": "فتحي عبد العزيز",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0101",
+    "name_ar": "نبيل ياسر",
+    "job_ar": "عامل",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0102",
+    "name_ar": "رميساء أيمن عبد العزيز",
+    "job_ar": "عاملة",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0103",
+    "name_ar": "أميرة فتحي توفيق",
+    "job_ar": "عاملة",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0104",
+    "name_ar": "لطيفة حماد",
+    "job_ar": "عاملة",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0105",
+    "name_ar": "فايزة أحمد",
+    "job_ar": "عاملة",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0106",
+    "name_ar": "شيماء فتحي",
+    "job_ar": "عاملة",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0107",
+    "name_ar": "محمود سلومة",
+    "job_ar": "رئيس وردية",
+    "kind": "supervisor",
+    "role_code": "PRD-4-SUP",
+    "shift": "plain",
+    "bus_code": "BUS-STAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0108",
+    "name_ar": "محمود عبد الحليم",
+    "job_ar": "مشرف المعاجن",
+    "kind": "supervisor",
+    "role_code": "PRD-4-SUP",
+    "shift": "plain",
+    "bus_code": "BUS-STAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0109",
+    "name_ar": "عماد شوقي",
+    "job_ar": "عجان",
+    "kind": "employee",
+    "role_code": "PRD-5-MIX",
+    "shift": "wafer",
+    "bus_code": "BUS-STAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0110",
+    "name_ar": "إبراهيم ربيع",
+    "job_ar": "عامل طباعة التواريخ",
+    "kind": "employee",
+    "role_code": "PRD-6-WRK",
+    "shift": "plain",
+    "bus_code": "BUS-STAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0111",
+    "name_ar": "سيد خميس",
+    "job_ar": "عجان",
+    "kind": "employee",
+    "role_code": "PRD-5-MIX",
+    "shift": "plain",
+    "bus_code": "BUS-STAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "code": "E-0112",
+    "name_ar": "إبراهيم طلعت",
+    "job_ar": "عجان",
+    "kind": "employee",
+    "role_code": "PRD-5-MIX",
+    "shift": "plain",
+    "bus_code": "BUS-STAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  }
+]

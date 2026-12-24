@@ -1,0 +1,622 @@
+[
+  {
+    "person_code": "E-0003",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0004",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0005",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0006",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0007",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0008",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0009",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0010",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0011",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0012",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0013",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0014",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0015",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0016",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0017",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0018",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0019",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0020",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0021",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0022",
+    "bus_code": "BUS-SHKMOS",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0023",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0024",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0025",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0026",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0027",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0028",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0029",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0030",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0031",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0032",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0033",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0034",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0035",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0036",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0037",
+    "bus_code": "BUS-ABSHWAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0038",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0039",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0040",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0041",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0042",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0043",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0044",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0045",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0046",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0047",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0048",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0049",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0050",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0051",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0052",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0053",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0054",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0055",
+    "bus_code": "BUS-RUBI",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0056",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0057",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0058",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0059",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0060",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0061",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0062",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0063",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0064",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0065",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0066",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0067",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0068",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0069",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0070",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0071",
+    "bus_code": "BUS-SMIR",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0072",
+    "bus_code": "BUS-BLTN",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0073",
+    "bus_code": "BUS-BLTN",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0074",
+    "bus_code": "BUS-BLTN",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0075",
+    "bus_code": "BUS-BLTN",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0076",
+    "bus_code": "BUS-BLTN",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0077",
+    "bus_code": "BUS-BLTN",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0078",
+    "bus_code": "BUS-BLTN",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0079",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0080",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0081",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0082",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0083",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0084",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0085",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0086",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0087",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0088",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0089",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0090",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0091",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0092",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0093",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0094",
+    "bus_code": "BUS-H6",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "SEC-GRD-02",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0095",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0096",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0097",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0098",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0099",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0100",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0101",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0102",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0103",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0104",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0105",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0106",
+    "bus_code": "BUS-H12",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0107",
+    "bus_code": "BUS-STAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0108",
+    "bus_code": "BUS-STAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0109",
+    "bus_code": "BUS-STAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0110",
+    "bus_code": "BUS-STAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0111",
+    "bus_code": "BUS-STAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "SEC-GRD-01",
+    "bus_code": "BUS-STAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0112",
+    "bus_code": "BUS-STAY",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "MGR-001",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "MGR-002",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0001",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "MGR-003",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "MGR-004",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "MGR-005",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "MGR-006",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "MGR-007",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "MGR-008",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "MGR-009",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "MGR-010",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "person_code": "E-0002",
+    "bus_code": "BUS-MGMT",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  }
+]

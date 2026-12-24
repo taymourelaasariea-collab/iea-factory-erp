@@ -1,0 +1,35 @@
+[
+  { "code": "EVT-SEC-SUB",     "category": "security",   "description_ar": "بديل فرد الأمن دخل على جهاز الأمن",       "description_en": "Substitute guard logged in",                           "routes_to": ["GM-1-GM", "HR-2-MGR", "SEC-5-GRD"] },
+  { "code": "EVT-SEC-REG",     "category": "security",   "description_ar": "جهاز الأمن اتسجل باسم فرد الأمن أول مرة", "description_en": "Gate device claimed by a guard",                       "routes_to": ["GM-1-GM", "HR-2-MGR"] },
+
+  { "code": "EVT-BUS-ARR",     "category": "bus",        "description_ar": "عربية الموظفين وصلت",                     "description_en": "Staff bus arrived at gate",                            "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-BUS-FM",      "category": "bus",        "description_ar": "عذر قهري متسجل على عربية",                "description_en": "Force-majeure recorded on a bus",                      "routes_to": ["GM-1-GM", "HR-2-MGR"] },
+  { "code": "EVT-BUS-DEP",     "category": "bus",        "description_ar": "عربية الموظفين انصرفت",                   "description_en": "Staff bus departed at shift end",                      "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-BUS-NOCHK",   "category": "bus",        "description_ar": "عربية ما سجلتش انصرافها",                 "description_en": "Bus never checked out (auto 30-min penalty)",          "routes_to": ["HR-2-MGR"] },
+
+  { "code": "EVT-ATT-ARR",     "category": "attendance", "description_ar": "موظف حضر",                                "description_en": "Worker arrived (bus or self)",                         "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-ATT-ABS",     "category": "attendance", "description_ar": "موظف غايب",                               "description_en": "Worker absent today",                                  "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-ATT-OUT",     "category": "attendance", "description_ar": "موظف انصرف",                              "description_en": "Worker departed (normal / early / no-permission)",     "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-ATT-OT",      "category": "attendance", "description_ar": "موظف فضل أوفرتايم بعد الوردية",           "description_en": "Worker staying overtime past shift end",               "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-ATT-STOP",    "category": "attendance", "description_ar": "موظف اتعلّم متوقف عن الحضور",             "description_en": "Worker marked as stopped-attending",                   "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-ATT-RES",     "category": "attendance", "description_ar": "موظف رجع للشغل بعد توقف",                 "description_en": "Worker resumed after stop",                            "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-ATT-CHG",     "category": "attendance", "description_ar": "موظف غيّر ورديته النهارده",               "description_en": "Worker changed shift today",                           "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-ATT-BRK",     "category": "attendance", "description_ar": "موظف طلع في بريك أو بإذن",                "description_en": "Worker took a temporary break/permission exit",         "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-ATT-BRK-END", "category": "attendance", "description_ar": "موظف رجع من البريك أو الإذن",             "description_en": "Worker returned from break/permission",                "routes_to": ["HR-2-MGR"] },
+
+  { "code": "EVT-AG-ARR",      "category": "agency",     "description_ar": "عامل مكتب البراء حضر",                   "description_en": "Agency worker arrived",                                "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-AG-OUT",      "category": "agency",     "description_ar": "عامل مكتب البراء انصرف",                 "description_en": "Agency worker departed",                               "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-AG-BRK",      "category": "agency",     "description_ar": "عامل مكتب البراء طلع بإذن",              "description_en": "Agency worker on break/permission",                    "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-AG-BRK-END",  "category": "agency",     "description_ar": "عامل مكتب البراء رجع من الإذن",          "description_en": "Agency worker returned from break",                    "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-AG-OUT-ALL",  "category": "agency",     "description_ar": "انصراف كل عمال مكتب البراء دفعة واحدة",   "description_en": "All agency workers departed (bulk)",                    "routes_to": ["HR-2-MGR"] },
+
+  { "code": "EVT-VIS-IN",      "category": "visitor",    "description_ar": "زائر دخل",                                "description_en": "Visitor entered the factory",                           "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-VIS-OUT",     "category": "visitor",    "description_ar": "زائر خرج",                                "description_en": "Visitor left",                                          "routes_to": ["HR-2-MGR"] },
+
+  { "code": "EVT-VEH-IN",      "category": "vehicle",    "description_ar": "عربية نقل دخلت",                          "description_en": "Truck / vehicle entered",                               "routes_to": ["WHS-2-MGR"] },
+  { "code": "EVT-VEH-OUT",     "category": "vehicle",    "description_ar": "عربية نقل خرجت",                          "description_en": "Truck / vehicle left (with permit check if finished goods)", "routes_to": ["WHS-2-MGR"] },
+
+  { "code": "EVT-HR-HIRE",     "category": "hr",         "description_ar": "موظف جديد اتضاف من الأمن (مستني تأكيد الـ HR)", "description_en": "Provisional new worker added at gate",             "routes_to": ["GM-1-GM", "HR-2-MGR"] },
+
+  { "code": "EVT-CANCEL",      "category": "meta",       "description_ar": "عملية اتلغت في مدة الـ 3 دقايق",          "description_en": "Undo of a prior event within the 3-min window",         "routes_to": [] }
+]

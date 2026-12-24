@@ -1,0 +1,13 @@
+[
+  { "code": "GM",  "name_ar": "الإدارة العامة" },
+  { "code": "PRD", "name_ar": "الإنتاج" },
+  { "code": "QA",  "name_ar": "الجودة" },
+  { "code": "MNT", "name_ar": "الصيانة" },
+  { "code": "WHS", "name_ar": "المخازن" },
+  { "code": "PLN", "name_ar": "التخطيط" },
+  { "code": "PUR", "name_ar": "المشتريات" },
+  { "code": "SLS", "name_ar": "المبيعات" },
+  { "code": "ACC", "name_ar": "الحسابات" },
+  { "code": "HR",  "name_ar": "الموارد البشرية" },
+  { "code": "SEC", "name_ar": "الأمن" }
+]

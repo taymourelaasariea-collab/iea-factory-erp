@@ -3,7 +3,7 @@
  * Thin fetch-based client for Supabase REST. No offline queue; when the network
  * fails, requests are retried a few times then surfaced as 'offline' so the UI
  * can grey out and tell the guard to use paper. See docs/gate-explained-* and
- * supabase/design-notes.md §4 for the trust model and deferred hardening.
+ * supabase/design-notes.md §5 for the trust model and deferred hardening.
  *
  * Usage (expects SUPABASE_URL + SUPABASE_ANON_KEY on window; set by the host HTML):
  *
