@@ -492,7 +492,7 @@
       <span style="background: #EFEDE7; color: #5F5E58; border-radius: 999px; padding: 5px 10px">إجازة {{cLeave}}</span>
       <span style="background: #EFEDE7; color: #5F5E58; border-radius: 999px; padding: 5px 10px">لسه {{cNone}}</span>
     </div>
-    <div style="background: #E6F2F0; color: #0E6B63; border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600">الكل غايب لحد ما تحضّره. دوس «حاضر» قدام كل واحد جه، واحد واحد. التأخير بييجي من البوابة. سجّل الخروج للبريك أو الحمام أو الصلاة أو السيجارة والرجوع.</div>
+    <div style="background: #E6F2F0; color: #0E6B63; border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600">الكل غايب لحد ما تحضّره. دوس «حاضر» قدام كل واحد جه، واحد واحد، وبعدها مايرجعش غايب. لو حد مشي وساب المعجن دوس «خرج: بدون إذن». التأخير بييجي من البوابة. سجّل الخروج للبريك أو الحمام أو الصلاة أو السيجارة والرجوع.</div>
     <sc-for list="{{crewRows}}" as="w" hint-placeholder-count="8">
       <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
@@ -515,16 +515,16 @@
           </div>
         </sc-if>
         <sc-if value="{{w.canOut}}" hint-placeholder-val="{{ true }}">
-          <div style="display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); gap: 5px; align-items: center">
+          <div style="display: grid; grid-template-columns: auto repeat(5, minmax(0, 1fr)); gap: 4px; align-items: center">
             <span style="font-size: 13px; color: #5F5E58; font-weight: 600">خرج:</span>
-            <sc-for list="{{w.outBtns}}" as="b" hint-placeholder-count="4">
-              <button type="button" onClick="{{b.pick}}" aria-label="{{b.aria}}" style="height: 40px; border-radius: 10px; border: 1px dashed #8A8780; background: #FAFAF7; color: #1B1B18; font-size: 14px; font-weight: 600">{{b.name}}</button>
+            <sc-for list="{{w.outBtns}}" as="b" hint-placeholder-count="5">
+              <button type="button" onClick="{{b.pick}}" aria-label="{{b.aria}}" style="height: 40px; padding: 0 2px; border-radius: 10px; border: 1px {{b.bs}} {{b.bd}}; background: {{b.bg}}; color: {{b.fg}}; font-size: 13px; font-weight: {{b.fw}}; line-height: 1.1">{{b.name}}</button>
             </sc-for>
           </div>
         </sc-if>
         <sc-if value="{{w.isOut}}" hint-placeholder-val="{{ false }}">
-          <div style="display: flex; align-items: center; gap: 8px; background: #FDF0DC; border-radius: 10px; padding: 6px 6px 6px 10px">
-            <span style="flex: 1 1 auto; color: #8A4500; font-size: 14px; font-weight: 700">{{w.outText}}</span>
+          <div style="display: flex; align-items: center; gap: 8px; background: {{w.outBg}}; border-radius: 10px; padding: 6px 6px 6px 10px">
+            <span style="flex: 1 1 auto; color: {{w.outFg}}; font-size: 14px; font-weight: 700">{{w.outText}}</span>
             <button type="button" onClick="{{w.back}}" aria-label="{{w.backAria}}" style="flex: none; height: 44px; padding: 0 16px; border-radius: 10px; border: none; background: #0E6B63; color: #FFFFFF; font-size: 16px; font-weight: 700">رجع</button>
           </div>
         </sc-if>

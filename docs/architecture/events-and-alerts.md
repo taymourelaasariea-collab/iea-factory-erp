@@ -14,6 +14,7 @@ New → seen → in progress → closed. The first specialist to open it is show
 | --- | --- | --- | --- |
 | `EVT-ATT-ABS` | Absence or lateness | Gate, mixer | Mixer. The gate describes it in words, without the code |
 | `EVT-ATT-BRK` | Break or prayer over the limit | Mixer, supervisor | Mixer |
+| `EVT-ATT-NOP` | Worker left the station without permission; sent again on return with the time out | Mixer, any hall supervisor | Mixer |
 | `EVT-SEC-SUB` | Substitute guard logged in | Gate | Gate |
 | `EVT-BUS-SCH` | Bus day off or special hours | Production manager | Production manager |
 | `EVT-LINE-HRS` | Working days and hours of lines | Production manager | Production manager |

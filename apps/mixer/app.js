@@ -50,6 +50,7 @@ var EVT = {
   ABS: { code: 'EVT-ATT-ABS', to: 'المشرف المباشر (محمود عبد الحليم)، الموارد البشرية (ياسمين أشرف)' },
   LV: { code: 'EVT-LV-REQ', to: 'المشرف المباشر (محمود عبد الحليم)' },
   PN: { code: 'EVT-PN-REQ', to: 'مدير الإنتاج (م. أحمد قطب)، الموارد البشرية (ياسمين أشرف)' },
+  NOP: { code: 'EVT-ATT-NOP', to: 'المشرف المباشر (محمود عبد الحليم)، مدير الإنتاج (م. أحمد قطب)، الموارد البشرية (ياسمين أشرف)' },
   BRK: { code: 'EVT-ATT-BRK', to: 'المشرف المباشر (محمود عبد الحليم)، الموارد البشرية (ياسمين أشرف)' },
   RED: { code: 'EVT-PN-RED', to: 'مدير الإنتاج (م. أحمد قطب)، الموارد البشرية (ياسمين أشرف)' },
   LABREQ: { code: 'EVT-LAB-REQ', to: 'م. أحمد قطب مدير الإنتاج (أو نائبه م. إكرامي)، رئيس الوردية (محمود سلومة)' },
@@ -191,6 +192,7 @@ var BUS_POOL = {
 };
 // الخروج أثناء الوردية (المالك 17 ديسمبر): العجان بيسجل الخروج والرجوع بس
 // البريك ساعة في اليوم مقسمة براحتهم + صلاتين 10 دقايق + الحمام 10 دقايق في المرة (المالك)، والزيادة بتتحسب تأخير
+var NOPERM = 'بدون إذن'; // المالك 24 ديسمبر: اللي يمشي ويسيب المكان من غير إذن، كل مدته بتتحسب تأخير
 var OUT_KINDS = ['بريك', 'حمام', 'صلاة', 'سيجارة'], BREAK_MAX = 60, PRAY_MAX = 10, PRAY_N = 2, WC_MAX = 10, CIG_MAX = 5, CIG_N = 3; // السيجارة 5 دقايق في المرة و3 مرات في اليوم (المالك 17 ديسمبر)، اللي بعد التالتة كلها تأخير
 // تخفيف أو إلغاء الجزاء: بعد أسبوعين من غير ما المخالفة تتكرر والأداء يتحسن، والطلب بيروح للاعتماد
 var PN_CLEAN_DAYS = 14;
@@ -362,9 +364,9 @@ class MixerApp extends AppRuntime.View {
     var dur = function (o) { return Math.max(0, ((o.to == null ? nm0 : o.to) - o.from + 1440) % 1440); };
     var openOut = function (i) { return outs.filter(function (o) { return o.who === i && o.to == null; })[0]; };
     var outSum = function (i) {
-      var mine = outs.filter(function (o) { return o.who === i; }), br = 0, pr = 0, prOver = 0, wc = 0, cg = 0;
-      mine.forEach(function (o) { var d = dur(o); if (o.kind === 'بريك') br += d; else if (o.kind === 'صلاة') { pr++; prOver += pr > PRAY_N ? d : Math.max(0, d - PRAY_MAX); } else if (o.kind === 'سيجارة') { cg++; prOver += cg > CIG_N ? d : Math.max(0, d - CIG_MAX); } else { wc++; prOver += Math.max(0, d - WC_MAX); } });
-      return { br: br, pr: pr, wc: wc, cg: cg, n: mine.length, over: Math.max(0, br - BREAK_MAX) + prOver };
+      var mine = outs.filter(function (o) { return o.who === i; }), br = 0, pr = 0, prOver = 0, wc = 0, cg = 0, np = 0;
+      mine.forEach(function (o) { var d = dur(o); if (o.kind === NOPERM) { np++; prOver += d; } else if (o.kind === 'بريك') br += d; else if (o.kind === 'صلاة') { pr++; prOver += pr > PRAY_N ? d : Math.max(0, d - PRAY_MAX); } else if (o.kind === 'سيجارة') { cg++; prOver += cg > CIG_N ? d : Math.max(0, d - CIG_MAX); } else { wc++; prOver += Math.max(0, d - WC_MAX); } });
+      return { br: br, pr: pr, wc: wc, cg: cg, np: np, n: mine.length, over: Math.max(0, br - BREAK_MAX) + prOver };
     };
     var attCount = function (v) { return CREW.filter(function (c, i) { return !leaveOf(i) && (s.att[i] || '') === v; }).length; };
     var pnReady = s.pnWho >= 0 && !!s.pnType;
@@ -487,21 +489,24 @@ class MixerApp extends AppRuntime.View {
     }
 
     var pinDots = [0, 1, 2, 3, 4].map(function (i) { return { bg: i < s.pin.length ? '#1B1B18' : 'transparent' }; });
-    var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(function (k) {
-      if (k === 'del') return { label: 'مسح', aria: 'مسح آخر رقم', size: '17px', bg: '#FFFFFF', fg: '#1B1B18', bd: '#D9D7D0',
-        press: function () { self.setState({ pin: s.pin.slice(0, -1), pinErr: '' }); } };
-      if (k === 'ok') return { label: 'دخول', aria: 'دخول', size: '19px', bg: '#0E6B63', fg: '#FFFFFF', bd: '#0E6B63',
+    var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clr', '0', 'del'].map(function (k) {
+      if (k === 'clr') return { label: 'امسح الكل', aria: 'امسح الكل', size: '17px', bg: '#FFFFFF', fg: '#A11E14', bd: '#D9D7D0',
+        press: function () { self.setState({ pin: '', pinErr: '' }); } };
+      if (k === 'del') return { label: '⌫', aria: 'امسح آخر رقم', size: '24px', bg: '#FFFFFF', fg: '#1B1B18', bd: '#D9D7D0',
+        press: function () { self.setState({ pin: self.state.pin.slice(0, -1), pinErr: '' }); } };
+      // الدخول تلقائي مع الرقم الخامس
+      return { label: k, aria: k, size: '26px', bg: '#FFFFFF', fg: '#1B1B18', bd: '#D9D7D0',
         press: function () {
+          var p = (self.state.pin + k).slice(0, 5);
+          if (p.length < 5) { self.setState({ pin: p, pinErr: '' }); return; }
           var found = -1;
-          USERS.forEach(function (u, i) { if (u.pin === s.pin) found = i; });
+          USERS.forEach(function (u, i) { if (u.pin === p) found = i; });
           var dev = found >= 0 ? s.devices[found] : null;
           if (found >= 0 && dev === 'other') self.setState({ pin: '', pinErr: 'الحساب ده متسجل على موبايل تاني. كلّم مدير الإنتاج.' });
           else if (found >= 0 && !dev) self.setState({ user: found, screen: 'register', pin: '', pinErr: '' });
           else if (found >= 0) self.setState({ user: found, screen: 'line', pin: '', pinErr: '', toast: '' });
           else self.setState({ pin: '', pinErr: 'الرقم السري غلط، جرّب تاني' });
         } };
-      return { label: k, aria: k, size: '26px', bg: '#FFFFFF', fg: '#1B1B18', bd: '#D9D7D0',
-        press: function () { if (s.pin.length < 5) self.setState({ pin: s.pin + k, pinErr: '' }); } };
     });
     keys.forEach(function (kk) { var pr = kk.press; kk.press = function () { unlockAudio(); pr(); }; });
     var waiting = s.log.filter(function (l) { return !l.sent; }).length;
@@ -816,31 +821,40 @@ class MixerApp extends AppRuntime.View {
         var mo = movedOut(i), here = !lv && st === 'حاضر' && !mo, oo = openOut(i), sm = outSum(i);
         return { name: c.name, role: c.role, onLeave: !!lv, canMark: !lv,
           canOut: here && !oo, isOut: here && !!oo, hasSum: sm.n > 0,
-          outText: oo ? 'في ال' + oo.kind + ' من ' + fmtMin(oo.from) + ' · بقاله ' + dur(oo) + ' د' : '',
+          outText: oo ? (oo.kind === NOPERM ? 'خرج بدون إذن من ' + fmtMin(oo.from) + ' · بقاله ' + dur(oo) + ' د' : 'في ال' + oo.kind + ' من ' + fmtMin(oo.from) + ' · بقاله ' + dur(oo) + ' د') : '',
+          outBg: oo && oo.kind === NOPERM ? '#FBE3E1' : '#FDF0DC', outFg: oo && oo.kind === NOPERM ? '#A11E14' : '#8A4500',
           backAria: 'رجع ' + c.name,
-          sumText: 'بريك ' + sm.br + ' من ' + BREAK_MAX + ' د · صلاة ' + sm.pr + ' من ' + PRAY_N + (sm.wc ? ' · حمام ' + sm.wc : '') + (sm.cg ? ' · سيجارة ' + sm.cg + ' من ' + CIG_N : '') + (sm.over ? ' · زيادة ' + sm.over + ' د هتتحسب تأخير' : ''),
+          sumText: 'بريك ' + sm.br + ' من ' + BREAK_MAX + ' د · صلاة ' + sm.pr + ' من ' + PRAY_N + (sm.wc ? ' · حمام ' + sm.wc : '') + (sm.cg ? ' · سيجارة ' + sm.cg + ' من ' + CIG_N : '') + (sm.np ? ' · خرج بدون إذن ' + sm.np + ' مرة' : '') + (sm.over ? ' · زيادة ' + sm.over + ' د هتتحسب تأخير' : ''),
           sumFg: sm.over ? '#A11E14' : '#5F5E58',
           hoursText: here ? (function () { var ded = (c.gateLate || 0) + sm.over, ot = Math.max(0, SHIFT_MIN - DAY_MIN - ded);
             return 'الساعات: 8 أساسي + إضافي ' + hm(ot) + ' س (بتتحسب ×' + OT_RATE + ' = ' + hm(ot * OT_RATE) + ')' + (ded ? ' · اتخصم ' + ded + ' د تأخير' : ''); })() : '',
-          outBtns: OUT_KINDS.map(function (k) { return { name: k, aria: c.name + ' خرج ' + k, pick: function () {
+          outBtns: OUT_KINDS.map(function (k) { return { name: k, aria: c.name + ' خرج ' + k, bs: 'dashed', bd: '#8A8780', bg: '#FAFAF7', fg: '#1B1B18', fw: 600, pick: function () {
             self.commit({ outs: outs.concat([{ who: i, kind: k, from: nowMin(), to: null }]), prev: null }, 'خرج ' + c.name + ' ' + k + ' الساعة ' + fmtMin(nowMin()));
-          } }; }),
+          } }; }).concat([{ name: NOPERM, aria: c.name + ' خرج ' + NOPERM, bs: 'solid', bd: '#A11E14', bg: '#FFFFFF', fg: '#A11E14', fw: 700, pick: function () {
+            self.commit({ outs: outs.concat([{ who: i, kind: NOPERM, from: nowMin(), to: null }]), prev: { outs: outs } }, 'خرج ' + c.name + ' بدون إذن الساعة ' + fmtMin(nowMin()) + ' · المدة كلها هتتحسب تأخير لحد ما يرجع' + evtTxt(EVT.NOP));
+          } }]),
           back: function () {
             if (!oo) return;
             var no = outs.map(function (o) { return o === oo ? Object.assign({}, o, { to: nowMin() }) : o; });
             var before = sm.over, after = 0, mineB = 0, prc = 0, prO = 0, cgc = 0;
-            no.filter(function (o) { return o.who === i; }).forEach(function (o) { var d = Math.max(0, (o.to - o.from + 1440) % 1440); if (o.kind === 'سيجارة') { cgc++; prO += cgc > CIG_N ? d : Math.max(0, d - CIG_MAX); return; } if (o.kind === 'بريك') mineB += d; else if (o.kind === 'صلاة') { prc++; prO += prc > PRAY_N ? d : Math.max(0, d - PRAY_MAX); } else prO += Math.max(0, d - (o.kind === 'سيجارة' ? CIG_MAX : WC_MAX)); });
+            no.filter(function (o) { return o.who === i; }).forEach(function (o) { var d = Math.max(0, (o.to - o.from + 1440) % 1440); if (o.kind === NOPERM) { prO += d; return; } if (o.kind === 'سيجارة') { cgc++; prO += cgc > CIG_N ? d : Math.max(0, d - CIG_MAX); return; } if (o.kind === 'بريك') mineB += d; else if (o.kind === 'صلاة') { prc++; prO += prc > PRAY_N ? d : Math.max(0, d - PRAY_MAX); } else prO += Math.max(0, d - (o.kind === 'سيجارة' ? CIG_MAX : WC_MAX)); });
             after = Math.max(0, mineB - BREAK_MAX) + prO;
-            var txt = 'رجع ' + c.name + ' من ال' + oo.kind + ' بعد ' + dur(oo) + ' د';
-            if (after > 0) txt += ' · زيادة ' + after + ' د عن المسموح هتتحسب تأخير' + evtTxt(EVT.BRK);
+            var txt = 'رجع ' + c.name + (oo.kind === NOPERM ? ' بعد خروج بدون إذن' : ' من ال' + oo.kind) + ' بعد ' + dur(oo) + ' د';
+            if (oo.kind === NOPERM) txt += ' · كل مدة الخروج بدون إذن (' + dur(oo) + ' د) بتتحسب تأخير' + evtTxt(EVT.NOP);
+            else if (after > 0) txt += ' · زيادة ' + after + ' د عن المسموح هتتحسب تأخير' + evtTxt(EVT.BRK);
             self.commit({ outs: no, prev: null }, txt);
           },
           leaveText: lv ? 'إجازة ' + lv.type + ' (اتوافق عليها) · ' + lv.days + ' يوم' : '',
           bus: c.bus === 'المجمّع' ? 'من المجمّع' : 'عربية ' + c.bus, lateTag: c.gateLate && st === 'حاضر' ? 'متأخر ' + c.gateLate + ' د · من البوابة' : '', newTag: mo ? 'اتنقل لـ ' + mo.to + ' الساعة ' + mo.at : c.fromPool ? 'جاي من المجمّع النهارده' : c.added ? 'اتضاف النهارده' : '',
           opts: [{ v: 'حاضر', c: '#1F6A34' }, { v: 'غايب', c: '#A11E14' }].map(function (o) {
             var on = st === o.v;
+            // المالك 24 ديسمبر: اللي اتسجل حاضر مايرجعش غايب؛ لو مشي يتسجل «خروج بدون إذن»
+            if (o.v === 'غايب' && st === 'حاضر') return { name: o.v, aria: c.name + ' غايب (مقفول بعد الحضور)', on: 'false', bg: '#F4F3EF', fg: '#A3A19A', bd: '#E3E1DA',
+              pick: function () { self.setState({ toast: c.name + ' اتسجل حاضر، مينفعش يرجع غايب. لو مشي دوس «خرج: بدون إذن»' }); } };
             return { name: o.v, aria: c.name + ' ' + o.v, on: on ? 'true' : 'false', bg: on ? o.c : '#FFFFFF', fg: on ? '#FFFFFF' : '#1B1B18', bd: on ? o.c : '#D9D7D0',
-              pick: function () { var a = s.att.slice(); a[i] = o.v; self.setState({ att: a, attErr: '' }); } };
+              pick: function () { if (on) return; var a = s.att.slice(); a[i] = o.v;
+                if (o.v === 'حاضر') { self.commit({ att: a, attErr: '', prev: { att: s.att } }, 'اتسجل ' + c.name + ' حاضر الساعة ' + fmtMin(nowMin())); return; }
+                self.setState({ att: a, attErr: '' }); } };
           }) };
       }),
       allPresent: function () { var a = s.att.map(function (v, i) { return leaveOf(i) ? null : (v || 'حاضر'); }); self.setState({ att: a, attErr: '' }); },

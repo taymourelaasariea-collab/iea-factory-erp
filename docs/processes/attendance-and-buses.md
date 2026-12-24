@@ -14,6 +14,7 @@ flowchart TD
   N --> D
   N --> J[Breaks recorded by mixer or supervisor]
   J --> K[Over the limit: EVT-ATT-BRK]
+  N --> O[Left without permission: EVT-ATT-NOP<br>whole time out counts as lateness]
   C --> L[Bus departure recorded at shift end]
   L --> M[Hours, lateness, overtime on the dashboard]
 ```
@@ -22,7 +23,7 @@ flowchart TD
 | --- | --- | --- |
 | Buses, individuals, agency, undo | Guard | Built |
 | Station attendance, one worker at a time | Mixer | Built in the mixer app |
-| Breaks and exits inside the hall | Mixer or supervisor | Built in the mixer app |
+| Breaks, and leaving without permission | Mixer or supervisor | Built in the mixer app |
 | Confirm new workers | HR | Not built |
 | Decide force majeure cases | HR and general manager | Not built |
 | Dashboard | General manager, HR, sales, accounts; other managers see their own staff | Built, with fixed demo figures |
