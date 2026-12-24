@@ -230,6 +230,8 @@ var SPEC = [
   ['PK-S', [['OPR', 5], ['WRK', 9]]], ['PK-W', [['OPR', 1], ['WRK', 6]]], ['PREP', [['WGT', 1], ['WRK', 2]]], ['GRD', [['WRK', 2]]], ['POOL', [['WRK', 2]]]
 ];
 // الشغل المكتوب في الكشف ← الموقع: أول شغل هو اللي بيحدد مكانه
+// متوقفين عن الحضور (المالك 24 ديسمبر): مش في العمالة
+var STOPPED_W = { 'ايمان ماجد محمود': '21/12', 'سما شعبان جمعه': '21/12' };
 function homeOf(jobs, wf, alt) {
   var j = jobs.split('+')[0].trim();
   if (/مخزن|مخازن/.test(j) || /مشرف/.test(j)) return null;
@@ -252,7 +254,7 @@ function makePeople() {
     var wf = WF_BUSES.indexOf(bus) >= 0;
     BUS_LISTS[bus].forEach(function (r) {
       var j0 = r[2].split('+')[0], a = /معجن/.test(j0) ? (alt.mix++ % 2) : /رصاص/.test(j0) ? (alt.ovn++ % 2) : 0, st = homeOf(r[2], wf, a);
-      if (!st) return;
+      if (!st || STOPPED_W[r[1]]) return;
       have[st] = (have[st] || 0) + 1;
       out.push({ id: bus + ' ' + r[0], row: r[0], name: r[1], role: /توزين/.test(r[2]) ? 'WGT' : /^(مشغل|فران)/.test(r[2]) ? 'OPR' : 'WRK', st: st, task: taskOfJob(r[2]), jobs: r[2] || 'لسه مش معروف', note: '', bus: bus, att: 'حاضر', late: 0, brk: null });
     });
