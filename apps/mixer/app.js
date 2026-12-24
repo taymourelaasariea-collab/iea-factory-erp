@@ -327,7 +327,7 @@ function lvNextDay(o) { while (isFriOff(o)) o++; return o; }
 // مخالفات وجزاءات (مبدئي لحد ما توصل لايحة الجزاءات بتاعة المصنع)
 var PN_TYPES = ['تأخير', 'غياب من غير إذن', 'ساب مكانه في الشغل', 'ما لبسش مهمات الوقاية', 'مخالفة النظافة وسلامة الغذا', 'إهمال عمل هالك', 'تدخين في مكان ممنوع', 'استخدام التليفون جوه الصالة', 'رفض تعليمات', 'أخرى'];
 var PN_LADDER = ['لفت نظر شفهي', 'إنذار كتابي', 'خصم ربع يوم', 'خصم نص يوم', 'خصم يوم', 'تحويل للتحقيق'];
-var PN_PAST = [{ who: 5, type: 'ما لبسش مهمات الوقاية', day: -16, pen: 'إنذار كتابي', state: 'اتعتمد' }, { who: 2, type: 'تأخير', day: -9, pen: 'لفت نظر شفهي', state: 'اتعتمد' }, { who: 2, type: 'تأخير', day: -3, pen: 'إنذار كتابي', state: 'اتعتمد' }];
+var PN_PAST = [{ who: 5, type: 'ما لبسش مهمات الوقاية', day: -16, pen: 'إنذار كتابي', state: 'اعتمد' }, { who: 2, type: 'تأخير', day: -9, pen: 'لفت نظر شفهي', state: 'اعتمد' }, { who: 2, type: 'تأخير', day: -3, pen: 'إنذار كتابي', state: 'اعتمد' }];
 function dayLabel(off) { var d = new Date(); d.setDate(d.getDate() + off); return off === 0 ? 'النهارده' : off === 1 ? 'بكره' : DAYS[d.getDay()] + ' ' + d.getDate(); }
 var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -923,7 +923,7 @@ class MixerApp extends AppRuntime.View {
           'اتسجلت مخالفة «' + r.type + '» على ' + CREW[r.who].name + ' · الجزاء المقترح: ' + r.pen + evtTxt(EVT.PN));
       },
       pnList: s.pens.map(function (r, ri) { return [r, ri]; }).reverse().map(function (pair) {
-        var r = pair[0], ri = pair[1], ok = r.state.indexOf('اتعتمد') === 0;
+        var r = pair[0], ri = pair[1], ok = r.state.indexOf('اعتمد') === 0;
         var since = -r.day, rep = s.pens.some(function (o) { return o !== r && o.who === r.who && o.type === r.type && o.day > r.day; });
         var canRed = ok && !r.red && !rep && since >= PN_CLEAN_DAYS, li = PN_LADDER.indexOf(r.pen);
         var setRed = function (how) { return function () {
