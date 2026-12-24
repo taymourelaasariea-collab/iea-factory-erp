@@ -16,6 +16,9 @@ var LINES = [
 var MATS = { flour: { name: 'دقيق', unit: 'شيكارة', step: 1 }, sugar: { name: 'سكر', unit: 'كجم', step: 50 }, short: { name: 'شورتنج', unit: 'كرتونة', step: 1 }, fruc: { name: 'فركتوز', unit: 'كجم', step: 25 }, ghee: { name: 'سمنة جنة', unit: 'صفيحة', step: 1 }, butter: { name: 'زبدة', unit: 'كرتونة', step: 1 }, honey: { name: 'عسل أسود', unit: 'كجم', step: 5 }, corn: { name: 'دقيق ذرة', unit: 'شيكارة', step: 1 }, orc: { name: 'مركز برتقال', unit: 'كجم', step: 10 } };
 var MAT_KEYS = ['flour', 'sugar', 'short', 'fruc', 'ghee', 'butter', 'honey', 'corn', 'orc'];
 // وزن السكرتة والكنسة: بعد بداية الوردية بـ 4 و8 و12 ساعة (3 مرات)
+// قاعدة المالك 24 ديسمبر: أي حاجة بتتوزن لازم معاها صورة قراية الميزان · العبوات الكاملة (شيكارة، كرتونة، صفيحة) بتتعد ومش بتتوزن
+var PACK_KG = { flour: 50, corn: 50, short: 25, butter: 25, ghee: 11 };
+function shotsText(n) { return n === 1 ? 'صورة ميزان' : n === 2 ? 'صورتين ميزان' : n + (n <= 10 ? ' صور ميزان' : ' صورة ميزان'); }
 // بداية الوردية: سادة 1 و2 الساعة 7:30، الويفر 7:00
 function isWeighHour(h, start) { var d = (h - start + 24) % 24; return d > 0 && d <= 12 && d % 4 === 0; }
 // سكرتة العجين بتترجع في الشغل، فبتتوزن مرة واحدة في آخر لفة، واللي فاضل هو رصيد بداية اليوم اللي بعده (المالك 18 ديسمبر)
@@ -267,7 +270,7 @@ class MixerApp extends AppRuntime.View {
       pens: PN_PAST.slice(), pnWho: -1, pnType: '', pnDay: 0, pnPen: '', pnNote: '', pnErr: '', fixKind: '', fixIdx: -1, fixAgo: 0,
       roundHour: 11, alertMsg: '', alertTo: '', alertKey: '', sakOpen: 18, sakClose: '', wSak: '', wWaste: '', roundErr: '', addMat: 'flour', addStr: '', addErr: '', adjMode: 'add', subReason: '',
       newProduct: 'SML-VAN', reason: 'خطة الإنتاج', back: true,
-      zones: ['221', '238', '247', '212', '203', '219', '214', '192'], speed: '46', weight: '', rows: '20', ovenShot: false, formShot: false, roundDone: false, cln: '', clnWhat: [],
+      zones: ['221', '238', '247', '212', '203', '219', '214', '192'], speed: '46', weight: '', rows: '20', ovenShot: false, formShot: false, roundDone: false, cln: '', clnWhat: [], shots: {}, batErr: '', countErr: '',
       count: { flour: '', sugar: '', short: '', fruc: '', ghee: '', butter: '', honey: '', corn: '', orc: '' }
     };
   }
@@ -391,10 +394,27 @@ class MixerApp extends AppRuntime.View {
     var lineOpts = LINES.map(function (l) {
       return { name: l.name, sub: l.sub, pick: function () {
         var ps = l.products;
-        self.setState({ line: l.id, product: ps[0], newProduct: ps[1], rows: String(PRODUCTS[ps[0]].rows), screen: 'home',
+        self.setState({ line: l.id, shots: {}, batErr: '', countErr: '', product: ps[0], newProduct: ps[1], rows: String(PRODUCTS[ps[0]].rows), screen: 'home',
           toast: 'دخلت على خط ' + l.name });
       } };
     });
+
+    // صور الميزان: كل وزن له مفتاح (b عجنة، r جولة، a تعديل رصيد، c جرد)، والحفظ بيقف لو صورة ناقصة
+    var shots = s.shots, dropShots = function (g) { var o = {}; Object.keys(shots).forEach(function (k) { if (k.indexOf(g + ':') !== 0) o[k] = shots[k]; }); return o; };
+    var shotOf = function (key, what, err) {
+      var on = !!shots[key], c = on ? '#1F6A34' : err ? '#B42318' : '#0E6B63';
+      return { icon: on ? '✓' : '📷', text: on ? 'اتصورت' : 'صوّر الميزان', aria: on ? 'ميزان ' + what + ' اتصور · صوّر تاني' : 'صوّر ميزان ' + what,
+        bd: c, fg: c, bg: on ? '#E8F3EC' : err ? '#FBE9E7' : '#F1F8F7',
+        snap: function () { var o = Object.assign({}, self.state.shots); o[key] = true; self.setState({ shots: o, batErr: '', addErr: '', roundErr: '', countErr: '' }); } };
+    };
+    var recipeRows = P.ing.filter(function (i) { return i[2]; }).map(function (i) {
+      var mk = MAT_KEYS.filter(function (k) { return MATS[k].name === i[0]; })[0], pk = mk && MATS[mk].unit === 'شيكارة' ? 50 : 0;
+      var whole = !!PACK_KG[mk] && i[1] % PACK_KG[mk] === 0;
+      return { key: 'b:' + i[0], name: i[0], kg: String(i[1]), pack: pk ? ' (' + Math.round(i[1] / pk * 10) / 10 + ' شيكارة)' : '', weigh: !whole, whole: whole, shot: shotOf('b:' + i[0], i[0], !!s.batErr) };
+    });
+    var batchNeed = recipeRows.filter(function (r) { return r.weigh; }).map(function (r) { return [r.key, r.name]; });
+    if (s.scrap > 0) batchNeed.push(['b:scr', 'سكرتة البسكوت']);
+    if (s.scrapD > 0) batchNeed.push(['b:scrD', 'سكرتة العجين']);
 
     var stockItems = MAT_KEYS.filter(function (k) { return P.recipe[k] > 0 || s.stock[k] > 0; }).map(function (k) {
       var left = P.recipe[k] > 0 ? Math.floor(s.stock[k] / P.recipe[k]) : null;
@@ -407,10 +427,10 @@ class MixerApp extends AppRuntime.View {
     });
 
     var scrapDOpts = [0, 5, 10, 15, 20, 25].map(function (v) {
-      return Object.assign({ label: String(v), pick: function () { self.setState({ scrapD: v }); } }, sel(s.scrapD === v));
+      return Object.assign({ label: String(v), pick: function () { self.setState({ scrapD: v, batErr: '' }); } }, sel(s.scrapD === v));
     });
     var scrapOpts = [0, 5, 10, 15, 20, 25].map(function (v) {
-      return Object.assign({ label: String(v), pick: function () { self.setState({ scrap: v }); } }, sel(s.scrap === v));
+      return Object.assign({ label: String(v), pick: function () { self.setState({ scrap: v, batErr: '' }); } }, sel(s.scrap === v));
     });
 
     var info = function (key) {
@@ -420,7 +440,7 @@ class MixerApp extends AppRuntime.View {
     var isSub = s.adjMode === 'sub';
     var adjKeys = MAT_KEYS.concat(lineProducts.map(function (k) { return 'b_' + k; })).filter(function (key) { return !isSub || info(key).bal > 0 || key === s.addMat; });
     var mats = adjKeys.map(function (key) {
-      return Object.assign({ name: info(key).name, pick: function () { self.setState({ addMat: key, addErr: '' }); } }, sel(s.addMat === key));
+      return Object.assign({ name: info(key).name, pick: function () { self.setState({ addMat: key, addErr: '', shots: dropShots('a') }); } }, sel(s.addMat === key));
     });
     var ai = info(s.addMat);
     var newProducts = lineProducts.filter(function (k) { return k !== s.product; }).map(function (k) {
@@ -520,8 +540,8 @@ class MixerApp extends AppRuntime.View {
         else if (dd < 0) { diff = 'عجز ' + (-dd) + ' ' + MATS[k].unit; color = '#A11E14'; }
         else { diff = 'زيادة ' + dd + ' ' + MATS[k].unit; color = '#8A4500'; }
       }
-      return { key: k, name: MATS[k].name, unit: MATS[k].unit, calc: s.stock[k], value: raw || '', diff: diff, diffColor: color,
-        set: function (e) { var c = Object.assign({}, s.count); c[k] = toEn(e.target.value).replace(/[^0-9.]/g, ''); self.setState({ count: c }); } };
+      return { key: k, name: MATS[k].name, unit: MATS[k].unit, calc: s.stock[k], value: raw || '', diff: diff, diffColor: color, weigh: MATS[k].unit === 'كجم' && v > 0, shot: shotOf('c:' + k, MATS[k].name, !!s.countErr),
+        set: function (e) { var c = Object.assign({}, s.count); c[k] = toEn(e.target.value).replace(/[^0-9.]/g, ''); self.setState({ count: c, countErr: '' }); } };
     });
     lineProducts.forEach(function (k) {
       var key = 'b_' + k, raw = s.count[key] || '', v = parseFloat(raw), calc = s.barrels[k] || 0, diff = '', color = '#5F5E58';
@@ -544,7 +564,7 @@ class MixerApp extends AppRuntime.View {
       c.pick = function () { self.setState({ countSel: i }); };
     });
     var ccur = countItems[csel];
-    var setCount = function (v) { var c = Object.assign({}, s.count); c[ccur.key] = v; self.setState({ count: c }); };
+    var setCount = function (v) { var c = Object.assign({}, s.count); c[ccur.key] = v; self.setState({ count: c, countErr: '' }); };
     var countKeys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'next'].map(function (k) {
       var base = { bd: '#D9D7D0', bg: '#FFFFFF', fg: '#1B1B18' };
       if (k === 'del') return Object.assign(base, { label: 'مسح', aria: 'مسح آخر رقم', size: '17px', press: function () { setCount(ccur.value.slice(0, -1)); } });
@@ -667,7 +687,7 @@ class MixerApp extends AppRuntime.View {
       modeOpts: [{ v: 'add', name: '+ إضافة' }, { v: 'sub', name: '− خصم' }].map(function (o) {
         var on = s.adjMode === o.v, c = o.v === 'sub' ? '#A11E14' : '#0E6B63';
         return { name: o.name, on: on ? 'true' : 'false', bg: on ? c : '#FFFFFF', fg: on ? '#FFFFFF' : '#1B1B18', bd: on ? c : '#D9D7D0',
-          pick: function () { self.setState({ adjMode: o.v, addErr: '' }); } };
+          pick: function () { self.setState({ adjMode: o.v, addErr: '', shots: dropShots('a') }); } };
       }),
       addMatName: ai.name, addQtyShow: s.addStr || '0', addQtyColor: s.addStr ? '#1B1B18' : '#9A9890',
       addKeys: ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clr', '0', 'del'].map(function (k) {
@@ -682,10 +702,10 @@ class MixerApp extends AppRuntime.View {
       recipeCode: P.rcode + ' · ' + P.code,
       recipeTotals: 'إجمالي ' + P.total + ' كجم' + (P.net ? ' · الصافي ' + P.net + ' كجم' : '') + (P.ccode ? ' · عجين الويفر مشترك لكل الأصناف' : ''),
       // العجان بيشوف بس الخامات اللي رصيدها في غرفة التحضير وهو اللي بيوزنها (المالك 19 ديسمبر)
-      recipeRows: P.ing.filter(function (i) { return i[2]; }).map(function (i) {
-        var mk = MAT_KEYS.filter(function (k) { return MATS[k].name === i[0]; })[0], pk = mk && MATS[mk].unit === 'شيكارة' ? 50 : 0;
-        return { name: i[0], kg: String(i[1]), pack: pk ? ' (' + Math.round(i[1] / pk * 10) / 10 + ' شيكارة)' : '' };
-      }),
+      recipeRows: recipeRows, batErr: s.batErr, countErr: s.countErr, hasScrap: s.scrap > 0, hasScrapD: s.scrapD > 0,
+      shotScr: shotOf('b:scr', 'سكرتة البسكوت', !!s.batErr), shotScrD: shotOf('b:scrD', 'سكرتة العجين', !!s.batErr),
+      adjWeigh: ai.unit === 'كجم', shotAdj: shotOf('a:adj', ai.name, !!s.addErr && !!s.addStr),
+      shotWt: shotOf('r:wt', 'البسكوت', !!s.roundErr), shotSak: shotOf('r:sak', 'سكرتة العجين', !!s.roundErr), shotWaste: shotOf('r:waste', 'الكنسة', !!s.roundErr),
       hasCream: !!P.ccode, creamName: P.ccode ? P.cname + ' · ' + P.ccode : '',
       creamRows: P.cing ? P.cing.map(function (i) { return { name: i[0], kg: String(i[1]) }; }) : [],
       zpOpen: zsel >= 0 && zsel <= 8, zpOpen2: zsel >= 9, zpHint: zsel < 0, zpName: F ? F.name : '', zpRange: F ? F.range + ' ' + F.unit : '',
@@ -998,11 +1018,13 @@ class MixerApp extends AppRuntime.View {
       logout: function () { self.setState({ screen: 'login', line: null, pin: '', pinErr: '', toast: '' }); },
       confirmBatch: function () {
         if (openStop) { self.setState({ screen: 'home', toast: 'الخط واقف · دوس «رجع الشغل» الأول وبعدين سجّل العجنة' }); return; }
+        var noShot = batchNeed.filter(function (n) { return !shots[n[0]]; });
+        if (noShot.length) { self.setState({ batErr: 'ناقص صورة الميزان: ' + noShot.map(function (n) { return n[1]; }).join('، ') }); return; }
         var prev = self.snap(), st = Object.assign({}, s.stock), br = Object.assign({}, s.barrels);
         MAT_KEYS.forEach(function (k) { st[k] = Math.max(0, st[k] - P.recipe[k]); });
         br[s.product] = Math.max(0, br[s.product] - 1);
-        self.commit({ prev: prev, batch: s.batch + 1, batchTimes: (s.batchTimes || []).concat([nowMin()]), lastTime: clock(), stock: st, barrels: br, scrap: 10, scrapD: 0 },
-          'اتسجلت عجنة ' + (s.batch + 1) + ' · سكرتة بسكوت ' + s.scrap + ' كجم · سكرتة عجين ' + s.scrapD + ' كجم' + (br[s.product] <= 3 || MAT_KEYS.some(function (k) { return P.recipe[k] > 0 && st[k] < P.recipe[k] * 4; }) ? evtTxt(EVT.LOW) : ''));
+        self.commit({ prev: prev, batch: s.batch + 1, batchTimes: (s.batchTimes || []).concat([nowMin()]), lastTime: clock(), stock: st, barrels: br, scrap: 10, scrapD: 0, shots: dropShots('b'), batErr: '' },
+          'اتسجلت عجنة ' + (s.batch + 1) + ' · سكرتة بسكوت ' + s.scrap + ' كجم · سكرتة عجين ' + s.scrapD + ' كجم' + (batchNeed.length ? ' · 📷 ' + shotsText(batchNeed.length) : '') + (br[s.product] <= 3 || MAT_KEYS.some(function (k) { return P.recipe[k] > 0 && st[k] < P.recipe[k] * 4; }) ? evtTxt(EVT.LOW) : ''));
       },
       confirmAdd: function () {
         var q = parseInt(s.addStr, 10);
@@ -1010,16 +1032,18 @@ class MixerApp extends AppRuntime.View {
         var sub = s.adjMode === 'sub', it = info(s.addMat);
         if (sub && !s.subReason) { self.setState({ addErr: 'اختار سبب الخصم' }); return; }
         if (sub && q > it.bal) { self.setState({ addErr: 'الرصيد مايكفيش · عندك ' + it.bal + ' ' + it.unit }); return; }
+        var byKg = it.unit === 'كجم';
+        if (byKg && !shots['a:adj']) { self.setState({ addErr: 'صوّر الميزان والقراية باينة' }); return; }
         var d = sub ? -q : q, st = Object.assign({}, s.stock), br = Object.assign({}, s.barrels);
         if (it.pk) br[it.pk] = (br[it.pk] || 0) + d; else st[s.addMat] += d;
-        self.commit({ prev: self.snap(), stock: st, barrels: br, addStr: '', addErr: '', subReason: '' }, (sub ? 'اتخصم ' : 'اتضاف ') + q + ' ' + it.unit + ' ' + it.name + (sub ? ' · السبب: ' + s.subReason : ''));
+        self.commit({ prev: self.snap(), stock: st, barrels: br, addStr: '', addErr: '', subReason: '', shots: dropShots('a') }, (sub ? 'اتخصم ' : 'اتضاف ') + q + ' ' + it.unit + ' ' + it.name + (sub ? ' · السبب: ' + s.subReason : '') + (byKg ? ' · 📷 صورة ميزان' : ''));
       },
       confirmChange: function () {
         var br = Object.assign({}, s.barrels), old = PRODUCTS[s.product].name;
         if (s.back) br[s.product] = 0;
         var np = s.newProduct, rest = lineProducts.filter(function (k) { return k !== np; });
         var stops = openStop ? s.stops : s.stops.concat([{ type: 'تغيير منتج', mach: '', from: nm, to: null }]);
-        self.commit({ prev: self.snap(), product: np, newProduct: rest[0], barrels: br, rows: String(PRODUCTS[np].rows), stops: stops },
+        self.commit({ prev: self.snap(), shots: dropShots('b'), batErr: '', product: np, newProduct: rest[0], barrels: br, rows: String(PRODUCTS[np].rows), stops: stops },
           'اتغير المنتج من ' + old + ' لـ ' + PRODUCTS[np].name + ' · ' + s.reason + (openStop ? '' : ' · الخط واقف (تغيير منتج) لحد رجوع الشغل'), true);
       },
       confirmRound: function () {
@@ -1031,6 +1055,12 @@ class MixerApp extends AppRuntime.View {
         if (!noW && String(s.rows).trim() === '') need.push('عدد البسكوت');
         if (isLast && s.wSak === '') need.push('وزن سكرتة العجين');
         if (isWeigh && s.wWaste === '') need.push('وزن الكنسة');
+        // وزن بصفر يعني مفيش حاجة اتوزنت، فمش محتاج صورة
+        var rShots = [];
+        if (!noW) rShots.push(['r:wt', 'البسكوت']);
+        if (isLast && parseFloat(s.wSak) > 0) rShots.push(['r:sak', 'سكرتة العجين']);
+        if (isWeigh && parseFloat(s.wWaste) > 0) rShots.push(['r:waste', 'الكنسة']);
+        rShots.forEach(function (n) { if (!shots[n[0]]) need.push('صورة ميزان ' + n[1]); });
         if (!s.cln) need.push('النضافة');
         if (s.cln === 'nok' && !s.clnWhat.length) need.push('إيه اللي مش نضيف');
         if (need.length) { self.setState({ roundErr: 'كل القياسات إجبارية · ناقص: ' + need.join('، ') }); return; }
@@ -1038,6 +1068,7 @@ class MixerApp extends AppRuntime.View {
         if (isWeigh) txt += ' · كنسة ' + s.wWaste + ' كجم';
         txt += s.cln === 'ok' ? ' · المعجن نضيف (EVT-CLN-CHK)' : s.cln === 'fix' ? ' · المعجن كان محتاج نضافة واتنضف (EVT-CLN-CHK)' : ' · المعجن محتاج نضافة: ' + s.clnWhat.join('، ') + evtTxt(EVT.CLN);
         if (isLast) txt += ' · رصيد سكرتة العجين آخر اليوم ' + s.wSak + ' كجم (رصيد بداية بكره، وبدأنا النهارده بـ ' + s.sakOpen + ')';
+        if (rShots.length) txt += ' · 📷 ' + shotsText(rShots.length);
         var oor = [];
         REF.z.forEach(function (t, i) { var v = parseFloat(s.zones[i]); if (!isNaN(v) && Math.abs(v - t) > 10) oor.push(zoneName(i) + ' ' + v + '°'); });
         if (Math.abs(parseFloat(s.speed) - REF.sp) > 3) oor.push('السرعة ' + s.speed);
@@ -1048,14 +1079,16 @@ class MixerApp extends AppRuntime.View {
         var nsp = isNaN(parseFloat(s.speed)) ? REF.sp : Math.round(((REF.sp * REF.n + parseFloat(s.speed)) / (REF.n + 1)) * 100) / 100;
         var nref = Object.assign({}, s.ref); nref[s.product] = { z: nz, sp: nsp, n: REF.n + 1 };
         if (oor.length) txt += ' · برة المدى: ' + oor.join('، ') + evtTxt(EVT.OOR);
-        self.commit({ ref: nref, sakClose: isLast ? s.wSak : s.sakClose, roundDone: true, roundHour: s.roundHour + 1, cln: '', clnWhat: [], zoneSel: -1, wSak: '', wWaste: '', weight: '', ovenShot: false, formShot: false, roundErr: '', prev: null }, txt);
+        self.commit({ ref: nref, sakClose: isLast ? s.wSak : s.sakClose, roundDone: true, roundHour: s.roundHour + 1, cln: '', clnWhat: [], zoneSel: -1, wSak: '', wWaste: '', weight: '', ovenShot: false, formShot: false, shots: dropShots('r'), roundErr: '', prev: null }, txt);
       },
       confirmCount: function () {
+        var cW = countItems.filter(function (c) { return c.weigh; }), cNo = cW.filter(function (c) { return !shots['c:' + c.key]; });
+        if (cNo.length) { self.setState({ countErr: 'ناقص صورة الميزان: ' + cNo.map(function (c) { return c.name; }).join('، ') }); return; }
         var st = Object.assign({}, s.stock);
         MAT_KEYS.forEach(function (k) { var v = parseFloat(s.count[k]); if (!isNaN(v)) st[k] = v; });
         var br = Object.assign({}, s.barrels);
         lineProducts.forEach(function (k) { if (!(s.barrels[k] > 0)) return; var v = parseFloat(s.count['b_' + k]); if (!isNaN(v)) br[k] = v; });
-        self.commit({ stock: st, barrels: br, prev: null, count: { flour: '', sugar: '', short: '', fruc: '', ghee: '', butter: '', honey: '', corn: '', orc: '' }, countSel: 0 }, 'اتسجل الجرد والرصيد اتظبط على الفعلي');
+        self.commit({ stock: st, barrels: br, prev: null, count: { flour: '', sugar: '', short: '', fruc: '', ghee: '', butter: '', honey: '', corn: '', orc: '' }, countSel: 0, shots: dropShots('c'), countErr: '' }, 'اتسجل الجرد والرصيد اتظبط على الفعلي' + (cW.length ? ' · 📷 ' + shotsText(cW.length) : ''));
       },
       undo: function () {
         if (!s.prev) return;

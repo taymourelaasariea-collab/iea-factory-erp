@@ -71,8 +71,9 @@ A starting point drawn from what the screens record. Nothing here has been imple
 | Quality and cleaning | quality hold, corrective action, cleaning check |
 | Platform | event, alert (new, seen, in progress, closed), alert recipient, audit entry |
 
-Three design points matter most:
+Four design points matter most:
 
 1. **Events are append-only.** An undo or correction adds a record and keeps the original.
 2. **Alerts go to roles, not people.** Resolve the recipients from current assignments when the event happens, then escalate by role.
 3. **Recipes need versions.** A past batch must keep the recipe it was made with.
+4. **Every weighing keeps its scale photo**, stored with the value, time and person.

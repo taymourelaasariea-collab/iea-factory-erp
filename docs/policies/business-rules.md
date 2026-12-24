@@ -53,6 +53,7 @@ Seven buses. Ibrahim (Baltan) and El Roby serve the wafer shift and are due at 6
 - The target piece weight is a maximum; up to 0.1 g below is accepted. Saib products have no weight check.
 - Oven zone and speed references are the long-term average of recorded values per product, with limits of ±10° and ±3.
 - Dough scrap is weighed only in the last round of the day, and becomes the next day's opening balance. Floor sweepings are weighed every 4 hours.
+- **Every weighing needs a photo of the scale reading** (owner, 24 December 2026), in every module: scrap, sweepings and waste, materials, packaging film, cartons and anything else. The weight cannot be saved without it. A zero weight needs no photo. Full sealed packs are counted, not weighed (our reading, not yet confirmed).
 - The mixer sees only materials he weighs himself from the preparation room, not the full recipe. Missing materials are requested from the warehouse.
 - Material flow: warehouse → preparation room → mixer. Pre-weighed portions: warehouse → weigh room → preparation room → mixer.
 - The production manager sets the required and minimum headcount per station. No move or break may take a station below its minimum.

@@ -209,30 +209,44 @@
 <div style="padding: 16px; display: flex; flex-direction: column; gap: 16px">
   <div style="font-size: 24px; font-weight: 700">عجنة رقم {{nextBatch}}</div>
   <div style="font-size: 15px; color: #5F5E58">{{productName}} · هيتخصم وزنة واحدة وخامات العجنة</div>
-  <details style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 16px; padding: 10px 14px">
-    <summary style="min-height: 44px; display: flex; align-items: center; font-size: 16px; font-weight: 700; cursor: pointer">اللي هتوزنه للعجنة من غرفة التحضير</summary>
-    <div style="display: flex; flex-direction: column; gap: 2px; padding-top: 6px">
-      <sc-for list="{{recipeRows}}" as="i" hint-placeholder-count="5">
-        <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 16px; padding: 6px 0; border-top: 1px solid #EFEDE7">
-          <span>{{i.name}}</span><span style="white-space: nowrap"><strong>{{i.kg}}</strong> كجم{{i.pack}}</span>
-        </div>
-      </sc-for>
-      <div style="font-size: 13px; color: #5F5E58; padding-top: 6px">الباقي جاي جاهز جوه الوزنة من غرفة الوزن</div>
-    </div>
-  </details>
+  <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px">
+    <div style="font-size: 17px; font-weight: 700">اللي هتوزنه للعجنة من غرفة التحضير</div>
+    <div style="font-size: 13px; color: #5F5E58; padding-bottom: 6px">مع كل وزنة صوّر الميزان والقراية باينة</div>
+    <sc-for list="{{recipeRows}}" as="i" hint-placeholder-count="5">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 52px; font-size: 16px; padding: 6px 0; border-top: 1px solid #EFEDE7">
+        <span>{{i.name}} · <strong>{{i.kg}}</strong> كجم{{i.pack}}</span>
+        <sc-if value="{{i.weigh}}" hint-placeholder-val="{{ true }}">
+          <button type="button" onClick="{{i.shot.snap}}" aria-label="{{i.shot.aria}}" style="flex: none; width: 132px; min-height: 52px; border-radius: 12px; border: 2px dashed {{i.shot.bd}}; background: {{i.shot.bg}}; color: {{i.shot.fg}}; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px"><span aria-hidden="true">{{i.shot.icon}}</span>{{i.shot.text}}</button>
+        </sc-if>
+        <sc-if value="{{i.whole}}" hint-placeholder-val="{{ false }}">
+          <span style="flex: none; width: 132px; font-size: 13px; color: #5F5E58">عبوات كاملة، من غير ميزان</span>
+        </sc-if>
+      </div>
+    </sc-for>
+    <div style="font-size: 13px; color: #5F5E58; padding-top: 6px">الباقي جاي جاهز جوه الوزنة من غرفة الوزن</div>
+  </div>
   <div style="font-size: 18px; font-weight: 700">سكرتة بسكوت كام كيلو؟</div>
   <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px">
     <sc-for list="{{scrapOpts}}" as="o" hint-placeholder-count="6">
       <button type="button" class="chip" onClick="{{o.pick}}" aria-pressed="{{o.on}}" aria-label="سكرتة بسكوت {{o.label}} كجم" style="min-height: 60px; font-size: 22px; padding: 0; background: {{o.bg}}; color: {{o.fg}}; border-color: {{o.bd}}">{{o.label}}</button>
     </sc-for>
   </div>
+  <sc-if value="{{hasScrap}}" hint-placeholder-val="{{ true }}">
+  <button type="button" onClick="{{shotScr.snap}}" aria-label="{{shotScr.aria}}" style="min-height: 52px; border-radius: 12px; border: 2px dashed {{shotScr.bd}}; background: {{shotScr.bg}}; color: {{shotScr.fg}}; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px"><span aria-hidden="true">{{shotScr.icon}}</span>{{shotScr.text}}</button>
+  </sc-if>
   <div style="font-size: 18px; font-weight: 700">سكرتة عجين كام كيلو؟</div>
   <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px">
     <sc-for list="{{scrapDOpts}}" as="o" hint-placeholder-count="6">
       <button type="button" class="chip" onClick="{{o.pick}}" aria-pressed="{{o.on}}" aria-label="سكرتة عجين {{o.label}} كجم" style="min-height: 60px; font-size: 22px; padding: 0; background: {{o.bg}}; color: {{o.fg}}; border-color: {{o.bd}}">{{o.label}}</button>
     </sc-for>
   </div>
+  <sc-if value="{{hasScrapD}}" hint-placeholder-val="{{ false }}">
+  <button type="button" onClick="{{shotScrD.snap}}" aria-label="{{shotScrD.aria}}" style="min-height: 52px; border-radius: 12px; border: 2px dashed {{shotScrD.bd}}; background: {{shotScrD.bg}}; color: {{shotScrD.fg}}; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px"><span aria-hidden="true">{{shotScrD.icon}}</span>{{shotScrD.text}}</button>
+  </sc-if>
   <div style="font-size: 14px; color: #5F5E58">كجم · إجمالي السكرتة في العجنة {{scrapTotal}} كجم</div>
+  <sc-if value="{{batErr}}" hint-placeholder-val="{{ false }}">
+    <div role="alert" style="text-align: center; color: #A11E14; font-size: 15px; font-weight: 600">{{batErr}}</div>
+  </sc-if>
   <button type="button" onClick="{{confirmBatch}}" style="height: 72px; border-radius: 18px; border: none; background: #0E6B63; color: #FFFFFF; font-size: 22px; font-weight: 700">تسجيل العجنة</button>
 </div>
 </sc-if>
@@ -261,7 +275,12 @@
   </sc-if>
   <div style="position: sticky; bottom: {{kpBottom}}; z-index: 4; margin: 0 -16px -16px; padding: 10px 16px 12px; background: #F4F3EF; border-top: 1px solid #D9D7D0; box-shadow: 0 -6px 14px rgba(27, 27, 24, 0.08); display: flex; flex-direction: column; gap: 8px">
   <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 15px; color: #5F5E58"><span style="font-size: 16px; font-weight: 700; color: #1B1B18">{{addMatName}} · الكمية ({{addUnit}})</span><span>الرصيد: <strong style="color: #1B1B18">{{adjNow}}</strong></span></div>
-  <div style="height: 56px; box-sizing: border-box; border: 2px solid #0E6B63; border-radius: 14px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700; color: {{addQtyColor}}">{{addQtyShow}}</div>
+  <div style="display: flex; gap: 8px; align-items: stretch">
+  <div style="flex: 1 1 0; min-width: 0; height: 56px; box-sizing: border-box; border: 2px solid #0E6B63; border-radius: 14px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700; color: {{addQtyColor}}">{{addQtyShow}}</div>
+  <sc-if value="{{adjWeigh}}" hint-placeholder-val="{{ false }}">
+  <button type="button" onClick="{{shotAdj.snap}}" aria-label="{{shotAdj.aria}}" style="flex: 1 1 0; min-width: 0; min-height: 52px; border-radius: 12px; border: 2px dashed {{shotAdj.bd}}; background: {{shotAdj.bg}}; color: {{shotAdj.fg}}; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px"><span aria-hidden="true">{{shotAdj.icon}}</span>{{shotAdj.text}}</button>
+  </sc-if>
+  </div>
   <sc-if value="{{addErr}}" hint-placeholder-val="{{ false }}">
     <div role="alert" style="text-align: center; color: #A11E14; font-size: 15px; font-weight: 600">{{addErr}}</div>
   </sc-if>
@@ -870,6 +889,7 @@
         <span style="font-size: 11px; font-weight: 600; text-align: center">{{avgNote}}</span>
       </div>
     </div>
+    <button type="button" onClick="{{shotWt.snap}}" aria-label="{{shotWt.aria}}" style="min-height: 52px; border-radius: 12px; border: 2px dashed {{shotWt.bd}}; background: {{shotWt.bg}}; color: {{shotWt.fg}}; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px"><span aria-hidden="true">{{shotWt.icon}}</span>{{shotWt.text}}</button>
     <sc-if value="{{zpOpen2}}" hint-placeholder-val="{{ false }}">
       <div style="border: 2px solid #0E6B63; border-radius: 14px; padding: 10px; background: #F1F8F7; display: flex; flex-direction: column; gap: 8px">
         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
@@ -911,18 +931,24 @@
   <sc-if value="{{isWeighRound}}" hint-placeholder-val="{{ true }}">
   <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
     <div style="font-size: 17px; font-weight: 700">{{weighTitle}}</div>
-    <div style="font-size: 14px; color: #5F5E58">الكنسة: اوزن اللي اتجمع من آخر وزنة</div>
+    <div style="font-size: 14px; color: #5F5E58">الكنسة: اوزن اللي اتجمع من آخر وزنة، وصوّر الميزان والقراية باينة</div>
     <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
       <sc-if value="{{isLastRound}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 8px">
       <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #5F5E58">
         سكرتة العجين الفاضلة (كجم)
         <input class="field" inputmode="numeric" value="{{wSak}}" onChange="{{setWSak}}" style="border-color: {{wSakBd}}">
       </label>
+      <button type="button" onClick="{{shotSak.snap}}" aria-label="{{shotSak.aria}}" style="min-height: 52px; border-radius: 12px; border: 2px dashed {{shotSak.bd}}; background: {{shotSak.bg}}; color: {{shotSak.fg}}; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px"><span aria-hidden="true">{{shotSak.icon}}</span>{{shotSak.text}}</button>
+      </div>
       </sc-if>
+      <div style="display: flex; flex-direction: column; gap: 8px">
       <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #5F5E58">
         الكنسة (كجم)
         <input class="field" inputmode="numeric" value="{{wWaste}}" onChange="{{setWWaste}}" style="border-color: {{wWasteBd}}">
       </label>
+      <button type="button" onClick="{{shotWaste.snap}}" aria-label="{{shotWaste.aria}}" style="min-height: 52px; border-radius: 12px; border: 2px dashed {{shotWaste.bd}}; background: {{shotWaste.bg}}; color: {{shotWaste.fg}}; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px"><span aria-hidden="true">{{shotWaste.icon}}</span>{{shotWaste.text}}</button>
+      </div>
     </div>
     <div style="font-size: 13px; color: #0E6B63; font-weight: 600">سكرتة العجين: بدأنا النهارده برصيد امبارح {{sakOpen}} كجم، وبتترجع في الشغل. بتتوزن مرة واحدة في آخر لفة، واللي فاضل بيبقى رصيد بداية بكره.</div>
   </div>
@@ -955,7 +981,7 @@
 <sc-if value="{{isCount}}" hint-placeholder-val="{{ false }}">
 <div style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
   <div style="font-size: 24px; font-weight: 700">جرد نص اليوم</div>
-  <div style="font-size: 14px; color: #5F5E58">اكتب العدد الفعلي. السيستم بيقارنه بالمحسوب.</div>
+  <div style="font-size: 14px; color: #5F5E58">اكتب العدد الفعلي. السيستم بيقارنه بالمحسوب. واللي بالكيلو صوّر الميزان معاه.</div>
   <div style="font-size: 19px; font-weight: 700; padding-top: 4px; border-bottom: 2px solid #0E6B63; padding-bottom: 6px">الخامات</div>
   <sc-for list="{{countMats}}" as="c" hint-placeholder-count="4">
     <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
@@ -964,6 +990,9 @@
         <span style="font-weight: 500; color: #5F5E58; font-size: 14px">المحسوب: {{c.calc}} {{c.unit}}</span>
       </div>
       <button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" aria-label="{{c.name}}" style="height: 52px; border-radius: 12px; border: 2px solid {{c.bd}}; background: {{c.bg}}; font-size: 24px; font-weight: 700; color: {{c.fg}}">{{c.show}}</button>
+      <sc-if value="{{c.weigh}}" hint-placeholder-val="{{ false }}">
+      <button type="button" onClick="{{c.shot.snap}}" aria-label="{{c.shot.aria}}" style="min-height: 52px; border-radius: 12px; border: 2px dashed {{c.shot.bd}}; background: {{c.shot.bg}}; color: {{c.shot.fg}}; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px"><span aria-hidden="true">{{c.shot.icon}}</span>{{c.shot.text}}</button>
+      </sc-if>
       <div style="font-size: 14px; font-weight: 600; color: {{c.diffColor}}">{{c.diff}}</div>
     </div>
   </sc-for>
@@ -988,6 +1017,9 @@
       </sc-for>
     </div>
   </div>
+  <sc-if value="{{countErr}}" hint-placeholder-val="{{ false }}">
+    <div role="alert" style="text-align: center; color: #A11E14; font-size: 15px; font-weight: 600">{{countErr}}</div>
+  </sc-if>
   <button type="button" onClick="{{confirmCount}}" style="height: 64px; border-radius: 18px; border: none; background: #0E6B63; color: #FFFFFF; font-size: 21px; font-weight: 700">حفظ الجرد</button>
 </div>
 </sc-if>

@@ -12,7 +12,7 @@ Demo PINs: 12345 opens on this device. The other PINs in `USERS` show the "regis
 | `line` | Choose S1, S2 or WF | — |
 | `home` | Tiles, line status, net running time, stops, log, preparation room balance | — |
 | `plan` | Today's plan (`planTab: 'day'`) and the week; confirm; request materials | `EVT-PLN-ACK`, `EVT-STK-REQ`, `EVT-PLN-LAG` |
-| `batch` | Record a batch and its scrap | `EVT-STK-LOW` |
+| `batch` | Weigh the batch materials, record the batch and its scrap | `EVT-STK-LOW` |
 | `change` | Change product, and what happened to old portions | — |
 | `round` | Oven zones, speed, weight, cleaning, sweepings | `EVT-QC-OOR`, `EVT-CLN-CHK`, `EVT-CLN-NOK` |
 | `count`, `stock` | Count three times a day; adjust a balance | `EVT-STK-LOW` |
@@ -39,6 +39,7 @@ Demo PINs: 12345 opens on this device. The other PINs in `USERS` show the "regis
 ## Behaviour to know
 
 - **Crew attendance starts as absent.** `state.att` holds `غايب` for everyone except people on approved leave (`null`), and the mixer marks each person present. Someone added from a bus or the labour pool enters as present. Once present, a worker cannot go back to absent: the chip is grey and only shows a message. A mistaken tap is reversed with the undo that appears right after it. The gate app works the other way: bus riders start as present.
+- **Scale photos.** Every weighing needs one before it can be saved. `state.shots` holds them by key: `b:` batch, `r:` round, `a:` balance change, `c:` count. `shotOf()` builds the button and `dropShots()` clears a group after saving. `PACK_KG` marks full packs, which are counted instead of weighed. The prototype only marks the photo as taken; it does not open the camera.
 - **Leaving without permission** (`NOPERM`) counts entirely as lateness, unlike the other exits, which count only the time over the limit. It sends `EVT-ATT-NOP` on leaving and on return.
 - The PIN pad logs in on the fifth digit, with no enter button. The gate and production manager apps do the same.
 - `checkAlerts()` runs every 10 seconds. It decides when a round or count is due and plays the sounds.
@@ -60,4 +61,4 @@ Plan, batch times, stock balances in the preparation room, past penalties and le
 1. Load products, people and plan from the database.
 2. Replace `commit()` with an event written to an offline queue.
 3. Move the stock, lag and range checks to the server and keep a copy on the phone for immediate feedback.
-4. Store oven and moulding photos.
+4. Open the camera, and store oven, moulding and scale photos.
