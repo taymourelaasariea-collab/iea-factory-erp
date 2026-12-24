@@ -42,6 +42,12 @@
   </sc-if>
 
   <main style="flex: 1 1 auto; overflow-y: auto; padding: 14px 14px 18px; display: flex; flex-direction: column; gap: 12px">
+    <sc-if value="{{ lvToast }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="position: sticky; top: 0; z-index: 4; background: #1B1B18; color: #FFFFFF; border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px">
+        <span>{{ lvToast }}</span>
+        <button type="button" onClick="{{ lvUndo }}" style="flex: 0 0 auto; min-height: 44px; padding: 0 14px; border-radius: 10px; border: none; background: #FFFFFF; color: #1B1B18; font-size: 14px; font-weight: 700">تراجع</button>
+      </div>
+    </sc-if>
 
     <sc-if value="{{ isNight }}" hint-placeholder-val="{{ false }}">
       <section class="card" style="display: flex; flex-direction: column; gap: 8px; padding: 22px 18px">
@@ -53,6 +59,67 @@
 
     <sc-if value="{{ isToday }}" hint-placeholder-val="{{ true }}">
       <div style="display: flex; flex-direction: column; gap: 12px">
+        <section aria-labelledby="lv-h" style="display: flex; flex-direction: column; gap: 10px; text-align: center">
+          <h2 id="lv-h" style="margin: 0; font-size: 17px; font-weight: 700; color: {{ lvHeadFg }}">{{ lvHead }}</h2>
+    <sc-for list="{{lvIn}}" as="r" hint-placeholder-count="2">
+      <div style="background: #FFFFFF; border: 2px solid {{r.bd}}; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 17px; font-weight: 700">{{r.who}}</div>
+        <div style="font-size: 13px; color: #5F5E58">{{r.job}}</div>
+        <div style="font-size: 15px; font-weight: 700">{{r.what}}</div>
+        <div style="background: {{r.sbg}}; color: {{r.sfg}}; border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 700">{{r.state}}</div>
+        <sc-if value="{{r.bal}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px">{{r.bal}}</div></sc-if>
+        <sc-if value="{{r.sub}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px">{{r.sub}}</div></sc-if>
+        <div style="font-size: 13px; color: #5F5E58">{{r.hist}}</div>
+        <sc-if value="{{r.next}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #5F5E58">{{r.next}}</div></sc-if>
+        <sc-if value="{{r.warn}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 14px; font-weight: 600">{{r.warn}}</div></sc-if>
+        <sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; gap: 8px">
+            <button type="button" onClick="{{r.ok}}" style="flex: 2 1 0; min-height: 52px; border-radius: 14px; border: none; padding: 4px 8px; background: {{r.okBg}}; color: #FFFFFF; font-size: 15px; font-weight: 700; font-family: inherit">{{r.okLabel}}</button>
+            <button type="button" onClick="{{r.no}}" style="flex: 1 1 0; min-height: 52px; border-radius: 14px; border: 2px solid #E7B4AE; background: #FFFFFF; color: #A11E14; font-size: 15px; font-weight: 700; font-family: inherit">ارفض</button>
+          </div>
+          <sc-if value="{{r.rejecting}}" hint-placeholder-val="{{ false }}">
+            <div style="font-size: 14px; font-weight: 700">سبب الرفض؟</div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{r.reasons}}" as="c" hint-placeholder-count="4">
+                <button type="button" onClick="{{c.pick}}" style="min-height: 48px; border-radius: 14px; border: 2px solid #E7B4AE; background: #FFFFFF; color: #A11E14; font-size: 14px; font-weight: 600; font-family: inherit">{{c.name}}</button>
+              </sc-for>
+            </div>
+          </sc-if>
+        </sc-if>
+      </div>
+    </sc-for>
+          <button type="button" onClick="{{ lvToggle }}" aria-expanded="{{ lvOpen }}" style="border: 1px solid #0E6B63; background: #FFFFFF; color: #0E6B63; min-height: 44px; border-radius: 10px; padding: 0 12px; font-size: 14px; font-weight: 700">{{ lvWayLabel }}</button>
+          <sc-if value="{{ lvOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size: 13px; color: #5F5E58">إجازات المشرفين والمهندسين والإداريين والمديرين لازم توصلك في الآخر. إجازات العمال بيعتمدها مدير إدارتهم.</div>
+    <sc-for list="{{lvWay}}" as="r" hint-placeholder-count="2">
+      <div style="background: #FFFFFF; border: 2px solid {{r.bd}}; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 17px; font-weight: 700">{{r.who}}</div>
+        <div style="font-size: 13px; color: #5F5E58">{{r.job}}</div>
+        <div style="font-size: 15px; font-weight: 700">{{r.what}}</div>
+        <div style="background: {{r.sbg}}; color: {{r.sfg}}; border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 700">{{r.state}}</div>
+        <sc-if value="{{r.bal}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px">{{r.bal}}</div></sc-if>
+        <sc-if value="{{r.sub}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px">{{r.sub}}</div></sc-if>
+        <div style="font-size: 13px; color: #5F5E58">{{r.hist}}</div>
+        <sc-if value="{{r.next}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #5F5E58">{{r.next}}</div></sc-if>
+        <sc-if value="{{r.warn}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A11E14; font-size: 14px; font-weight: 600">{{r.warn}}</div></sc-if>
+        <sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; gap: 8px">
+            <button type="button" onClick="{{r.ok}}" style="flex: 2 1 0; min-height: 52px; border-radius: 14px; border: none; padding: 4px 8px; background: {{r.okBg}}; color: #FFFFFF; font-size: 15px; font-weight: 700; font-family: inherit">{{r.okLabel}}</button>
+            <button type="button" onClick="{{r.no}}" style="flex: 1 1 0; min-height: 52px; border-radius: 14px; border: 2px solid #E7B4AE; background: #FFFFFF; color: #A11E14; font-size: 15px; font-weight: 700; font-family: inherit">ارفض</button>
+          </div>
+          <sc-if value="{{r.rejecting}}" hint-placeholder-val="{{ false }}">
+            <div style="font-size: 14px; font-weight: 700">سبب الرفض؟</div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{r.reasons}}" as="c" hint-placeholder-count="4">
+                <button type="button" onClick="{{c.pick}}" style="min-height: 48px; border-radius: 14px; border: 2px solid #E7B4AE; background: #FFFFFF; color: #A11E14; font-size: 14px; font-weight: 600; font-family: inherit">{{c.name}}</button>
+              </sc-for>
+            </div>
+          </sc-if>
+        </sc-if>
+      </div>
+    </sc-for>
+          </sc-if>
+        </section>
         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
           <div class="card" style="display: flex; flex-direction: column; gap: 2px">
             <div style="font-size: 13px; color: #5F5E58">حاضرين</div>
@@ -154,7 +221,7 @@
           <div style="background: #FBE9E7; color: #A11E14; border-radius: 12px; padding: 10px 12px; font-size: 14px">محمد عبد الله عبد الحليم (طحن سكر) فاتته عربية الشيخ مصطفى ووصل لوحده 8:22، وسادة 2 فضل ناقص عامل ساعة إلا تمن.</div>
           <div style="background: #FDF0DC; color: #8A4500; border-radius: 12px; padding: 10px 12px; font-size: 14px">عمر عوض محمد زاد عن ساعة البريك بـ 12 دقيقة، وهتتحسب عليه تأخير.</div>
           <div style="background: #FDF0DC; color: #8A4500; border-radius: 12px; padding: 10px 12px; font-size: 14px">مكتب البراء بعت الـ 11 كاملين، منهم 6 جداد.</div>
-          <div style="background: #FDF0DC; color: #8A4500; border-radius: 12px; padding: 10px 12px; font-size: 14px">3 طلبات إجازة مستنية، واحد منهم عندك (5 أيام · عمر عوض محمد).</div>
+          <sc-if value="{{ lvAct }}" hint-placeholder-val="{{ true }}"><div style="background: #FDF0DC; color: #8A4500; border-radius: 12px; padding: 10px 12px; font-size: 14px">{{ lvAct }}</div></sc-if>
           <div style="background: #E6EEF8; color: #1D4E89; border-radius: 12px; padding: 10px 12px; font-size: 14px">الـ HR: عاملين جداد اتضافوا من البوابة على عربية سمير رجب ومستنيين اعتماد. وواحد اتعلّم إنه بطّل ييجي من 12/12، فمبقاش بيتحسب غايب.</div>
         </section>
       </div>

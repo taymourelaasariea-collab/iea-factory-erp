@@ -4,3 +4,4 @@ a{color:#0E6B63}a:hover{color:#094C46}
 .card{background:#FFFFFF;border:1px solid #E3E1DA;border-radius:16px;padding:14px 16px;box-sizing:border-box}
 .guess{background:#FDF0DC;color:#8A4500;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;white-space:nowrap}
 button{font-family:inherit}
+.chip{border-radius:14px;min-height:52px;font-size:17px;font-weight:600;border:2px solid #D9D7D0;padding:0 12px}
