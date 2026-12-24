@@ -122,11 +122,30 @@ All empty (0 rows). That's correct.
 
 ## 5. Apply the seed
 
-**Single path, Node script.** Requires Node 20+ (in `package.json` engines) and the **service_role** key — the **secret** one from Settings → API (NOT the anon public key).
+**Single path, Node script.** Requires Node 20+ (in `package.json` engines) and the **secret key** from Settings → API (the one that bypasses RLS — NOT the publishable key).
+
+### 5.1. Set up `.env`
 
 ```bash
-export SUPABASE_URL=https://xxxxxx.supabase.co
-export SUPABASE_SERVICE_ROLE=eyJ...        # SECRET — never commit, never share
+cp .env.example .env
+# open .env in your editor, fill in the three REPLACE_ME values
+```
+
+`.env` is gitignored. `.env.example` (the template) is committed.
+
+### 5.2. Run the seed
+
+```bash
+node --env-file=.env scripts/apply_seed.mjs
+```
+
+That's it — Node 20+ reads `.env` natively via `--env-file`. No dotenv library needed.
+
+If you prefer exporting manually:
+
+```bash
+export SUPABASE_URL="https://xxxxxx.supabase.co"
+export SUPABASE_SERVICE_ROLE="your-secret-key"
 node scripts/apply_seed.mjs
 ```
 

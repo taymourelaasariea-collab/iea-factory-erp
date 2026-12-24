@@ -3,4 +3,5 @@ Thumbs.db
 ~$*.xlsx
 node_modules/
 .env*
+!.env.example
 __pycache__/
