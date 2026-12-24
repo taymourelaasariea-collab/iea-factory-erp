@@ -310,7 +310,10 @@ create index events_cancels_idx      on events(cancels_event_id);
 -- JSONB path indexes for frequent filters (add more as query patterns emerge)
 create index events_payload_person_idx on events((payload->>'person_id'));
 create index events_payload_bus_idx    on events((payload->>'bus_id'));
-create index events_payload_day_idx    on events((at_server::date));
+-- "events today (Cairo)" index. Must specify a literal timezone so the whole
+-- expression is IMMUTABLE — timestamptz::date is only STABLE (depends on
+-- session TimeZone), which Postgres rejects for index expressions.
+create index events_day_cairo_idx      on events((( at_server at time zone 'Africa/Cairo' )::date));
 
 -- Updated-at triggers --------------------------------------------------------
 create or replace function set_updated_at() returns trigger
