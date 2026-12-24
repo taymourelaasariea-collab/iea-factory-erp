@@ -182,7 +182,7 @@ function lvCard(self, r, p, mine, act, crowd, decide) {
 function lvNextDay(o, p) { while (lvRest(o, p)) o++; return o; }
 function lvDemo(id, who, type, start, days, at, sub, hist) { var p = lvPerson(who), steps = lvSteps(p); return { id: id, who: who, name: p.name, job: p.job, type: type, start: start, days: days, sub: sub, steps: steps, at: at, no: '', by: who, acts: steps.slice(0, at), hist: hist }; }
 class AttendanceDashboard extends AppRuntime.View {
-  constructor(p) { super(p); this.state = { tab: 'today', gf: 'all', shift: 'day', person: null, bus: null, hist: [], lvRej: 0, lvOpen: false, lvToast: '', lvPrev: null,
+  constructor(p) { super(p); this.state = { tab: 'today', gf: 'all', shift: 'day', person: null, bus: null, hist: [], askOut: false, out: false, lvRej: 0, lvOpen: false, lvToast: '', lvPrev: null,
     lvs: [lvDemo(1, 'FN', 'سنوية', lvNextDay(12), 1, 3, 'سهام عبد العاطي', ['طلب شخصي امبارح', 'محمود سلومة وافق', 'م. أحمد قطب وافق', 'ياسمين أشرف وافقت 9:20 (الرصيد والمستندات تمام)']),
       lvDemo(2, 'PL', 'سنوية', lvNextDay(11, LV_STAFF.PL), 2, 1, '', ['طلب شخصي امبارح', 'ياسمين أشرف وافقت 9:35 (الرصيد والمستندات تمام)']),
       lvDemo(3, 'KS', 'عارضة', 0, 1, 0, '', ['طلب شخصي 7:05']),
@@ -221,8 +221,9 @@ class AttendanceDashboard extends AppRuntime.View {
     c.streakOn = c.streak >= 3; c.restOn = !!c.rest; c.brkColor = /زاد/.test(c.brk) ? '#A11E14' : '#1B1B18'; c.noPens = !c.pens.length;
     return c;
   }
-  go(next) { const s = this.state; this.setState({ ...next, hist: s.hist.concat([{ tab: s.tab, shift: s.shift, gf: s.gf, person: s.person, bus: s.bus }]) }); }
-  back() { const h = this.state.hist; if (!h.length) return; this.setState({ ...h[h.length - 1], hist: h.slice(0, -1) }); }
+  go(next) { const s = this.state; this.setState({ ...next, askOut: false, hist: s.hist.concat([{ tab: s.tab, shift: s.shift, gf: s.gf, person: s.person, bus: s.bus }]) }); }
+  back() { const h = this.state.hist; if (!h.length) return; this.setState({ ...h[h.length - 1], hist: h.slice(0, -1), askOut: false }); }
+  home() { this.setState({ tab: 'today', gf: 'all', shift: 'day', person: null, bus: null, lvToast: '', hist: [], askOut: false }); }
   lvVals() {
     const s = this.state, wait = s.lvs.filter((r) => lvWaits(r) && r.steps[r.at] === 'GM'), way = s.lvs.filter((r) => wait.indexOf(r) < 0), going = way.filter(lvWaits).length;
     const decide = (n, text, ev) => this.setState({ lvs: s.lvs.map((r) => r.id === n.id ? n : r), lvPrev: s.lvs, lvRej: 0, lvToast: text + ' · ' + ev.code + ' ← ' + ev.to });
@@ -332,7 +333,11 @@ class AttendanceDashboard extends AppRuntime.View {
     ];
     return { ...this.lvVals(), shifts, isDay: day, isNight: !day, tabs, isToday: day && !pv && !bv && tab === 'today', isLate: day && !pv && !bv && tab === 'late', isGate: day && !pv && !bv && tab === 'gate', isMonth: day && !pv && !bv && tab === 'month', isBus: day && bv, busV: bv ? this.busView(this.state.bus) : null, isCard: day && pv, card: pv ? this.cardFor(this.state.person) : null,
       goLate: () => this.go({ tab: 'late' }), goBack: () => this.back(),
-      backLabel: this.state.hist.length ? 'رجوع' : 'القايمة', backFg: this.state.hist.length ? '#0E6B63' : '#5F5E58', buses, areas, absent, late, gateRows, filters, days, daysLabel, watch };
+      isOut: this.state.out, inApp: !this.state.out, backTo: '', backAria: 'رجوع خطوة',
+      backOff: !this.state.hist.length ? 'true' : 'false', backBd: !this.state.hist.length ? '#E3E1DA' : '#D9D7D0', backBg: !this.state.hist.length ? '#F4F3EF' : '#FFFFFF', backFg: !this.state.hist.length ? '#77756D' : '#1B1B18',
+      homeOff: !this.state.hist.length ? 'true' : 'false', homeBd: !this.state.hist.length ? '#E3E1DA' : '#D9D7D0', homeBg: !this.state.hist.length ? '#F4F3EF' : '#FFFFFF', homeFg: !this.state.hist.length ? '#77756D' : '#1B1B18',
+      exitAsk: this.state.askOut, askExit: () => this.setState({ askOut: true }), exitNo: () => this.setState({ askOut: false }), comeIn: () => this.setState({ out: false }),
+      navHome: () => this.home(), logout: () => { this.home(); this.setState({ out: true }); }, buses, areas, absent, late, gateRows, filters, days, daysLabel, watch };
   }
 }
 

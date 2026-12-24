@@ -499,7 +499,7 @@ function initState() {
   var cnt = {}, wf = people.filter(function (p) { return p.st === 'WF-OVN' && p.role !== 'MIX'; });
   people.forEach(function (p) { p.brk = null; }); // البريك مرن (ساعة في أي وقت) لحد ما المدير يثبّت ميعاد
   return {
-    screen: 'login', nav: [], pin: '', pinErr: '', online: true, toast: '', prev: null,
+    screen: 'login', nav: [], pin: '', pinErr: '', askOut: '', online: true, toast: '', prev: null,
     people: people, stations: JSON.parse(JSON.stringify(STATIONS)), leads: LEADS.slice(),
     stSel: 'S1-MIX', psId: '', psSt: '', psTask: '', psNote: '', psErr: '', stAddErr: '',
     supTab: 'sup', fillId: 0, fillPick: [], fillErr: '',
@@ -1402,8 +1402,14 @@ class ProductionManagerApp extends AppRuntime.View {
       isIn: s.screen !== 'login', isLogin: s.screen === 'login', isHome: s.screen === 'home',
       netBg: s.online ? '#E8F3EC' : '#FDF0DC', netFg: s.online ? '#1F6A34' : '#8A4500', netDot: s.online ? '#1F7A3A' : '#C26A00', netText: s.online ? 'متصل' : 'مفيش نت',
       gmBanners: gmBanners,
-      showBack: s.screen !== 'home' && s.screen !== 'login', backTo: BACK_NAMES[s.nav[s.nav.length - 1]] || 'للرئيسية',
+      backTo: s.screen === 'home' ? '' : BACK_NAMES[s.nav[s.nav.length - 1]] || 'للرئيسية', backAria: 'رجوع خطوة',
+      backOff: s.screen === 'home' ? 'true' : 'false', backBd: s.screen === 'home' ? '#E3E1DA' : '#D9D7D0', backBg: s.screen === 'home' ? '#F4F3EF' : '#FFFFFF', backFg: s.screen === 'home' ? '#77756D' : '#1B1B18',
+      homeOff: s.screen === 'home' ? 'true' : 'false', homeBd: s.screen === 'home' ? '#E3E1DA' : '#D9D7D0', homeBg: s.screen === 'home' ? '#F4F3EF' : '#FFFFFF', homeFg: s.screen === 'home' ? '#77756D' : '#1B1B18',
+      exitAsk: s.askOut === s.screen, askExit: function () { self.setState({ askOut: s.screen }); }, exitNo: function () { self.setState({ askOut: '' }); },
+      navHome: function () { if (s.screen !== 'home') self.setState({ screen: 'home', nav: [], askOut: '', fillId: 0, fillPick: [], fillErr: '', pnWho: '', pnType: '', pnPen: '', pnErr: '', mntAlt: null, hrBad: null, toast: '' }); },
       goBack: function () {
+        if (s.screen === 'home') return;
+        if (s.askOut) self.setState({ askOut: '' });
         if (s.screen === 'sup' && s.fillId) { self.setState({ fillId: 0, fillPick: [], fillErr: '' }); return; }
         if (s.screen === 'pn' && s.pnTab === 'new' && s.pnWho) { self.setState({ pnWho: '', pnType: '', pnPen: '', pnErr: '' }); return; }
         if (s.screen === 'mnt' && s.mntTab === 'plan' && s.mntAlt) { self.setState({ mntAlt: null }); return; }
@@ -1415,7 +1421,7 @@ class ProductionManagerApp extends AppRuntime.View {
       shortText: underMin.length ? 'تحت الحد الأدنى: ' + underMin.map(stName).join('، ') : (shorts.length ? 'ناقص: ' + shorts.map(stName).join('، ') : 'كل المواقع مكتملة'),
       shortFg: underMin.length ? '#A11E14' : (shorts.length ? '#8A4500' : '#1F6A34'),
       goAtt: goT('att'), tiles: tiles,
-      logout: function () { self.setState({ screen: 'login', nav: [], pin: '', toast: '' }); },
+      logout: function () { self.setState({ screen: 'login', nav: [], pin: '', toast: '', askOut: '' }); },
       // التوزيع
       isDist: s.screen === 'dist', halls: halls, poolPeople: poolPeople, poolCount: inSt('POOL').length + ' شخص',
       isStation: s.screen === 'station', stName: so.name, stInfo: s.stSel + ' · المشرف: ' + so.sup + ' · المهندس: ' + so.eng,

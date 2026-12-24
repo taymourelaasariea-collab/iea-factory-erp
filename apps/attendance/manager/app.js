@@ -189,14 +189,15 @@ var LV_MGRS = { QT: 'PRD-2-MGR · إدارة الإنتاج', PL: 'PLN-2-MGR', H
 function lvP(id) { return LV_WRK[id] ? Object.assign({ id: id }, LV_WRK[id]) : lvPerson(id); }
 function lvDemo(id, who, type, start, days, at, sub, hist) { var p = lvP(who), steps = lvSteps(p); return { id: id, who: who, name: p.name, job: p.job, type: type, start: start, days: days, sub: sub, steps: steps, at: at, no: '', by: LV_WRK[who] ? p.up[0] : who, acts: steps.slice(0, at), hist: hist }; }
 class AttendanceManagerBoard extends AppRuntime.View {
-  constructor(p) { super(p); this.state = { person: null, hist: [], lv: false, me: 'QT', lf: LF0, lvRej: 0, lvToast: '', lvPrev: null,
+  constructor(p) { super(p); this.state = { person: null, hist: [], askOut: false, out: false, lv: false, me: 'QT', lf: LF0, lvRej: 0, lvToast: '', lvPrev: null,
     lvs: [lvDemo(1, 'W1', 'سنوية', lvNextDay(20), 5, 1, '', ['طلبتها فاطمة ناصر امبارح', 'فاطمة ناصر وافقت']),
       lvDemo(2, 'W2', 'سنوية', lvNextDay(8), 2, 1, '', ['طلبتها سهام عبد العاطي امبارح', 'سهام عبد العاطي وافقت']),
       lvDemo(3, 'AK', 'سنوية', lvNextDay(20), 3, 1, 'م. نبيل', ['طلب شخصي 8:10', 'م. إكرامي وافق 8:50']),
       lvDemo(4, 'RH', 'سنوية', lvNextDay(13), 2, 0, 'رجب أبو خليفة', ['طلب شخصي 9:00']),
       lvDemo(5, 'KS', 'عارضة', 0, 1, 0, '', ['طلب شخصي 7:05'])] }; }
-  go(next) { const s = this.state; this.setState({ lvToast: '', ...next, hist: s.hist.concat([{ person: s.person, lv: s.lv, me: s.me }]) }); }
-  back() { const h = this.state.hist; if (!h.length) return; this.setState({ ...h[h.length - 1], lvToast: '', hist: h.slice(0, -1) }); }
+  go(next) { const s = this.state; this.setState({ lvToast: '', ...next, askOut: false, hist: s.hist.concat([{ person: s.person, lv: s.lv, me: s.me }]) }); }
+  back() { const h = this.state.hist; if (!h.length) return; this.setState({ ...h[h.length - 1], lvToast: '', hist: h.slice(0, -1), askOut: false }); }
+  home() { this.setState({ person: null, lv: false, me: 'QT', lvToast: '', hist: [], askOut: false }); }
   cardFor(n) {
     const C = { g: ['#E8F3EC','#1F6A34'], a: ['#FDF0DC','#8A4500'], r: ['#FBE9E7','#A11E14'], b: ['#E6EEF8','#1D4E89'], n: ['#EFEDE7','#3D3C38'] };
     const base = { code: 'لسه مفيش كشف لعربيته', job: 'عامل', place: '', bus: 'عربية', shift: 'السادة 7:30', st: 'جوه المصنع', stc: 'g', week: 'ححححححح', present: '14 من 14 يوم', late: 'ولا مرة', absent: 'ولا يوم', perms: 'ولا إذن', streak: 0, brk: '30 من 60 دقيقة', pray: '1 من 2', rest: '', early: 'ولا مرة', ot: 'مفيش', ent: 21, absYear: '0 يوم', dedDays: 0, hired: '3/2022', svc: '4 سنين خدمة', sup: 'محمود سلومة (رئيس الوردية)', mgr: 'م. أحمد قطب (مدير الإنتاج)',
@@ -266,10 +267,14 @@ class AttendanceManagerBoard extends AppRuntime.View {
       { name: 'مروان سيد فخري', role: 'تقفيل كراتين + تعبئة · عربية الروبي', detail: 'خرج 10:34 من غير إذن · الـ HR اتبلغ', status: 'انصراف بدري', ...red, detailColor: '#5F5E58' }
     ];
     people.forEach((p) => { p.open = () => this.go({ person: p.name }); });
-    const pv = !!this.state.person, hl = this.state.hist.length;
+    const pv = !!this.state.person;
     const cd = pv ? this.cardFor(this.state.person) : null, nx = pv ? this.state.lvs.filter((r) => r.name === this.state.person && r.start > 0)[0] : null;
     if (nx) cd.nextLeave = nx.type + ' ' + lvDays(nx.days) + ' من ' + calName(nx.start) + ' · ' + lvState(nx);
-    return { ...this.lvVals(), areas, people, isDash: !pv && !this.state.lv, isCard: pv, card: cd, goBack: () => this.back(), backLabel: hl ? 'رجوع' : 'القايمة', backFg: hl ? '#0E6B63' : '#5F5E58' };
+    return { ...this.lvVals(), areas, people, isDash: !pv && !this.state.lv, isCard: pv, card: cd, goBack: () => this.back(), isOut: this.state.out, inApp: !this.state.out, backTo: '', backAria: 'رجوع خطوة',
+      backOff: !this.state.hist.length ? 'true' : 'false', backBd: !this.state.hist.length ? '#E3E1DA' : '#D9D7D0', backBg: !this.state.hist.length ? '#F4F3EF' : '#FFFFFF', backFg: !this.state.hist.length ? '#77756D' : '#1B1B18',
+      homeOff: !this.state.hist.length ? 'true' : 'false', homeBd: !this.state.hist.length ? '#E3E1DA' : '#D9D7D0', homeBg: !this.state.hist.length ? '#F4F3EF' : '#FFFFFF', homeFg: !this.state.hist.length ? '#77756D' : '#1B1B18',
+      exitAsk: this.state.askOut, askExit: () => this.setState({ askOut: true }), exitNo: () => this.setState({ askOut: false }), comeIn: () => this.setState({ out: false }),
+      navHome: () => this.home(), logout: () => { this.home(); this.setState({ out: true }); } };
   }
 }
 

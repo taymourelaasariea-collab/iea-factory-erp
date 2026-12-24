@@ -427,7 +427,7 @@ class GateApp extends AppRuntime.View {
     log.sort(function (a, b) { return b.m - a.m; });
     this.state = {
       screen: 'login', user: 0, pin: '', pinErr: '', devices: GUARDS.map(function (u) { return u.device; }), online: true,
-      log: log, toast: '', lastId: null,
+      log: log, toast: '', askOut: '', lastId: null,
       P: P, B: B, busSel: 0, busMode: '', draftAbs: {}, stay: {},
       wBus: -1, wK: -1, wMode: '',
       agToday: agToday, agReq: { 'إنتاج': 8, 'نظافة': 3, 'مخازن': 0 }, agKnown: AG_KNOWN.slice(), agRole: 'إنتاج', agName: '', agShot: false, agErr: '', wAg: '',
@@ -900,6 +900,7 @@ class GateApp extends AppRuntime.View {
     else if (s.screen === 'vehicle') backStep = s.exitIdx >= 0 ? { to: 'العربيات اللي جوه', patch: { exitIdx: -1, exitErr: '' } } : { to: 'الرئيسية', patch: homeP };
     else if (s.screen === 'newW') backStep = s.nwFrom === 'worker' ? { to: 'قايمة الأسامي', patch: { screen: 'worker', wBus: s.nwBus, wK: -1 } } : { to: 'صفحة العربية', patch: { screen: 'bus', busSel: s.nwBus } };
     else if (s.screen !== 'home' && s.screen !== 'login') backStep = { to: 'الرئيسية', patch: homeP };
+    var backTxt = backStep ? ('ل' + backStep.to).replace(/^لال/, 'لل') : '';
 
     // إجازة فرد الأمن (أو بديله) لنفسه
     var lvMe = g.sub ? 'RK' : 'RH', myLvs = s.lvs.filter(function (r) { return r.who === lvMe; }), myReq = myLvs.slice(-1)[0];
@@ -920,7 +921,7 @@ class GateApp extends AppRuntime.View {
       netBg: s.online ? '#E8F3EC' : '#FBE4E2', netFg: s.online ? '#1F6A34' : '#A11E14', netDot: s.online ? '#1F8A4C' : '#B42318', netText: s.online ? 'متصل' : 'من غير نت',
       pinDots: pinDots, pinKeys: pinKeys, pinErr: s.pinErr,
       confirmRegister: function () { var dv = s.devices.slice(); dv[s.user] = 'this'; self.setState({ devices: dv, screen: 'home', toast: 'الموبايل اتسجل باسمك' }); },
-      logout: function () { self.setState({ screen: 'login', pin: '', pinErr: '', toast: '' }); },
+      logout: function () { self.setState({ screen: 'login', pin: '', pinErr: '', toast: '', askOut: '' }); },
       hasStopped: stoppedRows.length > 0, stoppedCount: stoppedRows.length, stoppedRows: stoppedRows,
       goNewWBus: function () { self.setState({ screen: 'newW', nwBus: bi, nwFrom: 'bus', nwName: '', nwJob: -1, nwG: BUSES[bi].g || 's', nwShot: false, nwErr: '', toast: '' }); },
       wBusNew: s.wBus >= 0 && !W, goNewWWorker: function () { self.setState({ screen: 'newW', nwBus: s.wBus, nwFrom: 'worker', nwName: '', nwJob: -1, nwG: BUSES[s.wBus].g || 's', nwShot: false, nwErr: '', toast: '' }); },
@@ -949,7 +950,12 @@ class GateApp extends AppRuntime.View {
       },
       hasFile: !!W && !s.wMode, fCode: W ? wCode(W.k) : '', fHasTiles: fTiles.length > 0, fTiles: fTiles, fGroups: fGroups,
       fTabs: tabs([{ k: 'now', n: 'الحضور' }, { k: 'leave', n: 'الإجازات' }, { k: 'pen', n: 'الجزاءات' }, { k: 'info', n: 'بياناته' }], fTab, 'fTab'),
-      hasBack: !!backStep, backAria: backStep ? 'رجوع لـ ' + backStep.to : '', goBack: function () { if (backStep) self.setState(Object.assign({ toast: '' }, backStep.patch)); },
+      showNav: s.screen !== 'login', backTo: backTxt, backAria: ('رجوع ' + backTxt).trim(),
+      goBack: function () { if (backStep) self.setState(Object.assign({ toast: '', askOut: '' }, backStep.patch)); },
+      backOff: !backStep ? 'true' : 'false', backBd: !backStep ? '#E3E1DA' : '#D9D7D0', backBg: !backStep ? '#F4F3EF' : '#FFFFFF', backFg: !backStep ? '#77756D' : '#1B1B18',
+      homeOff: (s.screen === 'home' || s.screen === 'register') ? 'true' : 'false', homeBd: (s.screen === 'home' || s.screen === 'register') ? '#E3E1DA' : '#D9D7D0', homeBg: (s.screen === 'home' || s.screen === 'register') ? '#F4F3EF' : '#FFFFFF', homeFg: (s.screen === 'home' || s.screen === 'register') ? '#77756D' : '#1B1B18',
+      exitAsk: s.askOut === s.screen, askExit: function () { self.setState({ askOut: s.screen }); }, exitNo: function () { self.setState({ askOut: '' }); },
+      navHome: function () { if (s.screen !== 'home' && s.screen !== 'register') self.setState(Object.assign({ toast: '', askOut: '', stay: {}, wFrom: '', exitErr: '' }, homeP)); },
       goHome: function () { self.setState({ screen: 'home', wK: -1, wBus: -1, wMode: '', busMode: '', exitIdx: -1, vErr: '', vhErr: '', agErr: '', toast: '' }); },
       goWorker: function () { self.setState({ screen: 'worker', wK: -1, wBus: -1, wAg: '', wMode: '', wFrom: '', toast: '' }); },
       goVisitor: go('visitor'), goVehicle: go('vehicle'), goLate: go('late'), goInside: go('inside'), goLog: go('log'),

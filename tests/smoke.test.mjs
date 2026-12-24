@@ -83,3 +83,72 @@ for (const spec of PAGES) {
     await page.close();
   });
 }
+
+// The shared bar on every screen: one step back, home, and exit with a confirmation.
+const NAV = [
+  { path: '/mixer/', pin: '12345', enter: 'سادة 1', open: 'اطلب إجازة لنفسك', login: true },
+  { path: '/mixer/', pin: '12345', enter: 'سادة 1', open: 'توقف', login: true },
+  { path: '/gate/', pin: '45678', open: 'موظف لوحده', login: true },
+  { path: '/gate/', pin: '45678', open: 'اطلب إجازة لنفسك', login: true },
+  { path: '/production-manager/', pin: '22222', open: 'فريقي', login: true },
+  { path: '/attendance/', open: 'الشهر' },
+  { path: '/attendance/manager/', open: 'راجع طلبات الإجازة' },
+  { path: '/mixer/dashboard/', single: true },
+];
+
+for (const spec of NAV) {
+  test(`navigation bar: ${spec.path} ${spec.open ?? ''}`, async () => {
+    const page = await browser.newPage();
+    await page.setViewport({ width: spec.single ? 1440 : 390, height: 844 });
+    await page.goto(origin + spec.path, { waitUntil: 'load' });
+    await pause(300);
+    const press = async (text) => {
+      const found = await page.evaluate((t) => {
+        const all = [...document.querySelectorAll('button')];
+        const b = all.find((x) => x.innerText.trim() === t) ?? all.find((x) => x.innerText.trim().startsWith(t)) ?? all.find((x) => x.innerText.includes(t));
+        b?.click();
+        return !!b;
+      }, text);
+      assert.ok(found, `button not found: ${text}`);
+      await pause(80);
+    };
+    const nav = async (n) => { await page.evaluate((i) => document.querySelectorAll('[role=navigation] button')[i].click(), n); await pause(80); };
+    const bar = () => page.evaluate(() => {
+      const el = document.querySelector('[role=navigation]');
+      if (!el) return null;
+      const b = [...el.querySelectorAll('button')].slice(0, 3), r = b.map((x) => x.getBoundingClientRect());
+      return {
+        off: b.map((x) => x.getAttribute('aria-disabled') === 'true'),
+        oneRow: r.every((x) => x.top === r[0].top && x.height >= 44),
+        fits: b.every((x) => x.scrollWidth <= x.clientWidth + 1) && document.documentElement.scrollWidth <= innerWidth,
+      };
+    });
+    const HOME = { off: [true, true, false], oneRow: true, fits: true };
+    const INNER = { off: [false, false, false], oneRow: true, fits: true };
+
+    if (spec.pin) {
+      assert.equal(await bar(), null, 'bar must not show before login');
+      for (const d of spec.pin) await press(d);
+      if (spec.enter) await press(spec.enter);
+    }
+    assert.deepEqual(await bar(), HOME);
+    if (!spec.single) {
+      await press(spec.open);
+      assert.deepEqual(await bar(), INNER);
+      await nav(0);
+      assert.deepEqual(await bar(), HOME, 'back did not return one step');
+      await press(spec.open);
+      await nav(1);
+      assert.deepEqual(await bar(), HOME, 'home did not open the main page');
+      await press(spec.open);
+    }
+    await nav(2);
+    await press('لأ، كمّل');
+    assert.deepEqual(await bar(), spec.single ? HOME : INNER, 'cancelling exit must keep the screen');
+    await nav(2);
+    await press('أيوه، خروج');
+    assert.equal(await bar(), null, 'exit did not leave the app');
+    if (!spec.login) { await press('ادخل تاني'); assert.deepEqual(await bar(), HOME); }
+    await page.close();
+  });
+}

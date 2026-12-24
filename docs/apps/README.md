@@ -61,6 +61,7 @@ Rules:
 3. **Selection styles come from helpers.** `sel(on)` returns the background, text and border colours.
 4. **Constants carry the rules.** Times, limits and lists sit at the top of `app.js`. Many comments there give the date the owner decided them.
 5. **Validation blocks the button.** An invalid request shows a grey button and the reason in red.
+6. **One navigation bar everywhere.** Copy the `role="navigation"` block as it is: back (one step, `goBack`), home (`navHome`, which also resets the current step) and exit (`askExit`, then `logout`). `backOff` and `homeOff` grey out the first two on the main page. New sub-steps must be reset in `navHome`.
 
 ## How each app was made
 

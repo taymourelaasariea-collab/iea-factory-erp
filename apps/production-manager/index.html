@@ -29,6 +29,35 @@
     {{netText}}
   </div>
 </div>
+<!-- شريط التنقل الموحد: رجوع خطوة · الرئيسية · خروج (نفسه في كل التطبيقات) -->
+<div role="navigation" aria-label="التنقل" style="position: sticky; top: 0; z-index: 5; background: #F4F3EF; border-bottom: 1px solid #E3E1DA; padding: 8px 12px">
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+    <button type="button" onClick="{{goBack}}" aria-label="{{backAria}}" aria-disabled="{{backOff}}" style="min-width: 0; min-height: 52px; padding: 4px 6px; border-radius: 14px; border: 2px solid {{backBd}}; background: {{backBg}}; color: {{backFg}}; font-family: inherit; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: 0 0 auto"><path d="M9 6l6 6-6 6"></path></svg>
+      <span style="min-width: 0; display: flex; flex-direction: column; line-height: 1.25">
+        <span>رجوع</span>
+        <sc-if value="{{backTo}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 500; color: #5F5E58">{{backTo}}</span></sc-if>
+      </span>
+    </button>
+    <button type="button" onClick="{{navHome}}" aria-label="الصفحة الرئيسية" aria-disabled="{{homeOff}}" style="min-width: 0; min-height: 52px; padding: 4px 6px; border-radius: 14px; border: 2px solid {{homeBd}}; background: {{homeBg}}; color: {{homeFg}}; font-family: inherit; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: 0 0 auto"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"></path></svg>
+      الرئيسية
+    </button>
+    <button type="button" onClick="{{askExit}}" aria-label="خروج من التطبيق" style="min-width: 0; min-height: 52px; padding: 4px 6px; border-radius: 14px; border: 2px solid #E7B4AE; background: #FFFFFF; color: #A11E14; font-family: inherit; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: 0 0 auto"><path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8M10 12h10M16.5 8.5L20 12l-3.5 3.5"></path></svg>
+      خروج
+    </button>
+  </div>
+  <sc-if value="{{exitAsk}}" hint-placeholder-val="{{ false }}">
+    <div role="alertdialog" aria-label="تأكيد الخروج" style="margin-top: 8px; background: #FBE9E7; color: #A11E14; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 16px; font-weight: 700; text-align: center">عايز تخرج من حسابك؟</span>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button type="button" onClick="{{logout}}" style="min-width: 0; min-height: 52px; padding: 4px 6px; border-radius: 14px; border: 2px solid #A11E14; background: #A11E14; color: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer">أيوه، خروج</button>
+        <button type="button" onClick="{{exitNo}}" style="min-width: 0; min-height: 52px; padding: 4px 6px; border-radius: 14px; border: 2px solid #D9D7D0; background: #FFFFFF; color: #1B1B18; font-family: inherit; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer">لأ، كمّل</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
 <sc-for list="{{gmBanners}}" as="g" hint-placeholder-count="1">
 <div role="alert" style="margin: 10px 16px 0; background: #8A4500; color: #FFFFFF; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
   <span style="font-size: 16px; font-weight: 700">المدير العام عايز يناقشك</span>
@@ -40,15 +69,6 @@
   </div>
 </div>
 </sc-for>
-<sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}">
-<div style="position: sticky; top: 0; z-index: 5; background: #F4F3EF; border-bottom: 1px solid #E3E1DA; padding: 8px 12px; display: flex; align-items: center; gap: 10px">
-  <button type="button" onClick="{{goBack}}" aria-label="رجوع خطوة" style="height: 48px; padding: 0 16px; border-radius: 14px; border: 2px solid #D9D7D0; background: #FFFFFF; color: #1B1B18; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 6px">
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
-    رجوع
-  </button>
-  <span style="font-size: 14px; color: #5F5E58">{{backTo}}</span>
-</div>
-</sc-if>
 </sc-if>
 
 <div style="flex: 1 0 auto; display: flex; flex-direction: column">

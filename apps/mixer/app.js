@@ -422,7 +422,7 @@ class MixerApp extends AppRuntime.View {
       lf: LF0, lvRej: 0,
       pens: PN_PAST.slice(), pnWho: -1, pnType: '', pnDay: 0, pnPen: '', pnNote: '', pnErr: '', fixKind: '', fixIdx: -1, fixAgo: 0,
       roundHour: 11, alertMsg: '', alertTo: '', alertKey: '', sakOpen: 18, sakClose: '', wSak: '', wWaste: '', roundErr: '', addMat: 'flour', addStr: '', addErr: '', adjMode: 'add', subReason: '',
-      newProduct: 'SML-VAN', reason: 'خطة الإنتاج', back: true,
+      newProduct: 'SML-VAN', reason: 'خطة الإنتاج', back: true, askOut: '',
       zones: ['221', '238', '247', '212', '203', '219', '214', '192'], speed: '46', weight: '', rows: '20', ovenShot: false, formShot: false, roundDone: false, cln: '', clnWhat: [], shots: {}, batErr: '', countErr: '',
       count: { flour: '', sugar: '', short: '', fruc: '', ghee: '', butter: '', honey: '', corn: '', orc: '' }
     };
@@ -1114,10 +1114,20 @@ class MixerApp extends AppRuntime.View {
           self.commit({ stops: sl, prev: null, fixKind: '', fixIdx: -1, fixAgo: 0 }, (fixIsFault ? 'تم إصلاح العطل ورجع الشغل الساعة ' : 'رجع الشغل الساعة ') + fmtMin(fixEnd) + ' · توقف ' + fmtDur(fixEnd - fixItem.from) + ' · ' + what + ' · التنبيه اتقفل', true);
         }
       },
-      showBack: s.screen !== 'home',
-      backTo: (s.screen === 'stop' && (s.stopType || s.stopMach)) || (s.screen === 'crew' && s.crewTab !== 'att' && !s.lvFrom) || (s.screen === 'plan' && s.planTab === 'week') ? 'خطوة لورا' : 'للرئيسية',
+      showNav: s.screen !== 'login',
+      backOff: s.screen === 'home' ? 'true' : 'false', backBd: s.screen === 'home' ? '#E3E1DA' : '#D9D7D0', backBg: s.screen === 'home' ? '#F4F3EF' : '#FFFFFF', backFg: s.screen === 'home' ? '#77756D' : '#1B1B18',
+      homeOff: (s.screen === 'home' || s.screen === 'line' || s.screen === 'register') ? 'true' : 'false', homeBd: (s.screen === 'home' || s.screen === 'line' || s.screen === 'register') ? '#E3E1DA' : '#D9D7D0', homeBg: (s.screen === 'home' || s.screen === 'line' || s.screen === 'register') ? '#F4F3EF' : '#FFFFFF', homeFg: (s.screen === 'home' || s.screen === 'line' || s.screen === 'register') ? '#77756D' : '#1B1B18',
+      exitAsk: s.askOut === s.screen, askExit: function () { self.setState({ askOut: s.screen }); }, exitNo: function () { self.setState({ askOut: '' }); },
+      navHome: function () {
+        if (s.screen === 'home' || s.screen === 'line' || s.screen === 'register') return;
+        self.setState({ screen: 'home', askOut: '', roundErr: '', stopType: '', stopMach: '', faultKind: '', faultStops: '', stopErr: '', crewTab: 'att', lvFrom: '', planTab: 'day', toast: '' });
+      },
+      backTo: s.screen === 'home' ? '' : s.screen === 'line' || s.screen === 'register' ? 'للدخول' : (s.screen === 'stop' && (s.stopType || s.stopMach)) || (s.screen === 'crew' && s.crewTab !== 'att' && !s.lvFrom) || (s.screen === 'plan' && s.planTab === 'week') ? 'خطوة لورا' : 'للرئيسية',
       backAria: 'رجوع خطوة',
       goBack: function () {
+        if (s.screen === 'home') return;
+        if (s.askOut) self.setState({ askOut: '' });
+        if (s.screen === 'line' || s.screen === 'register') { self.setState({ screen: 'login', line: null, pin: '', pinErr: '', toast: '' }); return; }
         if (s.screen === 'stop') {
           if (s.faultStops) { self.setState({ faultStops: '', stopErr: '' }); return; }
           if (s.faultKind) { self.setState({ faultKind: '', stopErr: '' }); return; }
@@ -1142,7 +1152,7 @@ class MixerApp extends AppRuntime.View {
       roundDue: !s.roundDone, logItems: logItems, logCount: s.log.length,
       netBg: s.online ? '#E8F3EC' : '#FDF0DC', netFg: s.online ? '#1F6A34' : '#8A4500', netDot: s.online ? '#1F7A3A' : '#C26A00',
       netText: s.online ? 'متصل · كل حاجة اتبعتت' : 'مفيش نت · ' + waiting + ' مستني',
-      logout: function () { self.setState({ screen: 'login', line: null, pin: '', pinErr: '', toast: '' }); },
+      logout: function () { self.setState({ screen: 'login', line: null, pin: '', pinErr: '', toast: '', askOut: '' }); },
       confirmBatch: function () {
         if (openStop) { self.setState({ screen: 'home', toast: 'الخط واقف · دوس «رجع الشغل» الأول وبعدين سجّل العجنة' }); return; }
         var noShot = batchNeed.filter(function (n) { return !shots[n[0]]; });
