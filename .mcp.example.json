@@ -1,0 +1,17 @@
+{
+  "_comment": "Template for Claude Code MCP config. Copy to .mcp.json (gitignored) and fill in your project ref + PAT. Restart Claude Code after editing.",
+  "mcpServers": {
+    "supabase": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@supabase/mcp-server-supabase@latest",
+        "--read-only",
+        "--project-ref=REPLACE_WITH_PROJECT_REF"
+      ],
+      "env": {
+        "SUPABASE_ACCESS_TOKEN": "REPLACE_WITH_PERSONAL_ACCESS_TOKEN"
+      }
+    }
+  }
+}
