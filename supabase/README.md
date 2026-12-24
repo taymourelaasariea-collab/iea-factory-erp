@@ -18,29 +18,11 @@ supabase/
 
 ## How to apply
 
-### Option A — Supabase Dashboard (fastest, one env at a time)
+**First time:** follow `supabase/SETUP.md` — step-by-step walkthrough from zero to a working project (~15 min, no CLI needed).
 
-1. Open the Supabase project → **SQL Editor** → **New query**.
-2. Paste the contents of `migrations/20261224120000_init.sql`. Run.
-3. Paste the contents of `seed.sql`. Run.
-4. Verify tables exist in **Table Editor**.
+**Day-to-day:** when a new migration lands, paste it into the Supabase SQL Editor → **Run**. Seed is idempotent — safe to re-run.
 
-Repeat for each environment (dev project, staging project, prod project).
-
-### Option B — Supabase CLI (preferred once there's more than one migration)
-
-```bash
-# one-time: link local repo to a Supabase project
-supabase link --project-ref <your-project-ref>
-
-# apply all migrations + seed
-supabase db push
-
-# or reset the remote DB to match migrations + seed (DESTRUCTIVE)
-supabase db reset --linked
-```
-
-Requires `supabase` CLI installed locally. Not needed for the first setup; Option A is fine.
+**Once we have ≥2 migrations** we switch to the Supabase CLI (`supabase link` + `supabase db push`). Not needed yet.
 
 ## Environments
 
