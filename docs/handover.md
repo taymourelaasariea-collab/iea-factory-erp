@@ -64,7 +64,7 @@ Treat the prototypes as the visual and behavioural specification. Reuse the logi
 - The production manager log lists the deputy as undecided. He has since been named: Eng. Ekramy.
 - The substitute guard appears as both «رجب خليفة» and «رجب أبو خليفة». Confirm the name with the owner.
 - The leave regulation calls the labour agency «مكتب أسامة»; everything else says «مكتب البراء». It also names the maintenance manager «متولي رجب», elsewhere «متولي أبو رجب». Confirm both.
-- Leave: the apps treat mixers as workers, so the production manager is final for them. The owner has not confirmed this. Substitutes for department managers are also undefined.
+- Leave: substitutes for department managers are not defined. "More than a week" is counted as more than 7 leave days, without rest days.
 - Stock contains negative physical totals for fructose, lecithin and whey. These are count errors awaiting correction.
 
 ## Working agreements with the owner

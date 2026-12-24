@@ -16,7 +16,7 @@ While a request is in **Discuss**, an orange bar stays on every screen of the re
 **Needs approval:**
 
 - New hires
-- All leave except workers' and mixers', after HR has checked it
+- All leave except a worker's paid leave of up to one week, after HR has checked it
 - Referral to investigation
 - Friday work, or more than 12 hours in a day
 - Changing a product recipe

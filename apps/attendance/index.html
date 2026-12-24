@@ -125,7 +125,7 @@
     </sc-for>
           <button type="button" onClick="{{ lvToggle }}" aria-expanded="{{ lvOpen }}" style="border: 1px solid #0E6B63; background: #FFFFFF; color: #0E6B63; min-height: 44px; border-radius: 10px; padding: 0 12px; font-size: 14px; font-weight: 700">{{ lvWayLabel }}</button>
           <sc-if value="{{ lvOpen }}" hint-placeholder-val="{{ false }}">
-            <div style="font-size: 13px; color: #5F5E58">إجازات المشرفين والمهندسين والإداريين والمديرين لازم توصلك في الآخر. إجازات العمال بيعتمدها مدير إدارتهم.</div>
+            <div style="font-size: 13px; color: #5F5E58">إجازات العجانين والمشرفين والمهندسين والإداريين والمديرين لازم توصلك في الآخر، وكمان إجازة أي عامل بدون أجر أو أكتر من أسبوع. باقي إجازات العمال بيعتمدها مدير إدارتهم.</div>
     <sc-for list="{{lvWay}}" as="r" hint-placeholder-count="2">
       <div style="background: #FFFFFF; border: 2px solid {{r.bd}}; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
         <div style="font-size: 17px; font-weight: 700">{{r.who}}</div>

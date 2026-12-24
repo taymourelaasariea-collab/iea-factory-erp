@@ -175,6 +175,8 @@ function canStopW(W) { return !!W && !mgrGrp(W.bus) && !/مشرف|رئيس|أم�
 function supOf(W) { if (W.name === 'م. إكرامي') return 'م. أحمد قطب'; if (/^مهندس/.test(W.job)) return 'م. إكرامي'; if (mgrGrp(W.bus)) return DEPT_MGR[W.place] || 'المدير العام'; if (W.name === 'رجب حامد') return 'ياسمين أشرف (الموارد البشرية)'; if (W.name === 'محمود سلومة' || W.name === 'محمود عبد الحليم') return 'م. إكرامي'; if (W.name === 'فاطمة ناصر' || /^سهام/.test(W.name)) return 'محمود سلومة (رئيس الوردية)'; if (W.name === 'رجب خليفة') return 'محمد نصر (أمين المخزن)'; return PLACE_SUP[W.place] || 'محمود سلومة (رئيس الوردية)'; }
 var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 function wCode(k) { return 'E-' + String(k + 1).padStart(4, '0'); }
+// مين صاحب الاعتماد النهائي لإجازة الشخص ده (العجان زي المشرف: المدير العام)
+function gmLeave(W) { return !canStopW(W) || /عجان/.test(W.job); }
 function wFile(w) {
   var k = w.k, hireY = w.isNew ? 2026 : 2012 + (k * 7) % 14, svc = 2026 - hireY, age = 22 + (k * 5) % 33;
   var annual = svc >= 10 || age > 50 ? 30 : svc >= 1 ? 21 : 15;
@@ -182,8 +184,8 @@ function wFile(w) {
   var monthLeaves = [], upcoming = [], pens = [], notes = [];
   if (k % 3 === 1) monthLeaves.push({ d: '4 ديسمبر', t: 'عارضة', n: 'يوم' });
   if (k % 6 === 0) monthLeaves.push({ d: '8–10 ديسمبر', t: 'مرضية', n: '3 أيام · تقرير طبي' });
-  if (k % 4 === 1) upcoming.push({ d: '24–26 ديسمبر', t: 'سنوية', n: '3 أيام', st: canStopW(w) ? 'معتمدة من مدير الإدارة' : 'معتمدة من المدير العام', fg: '#1F6A34' });
-  if (k % 5 === 2) upcoming.push({ d: '5–11 يناير', t: 'سنوية', n: '7 أيام', st: canStopW(w) ? 'مستنية مدير الإدارة' : 'مستنية المدير العام', fg: '#8A4500' });
+  if (k % 4 === 1) upcoming.push({ d: '24–26 ديسمبر', t: 'سنوية', n: '3 أيام', st: gmLeave(w) ? 'معتمدة من المدير العام' : 'معتمدة من مدير الإدارة', fg: '#1F6A34' });
+  if (k % 5 === 2) upcoming.push({ d: '5–11 يناير', t: 'سنوية', n: '7 أيام', st: gmLeave(w) ? 'مستنية المدير العام' : 'مستنية مدير الإدارة', fg: '#8A4500' });
   if (k % 6 === 0) pens.push({ d: '2 ديسمبر', t: 'خصم ربع يوم', why: 'تأخير 3 أيام ورا بعض' });
   if (k % 9 === 0) pens.push({ d: '14 نوفمبر', t: 'إنذار كتابي', why: 'انصراف بدري من غير إذن' });
   if (k % 8 === 3) notes.push('اتنقل من عربية تانية في أكتوبر');
@@ -253,8 +255,8 @@ function calView(ask, cur, bad, badOf, pick, onBad) {
 }
 function clock() { return hm(nowMin()); }
 // ===== الإجازات: اللايحة ومسار الموافقة (المالك 24 ديسمبر 2026) · الجزء ده نفسه بالحرف في كل التطبيقات، أي تعديل فيه يتنقل لها كلها =====
-// العمال والعجانين: المشرف المباشر ← مدير الإدارة (اعتماد نهائي). الباقي كله: رئيسه ← مدير الإدارة ← الموارد البشرية ← المدير العام (اعتماد نهائي دايماً)
-// lv = المستوى (الأصغر أعلى) · up = اللي بيوافقوا جوه الإدارة بالترتيب، وآخرهم مدير الإدارة · k: wrk عامل، stf مشرف أو مهندس أو إداري، mgr مدير إدارة
+// العمال: المشرف المباشر ← مدير الإدارة (اعتماد نهائي)، إلا بدون أجر أو أكتر من أسبوع. الباقي كله ومعاهم العجانين: رئيسه ← مدير الإدارة ← الموارد البشرية ← المدير العام (اعتماد نهائي دايماً)
+// lv = المستوى (الأصغر أعلى) · up = اللي بيوافقوا جوه الإدارة بالترتيب، وآخرهم مدير الإدارة · k: wrk عامل، mix عجان، stf مشرف أو مهندس أو إداري، mgr مدير إدارة
 // svc شهور الخدمة وann وcas الأرصدة الباقية: للعرض لحد ما تيجي من الموارد البشرية
 var LV_STAFF = {
   QT: { name: 'م. أحمد قطب', job: 'مدير الإنتاج', lv: 2, k: 'mgr', up: [], subs: ['م. إكرامي', 'م. أحمد خالد', 'م. نبيل'], svc: 90, ann: 16 },
@@ -266,10 +268,10 @@ var LV_STAFF = {
   FN: { name: 'فاطمة ناصر', job: 'مشرفة إنتاج وتعبئة', lv: 4.5, k: 'stf', f: true, up: ['SL', 'QT'], subs: ['سهام عبد العاطي', 'محمود سلومة'], svc: 50, ann: 10 },
   SH: { name: 'سهام عبد العاطي', job: 'مشرفة تعبئة الويفر', lv: 4.5, k: 'stf', f: true, up: ['SL', 'QT'], subs: ['فاطمة ناصر', 'محمود سلومة'], svc: 50, ann: 12 },
   AD: { name: 'ادهم محمد عبدالتواب', job: 'مشرف ويفر', lv: 4.5, k: 'stf', up: ['AK', 'QT'], subs: ['محمود سلومة', 'محمود عبد الحليم'], svc: 84, ann: 12 },
-  SK: { name: 'سيد خميس', job: 'عجان سادة 1', lv: 5, k: 'wrk', up: ['MH', 'QT'], svc: 60, ann: 12 },
-  IT: { name: 'إبراهيم طلعت', job: 'عجان سادة 2', lv: 5, k: 'wrk', up: ['MH', 'QT'], svc: 48, ann: 8 },
-  EM: { name: 'عماد شوقي', job: 'عجان ويفر', lv: 5, k: 'wrk', up: ['MH', 'QT'], svc: 36, ann: 12 },
-  HM: { name: 'الأسطى حمدان عبد المنعم', job: 'عجان ويفر', lv: 5, k: 'wrk', up: ['MH', 'QT'], svc: 130, ann: 20 },
+  SK: { name: 'سيد خميس', job: 'عجان سادة 1', lv: 5, k: 'mix', up: ['MH', 'QT'], svc: 60, ann: 12 },
+  IT: { name: 'إبراهيم طلعت', job: 'عجان سادة 2', lv: 5, k: 'mix', up: ['MH', 'QT'], svc: 48, ann: 8 },
+  EM: { name: 'عماد شوقي', job: 'عجان ويفر', lv: 5, k: 'mix', up: ['MH', 'QT'], svc: 36, ann: 12 },
+  HM: { name: 'الأسطى حمدان عبد المنعم', job: 'عجان ويفر', lv: 5, k: 'mix', up: ['MH', 'QT'], svc: 130, ann: 20 },
   WH: { name: 'محمد عبد اللطيف', job: 'مدير المخازن', lv: 2, k: 'mgr', up: [], sat: true, subs: ['محمد نصر'], svc: 80, ann: 14 },
   KP: { name: 'محمد نصر', job: 'أمين المخزن', lv: 4, k: 'stf', up: ['WH'], subs: ['رجب أبو خليفة'], svc: 55, ann: 11 },
   RK: { name: 'رجب أبو خليفة', job: 'مساعد أمين المخازن', lv: 5, k: 'stf', up: ['KP', 'WH'], subs: ['محمد نصر'], svc: 40, ann: 12 },
@@ -337,12 +339,17 @@ function lvErrs(p, mine, type, days, start, again) {
   return e;
 }
 // الخطوات حسب الشخص ومين اللي بيطلب: اللي بيطلب مابيوافقش على طلبه، فالطلب بيبدأ من اللي فوقه. مدير الإدارة بيفضل موجود دايماً
-function lvSteps(p, by) {
+// ليه الإجازة دي لازم توصل للمدير العام، أو '' لو مدير الإدارة كفاية. الأسبوع = 7 أيام إجازة
+var LV_WEEK = 7, LV_UNPAID = ['بدون أجر', 'رعاية طفل'];
+function lvWhyGM(p, type, days) {
+  if (p.k !== 'wrk') return p.k === 'mix' ? 'إجازة العجان' : 'الإجازة دي';
+  return LV_UNPAID.indexOf(type) >= 0 ? 'الإجازة بدون أجر' : days > LV_WEEK ? 'الإجازة اللي أكتر من أسبوع' : '';
+}
+function lvSteps(p, by, type, days) {
   var lim = by && by !== p.id && LV_STAFF[by] ? LV_STAFF[by].lv : 9;
   var up = p.up.filter(function (c, i) { return i === p.up.length - 1 || LV_STAFF[c].lv < lim; });
-  return p.k === 'wrk' ? up : up.concat(p.id === 'HR' ? ['GM'] : ['HR', 'GM']);
+  return !lvWhyGM(p, type, days) ? up : up.concat(p.id === 'HR' ? ['GM'] : ['HR', 'GM']);
 }
-function lvRoute(p, by) { return lvSteps(p, by).map(function (c) { return LV_STAFF[c].name; }).join(' ← ') + (p.k === 'wrk' ? ' (اعتماد نهائي)، وبتتسجل عند الموارد البشرية' : ' (اعتماد نهائي)'); }
 function lvPerson(c) { return Object.assign({ id: c }, LV_STAFF[c]); }
 function lvYes(r, code, t) { return Object.assign({}, r, { at: r.at + 1, acts: (r.acts || []).concat([code]), hist: r.hist.concat([LV_STAFF[code].name + (LV_STAFF[code].f ? ' وافقت ' : ' وافق ') + t]) }); }
 function lvNope(r, code, why, t) { return Object.assign({}, r, { no: why, hist: r.hist.concat([LV_STAFF[code].name + (LV_STAFF[code].f ? ' رفضت ' : ' رفض ') + t + ' · ' + why]) }); }
@@ -357,7 +364,7 @@ function lvForm(self, o) {
   var g0 = o.groups[f.g] || o.groups[0], g = g0.parts ? g0.parts[f.part] || { list: [] } : g0, one = !g0.parts && g.list.length === 1, p = one ? g.list[0] : g.list.filter(function (x) { return x.id === f.who; })[0], self1 = !!p && p.id === o.me;
   var mine = p ? o.leaves.filter(function (r) { return r.who === p.id && !r.no; }) : [], b = p ? lvBal(p, mine) : null;
   var ready = !!p && !!f.type && f.start >= 0, errs = ready ? lvErrs(p, mine, f.type, f.days, f.start).concat(o.crowd ? o.crowd(p, f.type, f.start, f.days) : []) : [];
-  var big = f.type === 'وضع' || f.type === 'رعاية طفل' ? 30 : 1, subs = p && p.subs || [], steps = p ? lvSteps(p, o.me) : [];
+  var big = f.type === 'وضع' || f.type === 'رعاية طفل' ? 30 : 1, subs = p && p.subs || [], steps = p ? lvSteps(p, o.me, f.type, f.days) : [];
   var fits = function (t, d, st) { return st >= 0 && lvNoticeErr(t, d, st, p) ? -1 : st; };
   return {
     groups: o.groups.map(function (x, i) { return Object.assign({ name: x.name, pick: function () { set({ g: i, part: -1, who: '', type: '', start: -1, days: 1, sub: '', bad: null }); } }, sel(f.g === i)); }), many: o.groups.length > 1,
@@ -371,7 +378,7 @@ function lvForm(self, o) {
     hasSubs: subs.length > 0, subs: subs.map(function (n) { return Object.assign({ name: n, pick: function () { set({ sub: n }); } }, sel(f.sub === n)); }),
     warn: errs.join(' · '), docs: f.type ? 'المطلوب: ' + LV_DOCS[f.type] : '',
     steps: steps.map(function (c, i) { var end = i === steps.length - 1; return { n: String(i + 1), name: LV_STAFF[c].name, job: LV_STAFF[c].job + (end ? ' · الاعتماد النهائي' : ''), bg: end ? '#0E6B63' : '#FFFFFF', fg: end ? '#FFFFFF' : '#0E6B63' }; }),
-    after: !p ? '' : LV_TODAY.indexOf(f.type) >= 0 ? 'لحد ما الاعتماد يكمل، اليوم بيتسجل «إجازة طارئة تحت الاستكمال» مش غياب.' : (self1 ? 'ماتبدأش الإجازة قبل ما القرار النهائي يوصلك.' : 'الإجازة ماتبدأش قبل ما القرار النهائي يوصل.'),
+    after: !p ? '' : (p.k === 'mix' || (p.k === 'wrk' && lvWhyGM(p, f.type, f.days)) ? lvWhyGM(p, f.type, f.days) + ' لازم المدير العام يعتمدها في الآخر. ' : '') + (LV_TODAY.indexOf(f.type) >= 0 ? 'لحد ما الاعتماد يكمل، اليوم بيتسجل «إجازة طارئة تحت الاستكمال» مش غياب.' : (self1 ? 'ماتبدأش الإجازة قبل ما القرار النهائي يوصلك.' : 'الإجازة ماتبدأش قبل ما القرار النهائي يوصل.')),
     err: f.err, btn: errs.length ? 'الطلب مش مستوفي الشروط' : 'ابعت طلب الإجازة', btnBg: errs.length ? '#6F6D66' : '#0E6B63',
     send: function () {
       var miss = [!p && 'مين', !f.type && 'نوع الإجازة', f.start < 0 && 'يوم البداية', p && subs.length && !f.sub && 'البديل'].filter(Boolean);
@@ -853,7 +860,7 @@ class GateApp extends AppRuntime.View {
         fGroups = [
           { title: 'الإجازات الجاية', rows: F.upcoming.length ? F.upcoming.map(function (u) { return { a: u.t + ' · ' + u.n, b: u.d, c: u.st, fg: u.fg }; }) : [{ a: 'مفيش إجازات جاية متسجلة', b: '', c: '', fg: '#5F5E58' }] },
           { title: 'إجازات الشهر ده', rows: F.monthLeaves.length ? F.monthLeaves.map(function (u) { return { a: u.t, b: u.d, c: u.n, fg: '#1D4E89' }; }) : [{ a: 'مفيش', b: '', c: '', fg: '#5F5E58' }] },
-          { title: 'حسب لايحة الإجازات', rows: [{ a: 'رصيده السنوي ' + F.annual + ' يوم', b: F.annual === 30 ? 'خدمة 10 سنين أو أكتر، أو فوق الخمسين' : F.annual === 21 ? 'من السنة التانية' : 'السنة الأولى', c: '', fg: '#5F5E58' }, { a: 'العارضة بحد أقصى يومين في المرة', b: 'وبتتخصم من السنوي', c: '', fg: '#5F5E58' }, { a: 'الاعتماد النهائي', b: canStopW(W) ? 'عامل: مدير إدارته' : 'مشرف أو مهندس أو إداري أو مدير', c: canStopW(W) ? 'مدير الإدارة' : 'المدير العام', fg: '#5F5E58' }] }
+          { title: 'حسب لايحة الإجازات', rows: [{ a: 'رصيده السنوي ' + F.annual + ' يوم', b: F.annual === 30 ? 'خدمة 10 سنين أو أكتر، أو فوق الخمسين' : F.annual === 21 ? 'من السنة التانية' : 'السنة الأولى', c: '', fg: '#5F5E58' }, { a: 'العارضة بحد أقصى يومين في المرة', b: 'وبتتخصم من السنوي', c: '', fg: '#5F5E58' }, { a: 'الاعتماد النهائي', b: gmLeave(W) ? 'عجان أو مشرف أو مهندس أو إداري أو مدير' : 'عامل. بدون أجر أو أكتر من أسبوع: المدير العام', c: gmLeave(W) ? 'المدير العام' : 'مدير الإدارة', fg: '#5F5E58' }] }
         ];
       } else if (fTab === 'pen') {
         fTiles = [

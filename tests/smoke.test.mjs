@@ -86,13 +86,13 @@ for (const spec of PAGES) {
 
 // The shared bar on every screen: one step back, home, and exit with a confirmation.
 const NAV = [
-  { path: '/mixer/', pin: '12345', enter: 'سادة 1', open: 'اطلب إجازة لنفسك', login: true },
+  { path: '/mixer/', pin: '12345', enter: 'سادة 1', open: 'العمالة', login: true },
   { path: '/mixer/', pin: '12345', enter: 'سادة 1', open: 'توقف', login: true },
   { path: '/gate/', pin: '45678', open: 'موظف لوحده', login: true },
   { path: '/gate/', pin: '45678', open: 'اطلب إجازة لنفسك', login: true },
   { path: '/production-manager/', pin: '22222', open: 'فريقي', login: true },
   { path: '/attendance/', open: 'الشهر' },
-  { path: '/attendance/manager/', open: 'راجع طلبات الإجازة' },
+  { path: '/attendance/manager/', open: 'الإجازات: راجع' },
   { path: '/mixer/dashboard/', single: true },
 ];
 

@@ -152,11 +152,6 @@
     <span style="font-size: 13px; color: {{shortFg}}">{{shortText}}</span>
   </button>
 
-  <button type="button" onClick="{{goMyLeave}}" class="card" style="cursor: pointer; align-items: center; gap: 4px; color: #1B1B18">
-    <span style="font-size: 16px; font-weight: 700">اطلب إجازة لنفسك</span>
-    <span style="font-size: 13px; font-weight: 600; color: {{myLvFg}}">{{myLvSub}}</span>
-  </button>
-
   <div class="sec">الأقسام</div>
   <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
     <sc-for list="{{deptTiles}}" as="t" hint-placeholder-count="11">
@@ -374,7 +369,7 @@
     </sc-for>
   </div>
   <sc-if value="{{lvTabIn}}" hint-placeholder-val="{{ true }}">
-    <div style="font-size: 13px; color: #5F5E58">إجازات العمال والعجانين اعتمادها النهائي عند مدير الإنتاج. المشرفين والمهندسين بتكمل للموارد البشرية وبعدها المدير العام، وهو اللي بيعتمدها في الآخر.</div>
+    <div style="font-size: 13px; color: #5F5E58">إجازة العامل لحد أسبوع اعتمادها النهائي عند مدير الإنتاج. بدون أجر، أو أكتر من أسبوع، أو إجازة عجان أو مشرف أو مهندس: بتكمل للموارد البشرية وبعدها المدير العام، وهو اللي بيعتمدها في الآخر.</div>
     <sc-if value="{{lvNone}}" hint-placeholder-val="{{ false }}"><div style="font-size: 15px; font-weight: 600; color: #1F6A34">مفيش طلبات مستنية موافقتك</div></sc-if>
     <sc-for list="{{lvIn}}" as="r" hint-placeholder-count="2">
       <div style="background: #FFFFFF; border: 2px solid {{r.bd}}; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px">

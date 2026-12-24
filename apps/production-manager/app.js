@@ -334,8 +334,8 @@ function calView(ask, cur, bad, badOf, pick, onBad) {
 var ATT_COL = { 'حاضر': ['#E8F3EC', '#1F6A34'], 'متأخر': ['#FDF0DC', '#8A4500'], 'غايب': ['#FBE6E3', '#A11E14'], 'إجازة': ['#E6EEF8', '#1D4F8A'], 'في المصنع': ['#E8F3EC', '#1F6A34'], 'لسه ماوصلش': ['#FDF0DC', '#8A4500'] };
 function lineStart(l) { return l === 'WF' ? 7 * 60 : 7 * 60 + 30; }
 // ===== الإجازات: اللايحة ومسار الموافقة (المالك 24 ديسمبر 2026) · الجزء ده نفسه بالحرف في كل التطبيقات، أي تعديل فيه يتنقل لها كلها =====
-// العمال والعجانين: المشرف المباشر ← مدير الإدارة (اعتماد نهائي). الباقي كله: رئيسه ← مدير الإدارة ← الموارد البشرية ← المدير العام (اعتماد نهائي دايماً)
-// lv = المستوى (الأصغر أعلى) · up = اللي بيوافقوا جوه الإدارة بالترتيب، وآخرهم مدير الإدارة · k: wrk عامل، stf مشرف أو مهندس أو إداري، mgr مدير إدارة
+// العمال: المشرف المباشر ← مدير الإدارة (اعتماد نهائي)، إلا بدون أجر أو أكتر من أسبوع. الباقي كله ومعاهم العجانين: رئيسه ← مدير الإدارة ← الموارد البشرية ← المدير العام (اعتماد نهائي دايماً)
+// lv = المستوى (الأصغر أعلى) · up = اللي بيوافقوا جوه الإدارة بالترتيب، وآخرهم مدير الإدارة · k: wrk عامل، mix عجان، stf مشرف أو مهندس أو إداري، mgr مدير إدارة
 // svc شهور الخدمة وann وcas الأرصدة الباقية: للعرض لحد ما تيجي من الموارد البشرية
 var LV_STAFF = {
   QT: { name: 'م. أحمد قطب', job: 'مدير الإنتاج', lv: 2, k: 'mgr', up: [], subs: ['م. إكرامي', 'م. أحمد خالد', 'م. نبيل'], svc: 90, ann: 16 },
@@ -347,10 +347,10 @@ var LV_STAFF = {
   FN: { name: 'فاطمة ناصر', job: 'مشرفة إنتاج وتعبئة', lv: 4.5, k: 'stf', f: true, up: ['SL', 'QT'], subs: ['سهام عبد العاطي', 'محمود سلومة'], svc: 50, ann: 10 },
   SH: { name: 'سهام عبد العاطي', job: 'مشرفة تعبئة الويفر', lv: 4.5, k: 'stf', f: true, up: ['SL', 'QT'], subs: ['فاطمة ناصر', 'محمود سلومة'], svc: 50, ann: 12 },
   AD: { name: 'ادهم محمد عبدالتواب', job: 'مشرف ويفر', lv: 4.5, k: 'stf', up: ['AK', 'QT'], subs: ['محمود سلومة', 'محمود عبد الحليم'], svc: 84, ann: 12 },
-  SK: { name: 'سيد خميس', job: 'عجان سادة 1', lv: 5, k: 'wrk', up: ['MH', 'QT'], svc: 60, ann: 12 },
-  IT: { name: 'إبراهيم طلعت', job: 'عجان سادة 2', lv: 5, k: 'wrk', up: ['MH', 'QT'], svc: 48, ann: 8 },
-  EM: { name: 'عماد شوقي', job: 'عجان ويفر', lv: 5, k: 'wrk', up: ['MH', 'QT'], svc: 36, ann: 12 },
-  HM: { name: 'الأسطى حمدان عبد المنعم', job: 'عجان ويفر', lv: 5, k: 'wrk', up: ['MH', 'QT'], svc: 130, ann: 20 },
+  SK: { name: 'سيد خميس', job: 'عجان سادة 1', lv: 5, k: 'mix', up: ['MH', 'QT'], svc: 60, ann: 12 },
+  IT: { name: 'إبراهيم طلعت', job: 'عجان سادة 2', lv: 5, k: 'mix', up: ['MH', 'QT'], svc: 48, ann: 8 },
+  EM: { name: 'عماد شوقي', job: 'عجان ويفر', lv: 5, k: 'mix', up: ['MH', 'QT'], svc: 36, ann: 12 },
+  HM: { name: 'الأسطى حمدان عبد المنعم', job: 'عجان ويفر', lv: 5, k: 'mix', up: ['MH', 'QT'], svc: 130, ann: 20 },
   WH: { name: 'محمد عبد اللطيف', job: 'مدير المخازن', lv: 2, k: 'mgr', up: [], sat: true, subs: ['محمد نصر'], svc: 80, ann: 14 },
   KP: { name: 'محمد نصر', job: 'أمين المخزن', lv: 4, k: 'stf', up: ['WH'], subs: ['رجب أبو خليفة'], svc: 55, ann: 11 },
   RK: { name: 'رجب أبو خليفة', job: 'مساعد أمين المخازن', lv: 5, k: 'stf', up: ['KP', 'WH'], subs: ['محمد نصر'], svc: 40, ann: 12 },
@@ -418,12 +418,17 @@ function lvErrs(p, mine, type, days, start, again) {
   return e;
 }
 // الخطوات حسب الشخص ومين اللي بيطلب: اللي بيطلب مابيوافقش على طلبه، فالطلب بيبدأ من اللي فوقه. مدير الإدارة بيفضل موجود دايماً
-function lvSteps(p, by) {
+// ليه الإجازة دي لازم توصل للمدير العام، أو '' لو مدير الإدارة كفاية. الأسبوع = 7 أيام إجازة
+var LV_WEEK = 7, LV_UNPAID = ['بدون أجر', 'رعاية طفل'];
+function lvWhyGM(p, type, days) {
+  if (p.k !== 'wrk') return p.k === 'mix' ? 'إجازة العجان' : 'الإجازة دي';
+  return LV_UNPAID.indexOf(type) >= 0 ? 'الإجازة بدون أجر' : days > LV_WEEK ? 'الإجازة اللي أكتر من أسبوع' : '';
+}
+function lvSteps(p, by, type, days) {
   var lim = by && by !== p.id && LV_STAFF[by] ? LV_STAFF[by].lv : 9;
   var up = p.up.filter(function (c, i) { return i === p.up.length - 1 || LV_STAFF[c].lv < lim; });
-  return p.k === 'wrk' ? up : up.concat(p.id === 'HR' ? ['GM'] : ['HR', 'GM']);
+  return !lvWhyGM(p, type, days) ? up : up.concat(p.id === 'HR' ? ['GM'] : ['HR', 'GM']);
 }
-function lvRoute(p, by) { return lvSteps(p, by).map(function (c) { return LV_STAFF[c].name; }).join(' ← ') + (p.k === 'wrk' ? ' (اعتماد نهائي)، وبتتسجل عند الموارد البشرية' : ' (اعتماد نهائي)'); }
 function lvPerson(c) { return Object.assign({ id: c }, LV_STAFF[c]); }
 function lvYes(r, code, t) { return Object.assign({}, r, { at: r.at + 1, acts: (r.acts || []).concat([code]), hist: r.hist.concat([LV_STAFF[code].name + (LV_STAFF[code].f ? ' وافقت ' : ' وافق ') + t]) }); }
 function lvNope(r, code, why, t) { return Object.assign({}, r, { no: why, hist: r.hist.concat([LV_STAFF[code].name + (LV_STAFF[code].f ? ' رفضت ' : ' رفض ') + t + ' · ' + why]) }); }
@@ -438,7 +443,7 @@ function lvForm(self, o) {
   var g0 = o.groups[f.g] || o.groups[0], g = g0.parts ? g0.parts[f.part] || { list: [] } : g0, one = !g0.parts && g.list.length === 1, p = one ? g.list[0] : g.list.filter(function (x) { return x.id === f.who; })[0], self1 = !!p && p.id === o.me;
   var mine = p ? o.leaves.filter(function (r) { return r.who === p.id && !r.no; }) : [], b = p ? lvBal(p, mine) : null;
   var ready = !!p && !!f.type && f.start >= 0, errs = ready ? lvErrs(p, mine, f.type, f.days, f.start).concat(o.crowd ? o.crowd(p, f.type, f.start, f.days) : []) : [];
-  var big = f.type === 'وضع' || f.type === 'رعاية طفل' ? 30 : 1, subs = p && p.subs || [], steps = p ? lvSteps(p, o.me) : [];
+  var big = f.type === 'وضع' || f.type === 'رعاية طفل' ? 30 : 1, subs = p && p.subs || [], steps = p ? lvSteps(p, o.me, f.type, f.days) : [];
   var fits = function (t, d, st) { return st >= 0 && lvNoticeErr(t, d, st, p) ? -1 : st; };
   return {
     groups: o.groups.map(function (x, i) { return Object.assign({ name: x.name, pick: function () { set({ g: i, part: -1, who: '', type: '', start: -1, days: 1, sub: '', bad: null }); } }, sel(f.g === i)); }), many: o.groups.length > 1,
@@ -452,7 +457,7 @@ function lvForm(self, o) {
     hasSubs: subs.length > 0, subs: subs.map(function (n) { return Object.assign({ name: n, pick: function () { set({ sub: n }); } }, sel(f.sub === n)); }),
     warn: errs.join(' · '), docs: f.type ? 'المطلوب: ' + LV_DOCS[f.type] : '',
     steps: steps.map(function (c, i) { var end = i === steps.length - 1; return { n: String(i + 1), name: LV_STAFF[c].name, job: LV_STAFF[c].job + (end ? ' · الاعتماد النهائي' : ''), bg: end ? '#0E6B63' : '#FFFFFF', fg: end ? '#FFFFFF' : '#0E6B63' }; }),
-    after: !p ? '' : LV_TODAY.indexOf(f.type) >= 0 ? 'لحد ما الاعتماد يكمل، اليوم بيتسجل «إجازة طارئة تحت الاستكمال» مش غياب.' : (self1 ? 'ماتبدأش الإجازة قبل ما القرار النهائي يوصلك.' : 'الإجازة ماتبدأش قبل ما القرار النهائي يوصل.'),
+    after: !p ? '' : (p.k === 'mix' || (p.k === 'wrk' && lvWhyGM(p, f.type, f.days)) ? lvWhyGM(p, f.type, f.days) + ' لازم المدير العام يعتمدها في الآخر. ' : '') + (LV_TODAY.indexOf(f.type) >= 0 ? 'لحد ما الاعتماد يكمل، اليوم بيتسجل «إجازة طارئة تحت الاستكمال» مش غياب.' : (self1 ? 'ماتبدأش الإجازة قبل ما القرار النهائي يوصلك.' : 'الإجازة ماتبدأش قبل ما القرار النهائي يوصل.')),
     err: f.err, btn: errs.length ? 'الطلب مش مستوفي الشروط' : 'ابعت طلب الإجازة', btnBg: errs.length ? '#6F6D66' : '#0E6B63',
     send: function () {
       var miss = [!p && 'مين', !f.type && 'نوع الإجازة', f.start < 0 && 'يوم البداية', p && subs.length && !f.sub && 'البديل'].filter(Boolean);
@@ -489,7 +494,7 @@ function lvOf(p) {
   return { id: p.id, name: p.name, job: p.role ? ROLES[p.role].name : '', k: 'wrk', up: [up, 'QT'], st: p.st, svc: 14 + n % 90, ann: 6 + n % 12, f: /بنات/.test(p.bus || '') };
 }
 function lvNextDay(o) { while (isFriOff(o)) o++; return o; }
-function lvDemo(id, p, type, start, days, at, sub, hist) { var steps = lvSteps(p); return { id: id, who: p.id, name: p.name, job: p.job, type: type, start: start, days: days, sub: sub, steps: steps, at: at, no: '', by: at ? steps[0] : p.id, acts: steps.slice(0, at), hist: hist }; }
+function lvDemo(id, p, type, start, days, at, sub, hist) { var steps = lvSteps(p, '', type, days); return { id: id, who: p.id, name: p.name, job: p.job, type: type, start: start, days: days, sub: sub, steps: steps, at: at, no: '', by: at ? steps[0] : p.id, acts: steps.slice(0, at), hist: hist }; }
 function initState() {
   var people = makePeople();
   var byName = function (n) { for (var i = 0; i < people.length; i++) if (people[i].name === n) return people[i].id; return people[5].id; };
@@ -676,7 +681,7 @@ class ProductionManagerApp extends AppRuntime.View {
     var tiles = [
       { name: 'توزيع الناس', sub: shorts.length ? shorts.length + ' مواقع ناقصة · ' + inSt('POOL').length + ' في المجمّع' : 'كل المواقع تمام', go: goT('dist'), warn: underMin.length > 0 },
       { name: 'طلبات العمالة', sub: newLab ? newLab + ' طلبات جديدة' : 'مفيش جديد', go: goT('sup'), warn: newLab > 0 },
-      { name: 'الإجازات', sub: newLv ? newLv + ' مستنية موافقتك' : 'مفيش جديد', go: goT('lv', { lvTab: newLv ? 'in' : 'new', lf: LF0 }), warn: newLv > 0 },
+      { name: 'الإجازات', sub: newLv ? newLv + ' مستنية موافقتك' : 'اطلب لنفسك أو لفريقك', go: goT('lv', { lvTab: newLv ? 'in' : 'new', lf: LF0 }), warn: newLv > 0 },
       { name: 'الجزاءات', sub: newPn ? newPn + ' مستنية قرارك' : 'مفيش جديد', go: goT('pn', { pnTab: newPn ? 'in' : 'new' }), warn: newPn > 0 },
       { name: 'الحضور والإجازات', sub: (nPres + nLate) + ' حاضر · ' + nAbs + ' غايب', go: goT('att') },
       { name: 'طلب من الموارد البشرية', sub: hrWait ? hrWait + ' لسه ما اتستلمش' : 'كله اتستلم', go: goT('hr') },
@@ -789,7 +794,7 @@ class ProductionManagerApp extends AppRuntime.View {
     // ===== الإجازات =====
     var lvPer = function (r) { return LV_STAFF[r.who] ? lvPerson(r.who) : lvOf(person(r.who)); };
     var lvCrowd = function (p, type, start, days) {
-      if (p.k !== 'wrk' || !ST[p.st] || (type !== 'سنوية' && type !== 'بدون أجر')) return [];
+      if ((p.k !== 'wrk' && p.k !== 'mix') || !ST[p.st] || (type !== 'سنوية' && type !== 'بدون أجر')) return [];
       var ids = inSt(p.st).map(function (x) { return lvOf(x).id; }), cap = Math.max(1, Math.floor(ids.length * 0.1)), last = lvLast(type, start, days);
       for (var d = start; d <= last; d++) {
         var off = s.lvReqs.filter(function (r) { return r.who !== p.id && !r.no && ids.indexOf(r.who) >= 0 && r.start <= d && d <= lvLast(r.type, r.start, r.days); });
@@ -813,7 +818,6 @@ class ProductionManagerApp extends AppRuntime.View {
     var lvAll = s.lvReqs.filter(function (r) { return !lvAct(r); }).map(function (r) { return lvCard(self, r, null, [], '', null, null); });
     var lvLeads = s.leads.map(lvOf).filter(function (p) { return p.id !== lvMe && LV_STAFF[p.id]; });
     var lvGroups = [{ name: 'لنفسي', list: [lvPerson(lvMe)] }, { name: 'لمهندس أو مشرف', list: lvLeads }, { name: 'لعامل أو عجان', parts: ST_ORDER.map(function (st) { return { name: stName(st), list: inSt(st).map(lvOf) }; }).filter(function (g) { return g.list.length; }) }];
-    var myReq = s.lvReqs.filter(function (r) { return r.who === lvMe; })[0], myBal = lvBal(lvPerson(lvMe), s.lvReqs.filter(function (r) { return r.who === lvMe && !r.no; })).ann;
     // ===== الجزاءات =====
     var adjOf = function (r) { var a = s.pnAdj[r.id] || 0, i = Math.max(0, Math.min(PN_LADDER.length - 1, r.pen + a)); return i; };
     var setAdj = function (r, d) { return function () { var o = Object.assign({}, s.pnAdj), i = adjOf(r) + d; if (i < 0 || i >= PN_LADDER.length) return; o[r.id] = i - r.pen; self.setState({ pnAdj: o }); }; };
@@ -1457,7 +1461,6 @@ class ProductionManagerApp extends AppRuntime.View {
       // الإجازات
       isLv: s.screen === 'lv', lvTabs: tab([['in', 'مستنية موافقتك · ' + lvIn.length], ['new', 'اطلب إجازة'], ['all', 'متابعة الطلبات']], s.lvTab, 'lvTab'),
       lvTabIn: s.lvTab === 'in', lvTabNew: s.lvTab === 'new', lvTabAll: s.lvTab === 'all', lvIn: lvIn, lvNone: lvIn.length === 0, lvAll: lvAll,
-      goMyLeave: function () { self.open('lv', { lvTab: myReq ? 'all' : 'new', lf: LF0 }); }, myLvSub: myReq ? 'آخر طلب: ' + lvState(myReq) : 'الرصيد السنوي: ' + lvDays2(myBal), myLvFg: myReq && lvWaits(myReq) ? '#8A4500' : '#5F5E58',
       lf: lvForm(self, { me: lvMe, groups: lvGroups, leaves: s.lvReqs, crowd: lvCrowd, send: function (r, p, text, ev) {
         self.commit({ lvReqs: [r].concat(s.lvReqs), gmReqs: lvToGm(r), lf: Object.assign({}, LF0, { g: s.lf.g }) }, text, ev);
       } }),
