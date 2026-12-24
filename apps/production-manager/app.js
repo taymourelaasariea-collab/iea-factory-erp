@@ -379,7 +379,7 @@ function initState() {
     ],
     pnG: '', pnWho: '', pnType: '', pnPen: '', pnNote: '', pnErr: '',
     attTab: 'today',
-    hrTab: 'lab', hrKind: 'يومي', hrOff: -1, hrBad: null, hrN: { PRD: 0, PK: 2, CLN: 0 }, hrReason: '', hrNote: '', hrErr: '',
+    hrTab: 'lab', hrKind: 'يومي', hrOff: -1, hrBad: null, hrN: { PRD: 0, PK: 2, CLN: 0, WHS: 0 }, hrReason: '', hrNote: '', hrErr: '',
     hireRole: 'OPR', hireN: { N: 1 }, hireOff: -1,
     hrReqs: [
       { id: 1, kind: 'عمالة يومية', title: '2 تغليف من البراء · بكره', detail: 'غياب متوقع في تغليف السادة', state: 'ack', t: '8:45', ackBy: 'نادية · الموارد البشرية', ackAt: '9:02' },
@@ -707,7 +707,7 @@ class ProductionManagerApp extends AppRuntime.View {
     var isHire = s.hrTab === 'hire';
     var stepper = function (obj, key, label, setKey) { return { label: label, v: String(obj[key]), minus: function () { var o = Object.assign({}, obj); o[key] = Math.max(0, o[key] - 1); var x = {}; x[setKey] = o; x.hrErr = ''; self.setState(x); }, plus: function () { var o = Object.assign({}, obj); o[key] = o[key] + 1; var x = {}; x[setKey] = o; x.hrErr = ''; self.setState(x); } }; };
     var hrDaily = !isHire && s.hrKind === 'يومي', hrOff = isHire ? s.hireOff : s.hrOff, hrWhen = hrOff < 0 ? '' : (isHire ? 'يستلم ' : hrDaily ? '' : 'أسبوع من ') + calName(hrOff);
-    var hrTotal = isHire ? s.hireN.N : s.hrN.PRD + s.hrN.PK + s.hrN.CLN;
+    var hrTotal = isHire ? s.hireN.N : s.hrN.PRD + s.hrN.PK + s.hrN.CLN + (s.hrN.WHS || 0);
     var hrReady = hrOff >= 0 && hrTotal > 0 && !!s.hrReason;
     var hrCards = s.hrReqs.map(function (r) {
       var ack = r.state === 'ack', gmw = r.state === 'gm', gmno = r.state === 'gmno';
@@ -1311,14 +1311,14 @@ class ProductionManagerApp extends AppRuntime.View {
         function (o) { self.setState(isHire ? { hireOff: o, hrBad: null, hrErr: '' } : { hrOff: o, hrBad: null, hrErr: '' }); }, function (o) { self.setState({ hrBad: o }); }),
       hrFri: hrDaily && hrOff >= 0 && isFriOff(hrOff) ? 'الجمعة يوم الراحة: تشغيلها لازم المدير العام يوافق عليه الأول.' : '',
       hrQ2: isHire ? 'العدد' : 'العدد لكل نوع شغل',
-      hrCounts: isHire ? [stepper(s.hireN, 'N', ROLES[s.hireRole].name, 'hireN')] : [stepper(s.hrN, 'PRD', 'إنتاج', 'hrN'), stepper(s.hrN, 'PK', 'تغليف', 'hrN'), stepper(s.hrN, 'CLN', 'نظافة', 'hrN')],
+      hrCounts: isHire ? [stepper(s.hireN, 'N', ROLES[s.hireRole].name, 'hireN')] : [stepper(s.hrN, 'PRD', 'إنتاج', 'hrN'), stepper(s.hrN, 'PK', 'تغليف', 'hrN'), stepper(s.hrN, 'CLN', 'نظافة', 'hrN'), stepper(s.hrN, 'WHS', 'مخازن', 'hrN')],
       hrReasons: (isHire ? ['ماكينة أو خط جديد', 'بدل ناس سابت', 'زيادة الإنتاج', 'تثبيت بدل البراء'] : ['غياب متوقع', 'خطة أكبر', 'استلامات أو تحميل', 'تشغيل يوم زيادة']).map(function (r) { return Object.assign({ name: r, pick: function () { self.setState({ hrReason: r, hrErr: '' }); } }, sel(s.hrReason === r)); }),
       hrNote: s.hrNote, setHrNote: function (e) { self.setState({ hrNote: e.target.value }); }, hrErr: s.hrErr,
       hrSendBg: hrReady ? '#0E6B63' : '#6F6D66', hrSendLabel: hrReady ? (isHire ? 'ابعت للمدير العام يوافق' : 'ابعت للموارد البشرية') : 'حدد اليوم والعدد والسبب', hrHireNote: isHire ? 'التعيين الجديد لازم المدير العام يوافق عليه الأول، وبعد موافقته الطلب بيروح للموارد البشرية لوحده.' : '',
       sendHr: function () {
         if (!hrReady) { self.setState({ hrErr: 'ناقص: ' + [hrOff < 0 && 'اليوم', hrTotal === 0 && 'العدد', !s.hrReason && 'السبب'].filter(Boolean).join(' و') }); return; }
         var title = isHire ? 'تعيين ' + s.hireN.N + ' ' + ROLES[s.hireRole].name + ' (' + ROLES[s.hireRole].code + ')'
-          : [s.hrN.PRD && s.hrN.PRD + ' إنتاج', s.hrN.PK && s.hrN.PK + ' تغليف', s.hrN.CLN && s.hrN.CLN + ' نظافة'].filter(Boolean).join(' · ') + ' · ' + hrWhen;
+          : [s.hrN.PRD && s.hrN.PRD + ' إنتاج', s.hrN.PK && s.hrN.PK + ' تغليف', s.hrN.CLN && s.hrN.CLN + ' نظافة', s.hrN.WHS && s.hrN.WHS + ' مخازن'].filter(Boolean).join(' · ') + ' · ' + hrWhen;
         var rid = Date.now();
         var r = { id: rid, kind: isHire ? 'تعيين جديد' : 'عمالة ' + s.hrKind, title: title, detail: s.hrReason + (isHire ? ' · ' + hrWhen : '') + (s.hrNote ? ' · ' + s.hrNote : ''), state: isHire ? 'gm' : 'sent', t: 'النهارده ' + clock() };
         if (isHire) {

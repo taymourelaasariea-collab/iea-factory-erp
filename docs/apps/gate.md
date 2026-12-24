@@ -30,6 +30,7 @@ Demo PINs: 45678 for the guard, 56789 for his substitute. Add `?nightShift=true`
 | `BUSES`, `WORKERS`, `ROLES`, `MGR` | Riders. Four buses are real; three are generated |
 | `GUARDS`, `SEC_HEAD` | Guard and substitute |
 | `V_BOOK`, `VH_BOOK` | Remembered visitors and vehicles (demo) |
+| `AG_ROLES`, `agReq`, `NEW_JOBS` | Agency job types (production, cleaning, stores), how many were requested of each today, and the jobs offered for a new worker |
 | `DEPT_MGR`, `PLACE_SUP`, `supOf()` | Who is told about a person |
 | `wFile()` | Builds the worker file shown on the card (demo history) |
 

@@ -38,6 +38,7 @@ Demo PINs: 22222 manager, 33333 deputy.
 | `STATIONS`, `ST_ORDER`, `HALLS`, `TASKS` | Stations with needed and minimum headcount, and tasks by role |
 | `BUS_LISTS`, `makePeople()`, `homeOf()` | Real riders placed at a station by the first job in their list entry; demo people for the rest |
 | `LEADS`, `MANAGERS`, `ME` | Engineers and supervisors, department heads, the two users |
+| `hrN` | Labour requested from HR by type: `PRD` production, `PK` packaging, `CLN` cleaning, `WHS` stores |
 | `calView()`, `calText()`, `calName()`, `isFriOff()` | The date picker, used for labour, hiring and maintenance dates (`hrOff`, `hireOff`, `mntAlt`). The same code is in the mixer app; keep both equal |
 | `PRODS`, `MOULDS`, `chgOf()` | Products with line, mould, minutes per batch and owner; stop between products |
 | `RCP` | Recipe per product. **Edited by hand** |

@@ -34,6 +34,7 @@ Seven buses. Ibrahim (Baltan) and El Roby serve the wafer shift and are due at 6
 - Once marked present, a worker cannot be changed back to absent. Someone who walks off is recorded as out **without permission**, and the whole time out counts as lateness. The supervisor, production manager and HR are alerted. This applies to every hall (owner, 24 December 2026).
 - Workers have no grace period. Late minutes are deducted from hours worked.
 - Three **consecutive** late days trigger a penalty under the penalties regulation, which has not been received.
+- **Stores is always one of the job types** (owner, 24 December 2026). Wherever a worker's job or a labour request is chosen, including agency workers, offer production, cleaning and stores.
 - El Baraa agency supplies 10 to 15 temporary workers a day, about 5 of them cleaners. The people change often and each must be registered.
 - When agency workers are late, the agency is charged 400 EGP ÷ 12 hours × hours late × number of workers late.
 

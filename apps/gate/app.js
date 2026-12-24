@@ -133,12 +133,13 @@ BUSES.forEach(function (b, bi) {
   }
 });
 // مكتب البراء (كشف مكتب أسامة، المالك 21 ديسمبر): 8 إنتاج + 3 نظافة، وردية صباحية
-var AG_ROLES = ['إنتاج', 'نظافة'];
+// نوع شغل العامل دايماً: إنتاج، نظافة، مخازن (المالك، 24 ديسمبر)
+var AG_ROLES = ['إنتاج', 'نظافة', 'مخازن'];
 var AG_KNOWN = [['أحمد عبد المنعم حسن', 'إنتاج'], ['عبد الله منصور أبو الفتوح', 'إنتاج'], ['عبد العال عبد السلام محمد', 'إنتاج'], ['عبد الرحمن عبد الله سعيد', 'إنتاج'], ['تامر إبراهيم موسى', 'إنتاج'], ['محمد سعد صفتي', 'إنتاج'], ['شعبان عيد أحمد', 'إنتاج'], ['زياد عماد سيد', 'إنتاج'], ['خالدة علي يوسف', 'نظافة'], ['حليمة علي إدريس', 'نظافة'], ['صفاء عبد اللازم عبد الرحمن', 'نظافة']]
 function agRoleOf(list, n) { var f = list.filter(function (x) { return x[0] === n; })[0]; return f ? f[1] : ''; }
 // وظايف الموظف الجديد في «إدارة ومهندسين» (مش عمال)
 var NEW_STAFF_JOBS = [['مهندس', 'الإنتاج'], ['مدير', ''], ['إداري', ''], ['محاسب', 'الحسابات'], ['مشرف', 'الإنتاج'], ['فني', 'الصيانة'], ['وظيفة تانية', '']];
-var NEW_JOBS = [['عامل خط', 'سادة 1'], ['عامل تعبئة', 'صالة التعبئة'], ['عامل ويفر', 'الويفر'], ['مشغل ماكينة', 'الإنتاج'], ['عامل نظافة', 'الدور الأرضي'], ['فني صيانة', 'الصيانة'], ['مشرف', 'الإنتاج'], ['وظيفة تانية', '']];
+var NEW_JOBS = [['عامل خط', 'سادة 1'], ['عامل تعبئة', 'صالة التعبئة'], ['عامل ويفر', 'الويفر'], ['مشغل ماكينة', 'الإنتاج'], ['عامل نظافة', 'الدور الأرضي'], ['عامل مخازن', 'المخازن'], ['فني صيانة', 'الصيانة'], ['مشرف', 'الإنتاج'], ['وظيفة تانية', '']];
 // زوار وعربيات اتسجلوا قبل كده (بيتحفظوا لوحدهم تحت اسم الشركة)
 var V_BOOK = [
   { name: 'أحمد كمال', company: 'شركة السكر والتقطير', org: 'مورد', host: 'أحمد فاروق (المشتريات)' },
@@ -254,7 +255,7 @@ class GateApp extends AppRuntime.View {
       log: log, toast: '', lastId: null,
       P: P, B: B, busSel: 0, busMode: '', draftAbs: {}, stay: {},
       wBus: -1, wK: -1, wMode: '',
-      agToday: agToday, agReq: { 'إنتاج': 8, 'نظافة': 3 }, agKnown: AG_KNOWN.slice(), agRole: 'إنتاج', agName: '', agShot: false, agErr: '', wAg: '',
+      agToday: agToday, agReq: { 'إنتاج': 8, 'نظافة': 3, 'مخازن': 0 }, agKnown: AG_KNOWN.slice(), agRole: 'إنتاج', agName: '', agShot: false, agErr: '', wAg: '',
       visitors: [], expected: [{ name: 'مندوب مورد السكر', company: 'شركة السكر والتقطير', org: 'مورد', host: 'أحمد فاروق (المشتريات)', at: now + 80, done: false }],
       vName: '', vOrg: '', vHost: '', vN: 1, vShot: false, vErr: '',
       vehicles: vehicles.map(function (v) { return Object.assign({}, v, { sup: 'مطاحن مصر الوسطى' }); }), vhTab: 'in', vKind: '', vMat: '', vSup: '', vPlate: '', vGate: -1, vDriver: '', vhShot: false, vhErr: '',
@@ -386,7 +387,7 @@ class GateApp extends AppRuntime.View {
       var st = busStatus(bi);
       return { name: bs.name, from: (function () { var n = bs.riders.filter(function (k) { return !P[k].stopped; }).length; return bs.self ? bs.from + ' · ' + n : 'من ' + bs.from + ' · ' + n + ' راكب'; })(), sub: st.t, fg: st.fg, bd: st.bd, bg: st.tile,
         open: function () { self.setState({ screen: 'bus', busSel: bi, busMode: '', draftAbs: {}, stay: {}, toast: '' }); } };
-    }).concat([{ name: 'مكتب البراء', from: 'عمالة مؤقتة', sub: 'جه ' + s.agToday.length + ' من ' + (s.agReq['إنتاج'] + s.agReq['نظافة']) + ' مطلوبين', fg: '#1D4E89', bd: '#E3E1DA', bg: '#FFFFFF', open: go('agency') }]);
+    }).concat([{ name: 'مكتب البراء', from: 'عمالة مؤقتة', sub: 'جه ' + s.agToday.length + ' من ' + AG_ROLES.reduce(function (t, r) { return t + (s.agReq[r] || 0); }, 0) + ' مطلوبين', fg: '#1D4E89', bd: '#E3E1DA', bg: '#FFFFFF', open: go('agency') }]);
 
     var bi = s.busSel, bsel = BUSES[bi], bst = busStatus(bi), bb = B[bi];
     var checking = bb.arr != null && !bb.confirmed, leaving = s.busMode === 'leave';
@@ -832,9 +833,9 @@ class GateApp extends AppRuntime.View {
       },
 
       agLateShow: agLateList.length > 0, agLateText: 'تأخير المكتب النهارده: ' + agLateList.length + (agLateList.length === 1 ? ' عامل' : ' عمال') + ' · ' + fmtDur(agLateSum) + ' · على المكتب', agLateRule: 'التأخير على المكتب مش على العمال، والحساب عند الـ HR. اتبلّغ الـ HR.',
-      agCount: 'جه ' + s.agToday.length + ' من ' + (s.agReq['إنتاج'] + s.agReq['نظافة']) + ' مطلوبين',
+      agCount: 'جه ' + s.agToday.length + ' من ' + AG_ROLES.reduce(function (t, r) { return t + (s.agReq[r] || 0); }, 0) + ' مطلوبين',
       agReqRows: AG_ROLES.map(function (r) {
-        var got = s.agToday.filter(function (a) { return a.role === r; }).length, req = s.agReq[r];
+        var got = s.agToday.filter(function (a) { return a.role === r; }).length, req = s.agReq[r] || 0;
         var setR = function (v) { return function () { var q = Object.assign({}, s.agReq); q[r] = Math.max(0, v); self.setState({ agReq: q }); }; };
         return { name: r, got: 'جه ' + got + ' من', req: req, fg: got < req ? '#8A4500' : '#1F6A34', dn: setR(req - 1), up: setR(req + 1) };
       }),
