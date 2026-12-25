@@ -19,26 +19,37 @@ create extension if not exists pgcrypto;  -- gen_random_uuid()
 -- 1. ENUM TYPES
 -- =============================================================================
 
-create type shift_kind as enum ('plain', 'wafer');
+-- Postgres has no `create type if not exists`; wrap each in a DO block that
+-- swallows duplicate_object so re-running the migration is safe.
+do $$ begin
+  create type shift_kind as enum ('plain', 'wafer');
+exception when duplicate_object then null;
+end $$;
 
-create type person_kind as enum (
-  'employee',     -- worker (hourly, has bus, breakable, stoppable)
-  'manager',      -- -2-MGR level, fixed salary, cannot be stopped
-  'engineer',     -- -3-ENG
-  'supervisor',   -- -4-SUP
-  'guard',        -- SEC-5-GRD
-  'admin',        -- office staff
-  'agency',       -- مكتب البراء — not on payroll
-  'other'
-);
+do $$ begin
+  create type person_kind as enum (
+    'employee',     -- worker (hourly, has bus, breakable, stoppable)
+    'manager',      -- -2-MGR level, fixed salary, cannot be stopped
+    'engineer',     -- -3-ENG
+    'supervisor',   -- -4-SUP
+    'guard',        -- SEC-5-GRD
+    'admin',        -- office staff
+    'agency',       -- مكتب البراء — not on payroll
+    'other'
+  );
+exception when duplicate_object then null;
+end $$;
 
-create type bus_roster_status as enum ('complete', 'pending');
+do $$ begin
+  create type bus_roster_status as enum ('complete', 'pending');
+exception when duplicate_object then null;
+end $$;
 
 -- =============================================================================
 -- 2. LOOKUP TABLES
 -- =============================================================================
 
-create table departments (
+create table if not exists departments (
   id          uuid primary key default gen_random_uuid(),
   code        text unique not null,                 -- 'PRD', 'HR', 'SEC', 'QA', 'MNT', 'WHS', 'PLN', 'PUR', 'SLS', 'ACC'
   name_ar     text not null,
@@ -48,7 +59,7 @@ create table departments (
 );
 comment on table departments is 'Top-level departments. Code matches first segment of role_code.';
 
-create table places (
+create table if not exists places (
   id             uuid primary key default gen_random_uuid(),
   code           text unique not null,              -- 'S1', 'S1-OVN', 'WF', 'PK-S', 'PREP', 'GATE-P', ...
   name_ar        text not null,
@@ -59,7 +70,7 @@ create table places (
 );
 comment on table places is 'Physical locations / stations. People are assigned to a place.';
 
-create table roles (
+create table if not exists roles (
   code          text primary key,                   -- 'SEC-5-GRD', 'PRD-2-MGR', 'PRD-5-MIX', ...
   name_ar       text not null,
   level         int,                                -- 1=GM .. 2=mgr .. 3=eng .. 4=sup .. 5=operator .. 6=worker
@@ -70,7 +81,7 @@ create table roles (
 );
 comment on table roles is 'Role codes department-level-job. can_see_money = GM/HR/sales/accounts only.';
 
-create table event_codes (
+create table if not exists event_codes (
   code            text primary key,                 -- 'EVT-BUS-ARR', 'EVT-ATT-ABS', 'EVT-SEC-SUB', ...
   category        text not null,                    -- 'attendance','bus','security','visitor','vehicle','agency','hr','plan','stock','fault','qc','clean','labour','gm','report','meta'
   description_ar  text,
@@ -86,7 +97,7 @@ comment on table event_codes is 'Catalog of all event types. Adding a new event 
 -- 3. BUSES (declared before people because people.bus_id references it)
 -- =============================================================================
 
-create table buses (
+create table if not exists buses (
   id                  uuid primary key default gen_random_uuid(),
   code                text unique not null,          -- 'BUS-RUBI', 'BUS-SMIR', 'BUS-STAY', 'BUS-MGMT'
   name_ar             text not null,
@@ -112,7 +123,7 @@ comment on table buses is '7 real + 2 virtual buses. Virtual buses (self, stay) 
 -- 4. PEOPLE
 -- =============================================================================
 
-create table people (
+create table if not exists people (
   id                    uuid primary key default gen_random_uuid(),
   code                  text unique not null,        -- 'E-0001', 'SEC-GRD-01', 'MGR-PRD-01'
   name_ar               text not null,
@@ -136,16 +147,16 @@ create table people (
   updated_at            timestamptz not null default now()
 );
 comment on table people is 'Every human the factory knows except visitors and agency workers. A person may belong to multiple departments and work at multiple places — see people_departments and people_places.';
-create index people_role_idx       on people(role_code);
-create index people_bus_idx        on people(bus_id);
-create index people_supervisor_idx on people(supervisor_id);
-create index people_auth_user_idx  on people(auth_user_id);
+create index if not exists people_role_idx       on people(role_code);
+create index if not exists people_bus_idx        on people(bus_id);
+create index if not exists people_supervisor_idx on people(supervisor_id);
+create index if not exists people_auth_user_idx  on people(auth_user_id);
 
 -- =============================================================================
 -- 5. BUS RIDERS (M2M with history)
 -- =============================================================================
 
-create table bus_riders (
+create table if not exists bus_riders (
   bus_id      uuid not null references buses(id) on delete cascade,
   person_id   uuid not null references people(id) on delete cascade,
   since       date not null default current_date,
@@ -154,8 +165,8 @@ create table bus_riders (
   primary key (bus_id, person_id, since)
 );
 comment on table bus_riders is 'A person rides a bus for a period. Reassignments keep history.';
-create index bus_riders_person_idx on bus_riders(person_id);
-create index bus_riders_current_idx on bus_riders(bus_id) where until is null;
+create index if not exists bus_riders_person_idx on bus_riders(person_id);
+create index if not exists bus_riders_current_idx on bus_riders(bus_id) where until is null;
 
 -- ---------------------------------------------------------------------------
 -- 5b. PEOPLE ↔ DEPARTMENTS (M2M with history)
@@ -164,7 +175,7 @@ create index bus_riders_current_idx on bus_riders(bus_id) where until is null;
 -- A person must have exactly one primary department at any time — enforced
 -- by a partial unique index below.
 -- ---------------------------------------------------------------------------
-create table people_departments (
+create table if not exists people_departments (
   person_id      uuid not null references people(id) on delete cascade,
   department_id  uuid not null references departments(id) on delete cascade,
   is_primary     boolean not null default false,
@@ -174,11 +185,11 @@ create table people_departments (
   primary key (person_id, department_id, since)
 );
 comment on table people_departments is 'A person can belong to multiple departments simultaneously. Keeps history.';
-create index people_departments_person_idx on people_departments(person_id);
-create index people_departments_dept_idx   on people_departments(department_id);
-create index people_departments_current_idx on people_departments(person_id, department_id) where until is null;
+create index if not exists people_departments_person_idx on people_departments(person_id);
+create index if not exists people_departments_dept_idx   on people_departments(department_id);
+create index if not exists people_departments_current_idx on people_departments(person_id, department_id) where until is null;
 -- At most one primary department per person at a time:
-create unique index people_departments_one_primary
+create unique index if not exists people_departments_one_primary
   on people_departments(person_id) where is_primary and until is null;
 
 -- ---------------------------------------------------------------------------
@@ -187,7 +198,7 @@ create unique index people_departments_one_primary
 -- `is_primary` = usual station (e.g. a packer whose home is PK-S but
 -- regularly gets moved to PK-W; or a mixer who covers both S1 and S2).
 -- ---------------------------------------------------------------------------
-create table people_places (
+create table if not exists people_places (
   person_id   uuid not null references people(id) on delete cascade,
   place_id    uuid not null references places(id) on delete cascade,
   is_primary  boolean not null default false,
@@ -197,17 +208,17 @@ create table people_places (
   primary key (person_id, place_id, since)
 );
 comment on table people_places is 'A person can work at multiple places simultaneously. Keeps history.';
-create index people_places_person_idx on people_places(person_id);
-create index people_places_place_idx  on people_places(place_id);
-create index people_places_current_idx on people_places(person_id, place_id) where until is null;
-create unique index people_places_one_primary
+create index if not exists people_places_person_idx on people_places(person_id);
+create index if not exists people_places_place_idx  on people_places(place_id);
+create index if not exists people_places_current_idx on people_places(person_id, place_id) where until is null;
+create unique index if not exists people_places_one_primary
   on people_places(person_id) where is_primary and until is null;
 
 -- =============================================================================
 -- 6. AGENCY WORKERS (مكتب البراء)
 -- =============================================================================
 
-create table agency_workers (
+create table if not exists agency_workers (
   id            uuid primary key default gen_random_uuid(),
   name_ar       text not null,
   role          text not null,                       -- 'إنتاج', 'نظافة', 'مخازن'
@@ -219,13 +230,13 @@ create table agency_workers (
   created_at    timestamptz not null default now()
 );
 comment on table agency_workers is 'Temporary labour from the agency. Not on payroll. Recognized by name on return.';
-create unique index agency_workers_name_uk on agency_workers(name_ar);
+create unique index if not exists agency_workers_name_uk on agency_workers(name_ar);
 
 -- =============================================================================
 -- 7. VISITOR & VEHICLE RECOGNITION BOOKS
 -- =============================================================================
 
-create table visitor_book (
+create table if not exists visitor_book (
   id          uuid primary key default gen_random_uuid(),
   name_ar     text not null,
   company     text not null,                          -- required, visitors are indexed by company
@@ -238,9 +249,9 @@ create table visitor_book (
   created_at  timestamptz not null default now()
 );
 comment on table visitor_book is 'Recurring visitors. App pre-fills on next visit.';
-create unique index visitor_book_name_company_uk on visitor_book(name_ar, company);
+create unique index if not exists visitor_book_name_company_uk on visitor_book(name_ar, company);
 
-create table vehicle_book (
+create table if not exists vehicle_book (
   id          uuid primary key default gen_random_uuid(),
   plate       text unique not null,
   company     text,
@@ -257,7 +268,7 @@ comment on table vehicle_book is 'Recurring trucks/vehicles, indexed by plate.';
 -- 8. GUARD SESSIONS
 -- =============================================================================
 
-create table guard_sessions (
+create table if not exists guard_sessions (
   id                   uuid primary key default gen_random_uuid(),
   guard_id             uuid not null references people(id),
   started_at           timestamptz not null default now(),
@@ -266,14 +277,14 @@ create table guard_sessions (
   claimed_device       boolean not null default false  -- true if this login also claimed the device
 );
 comment on table guard_sessions is 'Every guard login. Opening a session with a substitute auto-emits EVT-SEC-SUB (see trigger).';
-create index guard_sessions_guard_idx on guard_sessions(guard_id);
-create index guard_sessions_open_idx  on guard_sessions(guard_id) where ended_at is null;
+create index if not exists guard_sessions_guard_idx on guard_sessions(guard_id);
+create index if not exists guard_sessions_open_idx  on guard_sessions(guard_id) where ended_at is null;
 
 -- =============================================================================
 -- 9. AGENCY DAILY REQUIREMENTS
 -- =============================================================================
 
-create table agency_requirements (
+create table if not exists agency_requirements (
   date             date not null,
   role             text not null,                         -- 'إنتاج', 'نظافة', 'مخازن' — free text, enforced via app
   required_count   int not null check (required_count >= 0),
@@ -290,7 +301,7 @@ comment on table agency_requirements is 'Daily target headcount from the agency 
 -- 10. EVENTS (the heart of everything)
 -- =============================================================================
 
-create table events (
+create table if not exists events (
   id                  bigserial primary key,
   code                text not null references event_codes(code),
   at_server           timestamptz not null default now(),
@@ -303,17 +314,17 @@ create table events (
   sent_at_server      timestamptz not null default now()  -- = at_server unless queued offline
 );
 comment on table events is 'Append-only event log. Every change in the gate app writes one or more rows here. Nothing is ever deleted.';
-create index events_code_idx         on events(code);
-create index events_at_server_idx    on events(at_server desc);
-create index events_by_person_idx    on events(by_person_id);
-create index events_cancels_idx      on events(cancels_event_id);
+create index if not exists events_code_idx         on events(code);
+create index if not exists events_at_server_idx    on events(at_server desc);
+create index if not exists events_by_person_idx    on events(by_person_id);
+create index if not exists events_cancels_idx      on events(cancels_event_id);
 -- JSONB path indexes for frequent filters (add more as query patterns emerge)
-create index events_payload_person_idx on events((payload->>'person_id'));
-create index events_payload_bus_idx    on events((payload->>'bus_id'));
+create index if not exists events_payload_person_idx on events((payload->>'person_id'));
+create index if not exists events_payload_bus_idx    on events((payload->>'bus_id'));
 -- "events today (Cairo)" index. Must specify a literal timezone so the whole
 -- expression is IMMUTABLE — timestamptz::date is only STABLE (depends on
 -- session TimeZone), which Postgres rejects for index expressions.
-create index events_day_cairo_idx      on events((( at_server at time zone 'Africa/Cairo' )::date));
+create index if not exists events_day_cairo_idx      on events((( at_server at time zone 'Africa/Cairo' )::date));
 
 -- Updated-at triggers --------------------------------------------------------
 create or replace function set_updated_at() returns trigger
@@ -323,8 +334,11 @@ begin
   return new;
 end $$;
 
+drop trigger if exists buses_updated_at on buses;
 create trigger buses_updated_at              before update on buses              for each row execute function set_updated_at();
+drop trigger if exists people_updated_at on people;
 create trigger people_updated_at             before update on people             for each row execute function set_updated_at();
+drop trigger if exists agency_requirements_updated_at on agency_requirements;
 create trigger agency_requirements_updated_at before update on agency_requirements for each row execute function set_updated_at();
 
 -- =============================================================================
@@ -470,9 +484,13 @@ alter table agency_requirements   enable row level security;
 alter table events                enable row level security;
 
 -- Lookup tables: read-only for authenticated. Writes via service_role only.
+drop policy if exists lookup_read_all on departments;
 create policy lookup_read_all on departments  for select to anon, authenticated using (true);
+drop policy if exists lookup_read_all on places;
 create policy lookup_read_all on places       for select to anon, authenticated using (true);
+drop policy if exists lookup_read_all on roles;
 create policy lookup_read_all on roles        for select to anon, authenticated using (true);
+drop policy if exists lookup_read_all on event_codes;
 create policy lookup_read_all on event_codes  for select to anon, authenticated using (true);
 
 -- Reference tables (read-only to clients): buses, people, bus_riders,
@@ -480,24 +498,36 @@ create policy lookup_read_all on event_codes  for select to anon, authenticated 
 -- (Supabase Dashboard → Table Editor) during the pilot. No write policies
 -- means RLS default-denies writes to anon + authenticated — intended.
 -- Task #11 will add scoped write policies once an admin UI exists.
+drop policy if exists buses_read on buses;
 create policy buses_read                on buses              for select to anon, authenticated using (true);
+drop policy if exists people_read on people;
 create policy people_read               on people             for select to anon, authenticated using (true);
+drop policy if exists bus_riders_read on bus_riders;
 create policy bus_riders_read           on bus_riders         for select to anon, authenticated using (true);
+drop policy if exists people_departments_read on people_departments;
 create policy people_departments_read   on people_departments for select to anon, authenticated using (true);
+drop policy if exists people_places_read on people_places;
 create policy people_places_read        on people_places      for select to anon, authenticated using (true);
 
 -- Recognition books: read + write for anon so the gate app can upsert
 -- on new visitor / vehicle / first-time agency worker. Matches the pilot
 -- trust model already applied to events (see below).
+drop policy if exists agency_workers_read on agency_workers;
 create policy agency_workers_read       on agency_workers     for select to anon, authenticated using (true);
+drop policy if exists agency_workers_write on agency_workers;
 create policy agency_workers_write      on agency_workers     for all    to anon, authenticated using (true) with check (true);
+drop policy if exists vbook_read on visitor_book;
 create policy vbook_read                on visitor_book       for select to anon, authenticated using (true);
+drop policy if exists vbook_write on visitor_book;
 create policy vbook_write               on visitor_book       for all    to anon, authenticated using (true) with check (true);
+drop policy if exists vhbook_read on vehicle_book;
 create policy vhbook_read               on vehicle_book       for select to anon, authenticated using (true);
+drop policy if exists vhbook_write on vehicle_book;
 create policy vhbook_write              on vehicle_book       for all    to anon, authenticated using (true) with check (true);
 
 -- Agency requirements: read-all. Seeded daily by apply_seed.mjs (service_role);
 -- gate's ± buttons are local-only today — if that changes a write policy returns.
+drop policy if exists agency_req_read on agency_requirements;
 create policy agency_req_read           on agency_requirements for select to anon, authenticated using (true);
 
 -- Guard sessions: insert happens only through validate_pin() (SECURITY DEFINER
@@ -505,6 +535,7 @@ create policy agency_req_read           on agency_requirements for select to ano
 -- queries run through service_role from scripts/ or the Supabase Dashboard.
 -- Task #11 will add guard_sessions_read_self (readable by the signed-in guard)
 -- once real auth is wired and current_person_id() returns a non-null value.
+drop policy if exists guard_sessions_no_direct_write on guard_sessions;
 create policy guard_sessions_no_direct_write on guard_sessions for all to anon, authenticated
   using (false) with check (false);
 
@@ -525,7 +556,9 @@ revoke select (pin_hash) on people from authenticated;
 -- Undo = a new EVT-CANCEL row with cancels_event_id set.
 -- Task #11 will restore events_insert_self (by_person_id = current_person_id())
 -- once real Supabase Auth JWTs flow through on every request.
+drop policy if exists events_read on events;
 create policy events_read   on events for select to anon, authenticated using (true);
+drop policy if exists events_insert on events;
 create policy events_insert on events for insert to anon, authenticated with check (true);
 
 -- =============================================================================

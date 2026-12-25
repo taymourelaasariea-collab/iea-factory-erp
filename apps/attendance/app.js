@@ -43,13 +43,92 @@ class AttendanceDashboard extends AppRuntime.View {
       peopleByCode: {},     // code → { id, name_ar, job_ar }
       // Drill-ins (loaded on demand)
       personCard: null, personLoading: false, personError: null,
+      // Manager session (null = login required, no view access)
+      mgrSession: null,            // { token, personId, nameAr, expiresAt }
+      pinInput: '', pinError: '',
+      // Clock tick for session countdown (bumped every minute)
+      clockTick: 0,
     };
   }
 
   componentDidMount() {
     this.hydrateCache();
+    this.hydrateSession();
     this.refreshAll();
     this.pollTimer = setInterval(() => this.refreshAll(), 30000);
+    // Session countdown + expiry check tick (every 60s)
+    this.sessTimer = setInterval(() => this.tickSession(), 60000);
+  }
+
+  hydrateSession() {
+    if (typeof Sink === 'undefined' || !Sink.currentSession) return;
+    const s = Sink.currentSession();
+    if (!s || s.appRole !== 'manager') return;
+    if (s.expiresAt && new Date(s.expiresAt).getTime() <= Date.now()) {
+      Sink.clearSession && Sink.clearSession();
+      return;
+    }
+    this.setState({ mgrSession: { token: s.token, personId: s.personId, nameAr: s.nameAr, expiresAt: s.expiresAt } });
+  }
+
+  tickSession() {
+    const m = this.state.mgrSession;
+    if (!m) { this.setState({ clockTick: this.state.clockTick + 1 }); return; }
+    if (new Date(m.expiresAt).getTime() <= Date.now()) {
+      Sink.clearSession && Sink.clearSession();
+      this.setState({ mgrSession: null, clockTick: this.state.clockTick + 1 });
+      return;
+    }
+    this.setState({ clockTick: this.state.clockTick + 1 });
+  }
+
+  pinDigit(d) {
+    if (this.state.pinInput.length >= 5) return;
+    const next = this.state.pinInput + d;
+    this.setState({ pinInput: next, pinError: '' });
+    if (next.length === 5) this.submitPin(next);
+  }
+  pinBack()  { this.setState({ pinInput: this.state.pinInput.slice(0, -1), pinError: '' }); }
+  pinClear() { this.setState({ pinInput: '', pinError: '' }); }
+
+  submitPin(pin) {
+    if (typeof Sink === 'undefined' || !Sink.validatePin) {
+      this.setState({ pinError: 'الـ Sink مش محمّل' });
+      return;
+    }
+    Sink.validatePin(pin).then(r => {
+      if (!r || !r.ok) {
+        this.setState({ pinInput: '', pinError: 'الرقم غلط · حاول تاني' });
+        return;
+      }
+      if (r.appRole !== 'manager') {
+        // Guard PIN typed into dashboard — delete the server session row too.
+        // Set locally so headers() carries the token, fire logout, then clear.
+        Sink.setSession && Sink.setSession(r);
+        try { Sink.rpc && Sink.rpc('app_logout', {}); } catch (e) {}
+        Sink.clearSession && Sink.clearSession();
+        this.setState({ pinInput: '', pinError: 'الـ PIN ده مش للمدير' });
+        return;
+      }
+      Sink.setSession && Sink.setSession(r);
+      this.setState({
+        pinInput: '', pinError: '',
+        mgrSession: { token: r.token, personId: r.personId, nameAr: r.nameAr, expiresAt: r.expiresAt },
+      });
+      // Pull fresh data immediately — until now, anon fetches during the
+      // lockout may have returned empty/stale slices.
+      this.refreshAll();
+    }).catch(() => {
+      this.setState({ pinInput: '', pinError: 'مفيش اتصال · حاول تاني' });
+    });
+  }
+
+  logoutManager() {
+    if (typeof Sink !== 'undefined') {
+      try { Sink.rpc && Sink.rpc('app_logout', {}); } catch (e) {}
+      Sink.clearSession && Sink.clearSession();
+    }
+    this.setState({ mgrSession: null });
   }
 
   hydrateCache() {
@@ -79,6 +158,7 @@ class AttendanceDashboard extends AppRuntime.View {
 
   componentWillUnmount() {
     if (this.pollTimer) clearInterval(this.pollTimer);
+    if (this.sessTimer) clearInterval(this.sessTimer);
   }
 
   async refreshAll() {
@@ -404,7 +484,32 @@ class AttendanceDashboard extends AppRuntime.View {
     const busV = bv ? this.busDrillAdapter(s.bus) : null;
     const card = pv ? this.cardAdapter(s.personCard) : null;
 
+    // Manager session renderVals (header lock button + PIN modal)
+    const m = s.mgrSession;
+    const isManager = !!m;
+    let mgrText = 'دخول المدير';
+    if (isManager) {
+      const msLeft = new Date(m.expiresAt).getTime() - Date.now();
+      const minsLeft = Math.max(0, Math.floor(msLeft / 60000));
+      const h = Math.floor(minsLeft / 60), mn = minsLeft % 60;
+      mgrText = m.nameAr + ' · خروج (' + (h > 0 ? h + 'س ' : '') + mn + 'د)';
+    }
+    const pinDots = [0,1,2,3,4].map(i => ({ bg: i < s.pinInput.length ? '#1B1B18' : 'transparent' }));
+    const pinKeys = ['1','2','3','4','5','6','7','8','9','C','0','←'].map(k => ({
+      label: k,
+      press: () => {
+        if (k === 'C') this.pinClear();
+        else if (k === '←') this.pinBack();
+        else this.pinDigit(k);
+      }
+    }));
+
     return {
+      isManager, needsLogin: !isManager,
+      mgrIcon: '🔓',
+      mgrText, mgrBg: '#E8F3EC', mgrFg: '#1F6A34',
+      mgrAction: () => this.logoutManager(),
+      pinDots, pinKeys, pinError: s.pinError,
       shifts, isDay: day, isNight: !day, tabs,
       isToday: day && !pv && !bv && s.tab === 'today',
       isLate:  day && !pv && !bv && s.tab === 'late',

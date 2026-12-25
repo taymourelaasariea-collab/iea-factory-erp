@@ -41,8 +41,8 @@
   // ---------------------------------------------------------------------------
   // Session (set after validatePin succeeds)
   // ---------------------------------------------------------------------------
-  var SESSION = null;    // { sessionId, personId, nameAr, isSubstitute }
-  var SESSION_KEY = 'iea_sink_session_v1';
+  var SESSION = null;    // { sessionId, token, personId, nameAr, isSubstitute, appRole, expiresAt }
+  var SESSION_KEY = 'iea_sink_session_v2';   // bumped — v1 lacked `token`
 
   try {
     var raw = G.localStorage && G.localStorage.getItem(SESSION_KEY);
@@ -114,6 +114,9 @@
       'Authorization': 'Bearer ' + CFG.anonKey,
       'Prefer': 'return=representation'
     };
+    // RLS gate: policies read this header via app_request_token() → app_current_role().
+    // Sent on every request once a session exists; anon requests omit it.
+    if (SESSION && SESSION.token) h['x-app-session-token'] = SESSION.token;
     if (extra) for (var k in extra) h[k] = extra[k];
     return h;
   }
@@ -177,22 +180,28 @@
   // Returns the sink-shaped session: { ok, sessionId, personId, nameAr, isSubstitute }
   // On success, caller should call setSession(result) to persist it.
   // ---------------------------------------------------------------------------
-  function validatePin(pin, fingerprint) {
-    return withRetry('/rest/v1/rpc/validate_pin', {
-      pin: String(pin || ''),
-      device_fingerprint: fingerprint || deviceFingerprint()
+  function validatePin(pin, _fingerprint_unused) {
+    // Calls the new app_login RPC (replaces the legacy validate_pin flow).
+    // _fingerprint_unused kept for call-site compat; app_login doesn't need it.
+    return withRetry('/rest/v1/rpc/app_login', {
+      pin: String(pin || '')
     }).then(function (data) {
-      // Supabase returns the function's JSONB directly as the response body.
       var r = data;
       if (!r || r.ok !== true) {
         return { ok: false, error: (r && r.error) || 'unknown' };
       }
+      // Preserve the historical return shape (sessionId, personId, nameAr,
+      // isSubstitute) so gate app.js needs zero changes. Substitute-guard
+      // detection is dropped from the new flow — restored in task #11.
       return {
         ok: true,
-        sessionId:    r.session_id,
+        sessionId:    r.token,           // compat alias
+        token:        r.token,
         personId:     r.person_id,
         nameAr:       r.name_ar,
-        isSubstitute: !!r.is_substitute
+        appRole:      r.app_role,
+        expiresAt:    r.expires_at,
+        isSubstitute: false
       };
     });
   }
