@@ -1,142 +1,473 @@
-/* لوحة متابعة الحضور
- * Logic for index.html: data, state and renderVals(), which feeds the template. */
+/* لوحة متابعة الحضور — wired to Supabase.
+ * Reads from the views in supabase/migrations/20261225120000_attendance_views.sql.
+ * Polls every 30s; manual refresh button; empty + red banner on connection failure.
+ */
 (function () {
 
+// ---- Palette (unchanged from pre-wiring version) ----
+const C = { g: ['#E8F3EC','#1F6A34'], a: ['#FDF0DC','#8A4500'], r: ['#FBE9E7','#A11E14'], b: ['#E6EEF8','#1D4E89'], n: ['#EFEDE7','#3D3C38'] };
+const ok    = { bg: '#E8F3EC', fg: '#1F6A34' };
+const mid   = { bg: '#E6F0EF', fg: '#0B5A53' };
+const red   = { bg: '#FBE9E7', fg: '#A11E14' };
+const amber = { bg: '#FDF0DC', fg: '#8A4500' };
+const grey  = { bg: '#EFEDE7', fg: '#3D3C38' };
+const K = {
+  bus:     { kind: 'عربية عمال',   bg: '#E8F3EC', fg: '#1F6A34', t: 'b' },
+  busLate: { kind: 'عربية متأخرة', bg: '#FBE9E7', fg: '#A11E14', t: 'b' },
+  temp:    { kind: 'البراء',       bg: '#F0E9F7', fg: '#5B2D86', t: 'b' },
+  lateIn:  { kind: 'حضور متأخر',   bg: '#FDF0DC', fg: '#8A4500', t: 'w' },
+  out:     { kind: 'خروج بإذن',    bg: '#E6EEF8', fg: '#1D4E89', t: 'w' },
+  early:   { kind: 'انصراف بدري',  bg: '#FBE9E7', fg: '#A11E14', t: 'w' },
+  vis:     { kind: 'زائر',         bg: '#F0E9F7', fg: '#5B2D86', t: 'v' },
+  car:     { kind: 'نقل',          bg: '#EFEDE7', fg: '#3D3C38', t: 'c' }
+};
+
+// Map v_gate_timeline.ui_category → filter letter + chip style
+const uiToFilter = { bus: 'b', worker: 'w', visitor: 'v', vehicle: 'c', security: 'other', hr: 'other', other: 'other' };
+const uiToChip   = { bus: K.bus, worker: K.lateIn, visitor: K.vis, vehicle: K.car, security: K.temp, hr: K.temp, other: K.temp };
+
+const hm = (min) => { if (min == null) return ''; const h = Math.floor(min / 60), m = min % 60; return h + ':' + (m < 10 ? '0' : '') + m; };
+const fmtTime = (iso) => { if (!iso) return ''; const d = new Date(iso); return d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', hour12: false, timeZone: 'Africa/Cairo' }); };
+const SOON = 'قريباً · محتاج شاشة الـ HR';
+
 class AttendanceDashboard extends AppRuntime.View {
-  constructor(p) { super(p); this.state = { tab: 'today', gf: 'all', shift: 'day', person: null, bus: null, hist: [] }; }
-  roster() { return {"الشيخ مصطفى":[["ادهم محمد عبدالتواب","مشرف ويفر"],["زياد رضا كمال","معجن"],["امير تامر كمال","معجن"],["طه احمد سلطان","رصاص"],["مصطفي منصور عبدالعزيز","رصاص"],["يوسف عوض عبدالعزيز","رصاص"],["محمد عوض عبدالعزيز","رصاص"],["مصطفي عوف عبدالناصر","طحن سكر + معجن"],["ممدوح احمد عبدالمنعم","اسانسير"],["محمود مدحت رمضان","قادوس + رصاص + سير"],["احمد محمد رزق","رصاص + معجن + سير"],["احمد سلومه","مخزن"],["محمد عبد الله عبد الحليم","طحن سكر"],["محمود عيد عبدالباري","تغليف"],["يوسف محمد جمعه","تغليف"],["ايمان ماجد محمود","تغليف"],["سما شعبان جمعه","تغليف"],["جني خميس فاروق","تغليف"],["ملك محمود عبدالتواب","تغليف"],["ريم ياسر","تغليف + رصاص"]],"سمير رجب":[["علي سالم عبدالرازق","معجن"],["عبدالله سالم عبدالرازق","معجن"],["احمد محمود عوض","تغليف (تعبئة)"],["مصطفي محمود عوض","تغليف"],["محمد حجاج عبدالهادي","تغليف"],["عبد الرحمن جمال عبد العظيم","تغليف"],["محمود وليد سلطان","مخزن"],["عمر عوض محمد","مخزن"],["ندا محمد عبدالله","تغليف"],["ملك ممدوح احمد","تغليف"],["ملك سيد جابر","تغليف"],["حبيبه حجاج عيد","تغليف"],["رحمه علاء شعبان","تغليف"],["صابرين مصطفي سلومه","تغليف"],["مريم ثابت","تغليف"],["هند محمود عبدالحافظ","تغليف"]],"ابشواي بنات":[["شروق عطيه","قادوس + سير + تعبئة"],["حبيبه عبدالتواب","قادوس + سير + تعبئة + رصاص"],["بسمه عوض","قادوس + سير + تعبئة"],["فاطمه ناصر","مشرفة إنتاج وتعبئة"],["ابتسام شريف السيد","تعبئة + تقفيل علب"],["مريم طلبه","قادوس + سير + تعبئة + رصاص"],["اميره جمعه","قادوس + سير + تعبئة"],["شروق نصر الله","قادوس + سير + تعبئة"],["ندي هاني","قادوس + سير + تعبئة"],["شهد هاني","قادوس + سير + تعبئة"],["نعمه ناصر","قادوس + سير + تعبئة + رصاص"],["حنين عبدالتواب","قادوس + سير + تعبئة"],["ياسمين عجمي","تعبئة + سير"],["ليلي عبدالتواب","تقفيل علب + اسكارتة"],["هاجر محمود عطيه","تعبئة + تقفيل علب"]],"الروبي":[["احمد ايمن عويس","تقفيل كراتين"],["امير رمضان عبدالرحيم","قادوس + سير + تعبئة + رصاص"],["محمد لطفي طحاوى","معجن"],["محمد احمد سيد","تعبئة + سير + تقفيل علب"],["حسن ياسر شحاته","تعبئة + سير + تقفيل علب"],["كريم احمد دياب","تقفيل كرتون + علب"],["احمد عبداللاه فتحي","رصاص + قادوس + سير"],["محمد عبدالرحيم عبدالصمد","تعبئة + تقفيل علب + سير + تقفيل كرتون"],["أحمد حسين عبد العال","نظافة ساحة"],["مروان سيد فخري","تقفيل كراتين + تعبئة"],["محمد ابو بكر قرني","تقفيل كرتون + علب"],["احمد محمد فتحي","رصاص + قادوس + سير"],["محمود محمد محمود","تقفيل علب + كرتون"],["محمود احمد عبدالرحيم","مخازن"],["محمد سلام حلمي","رصاص + قادوس + سير + تعبئة"],["احمد سيد عبدالرحيم","رصاص + قادوس + سير + تعبئة"],["محمد مجدي يوسف","معجن + حشاية ويفر"],["سعد محمد عبدالعزيز","ختامة + تقفيل علب (طباعة)"]]}; }
-  findR(n) { const R = this.roster(); for (const b in R) { const i = R[b].findIndex((x) => x[0] === n); if (i >= 0) return { bus: b, no: i + 1, job: R[b][i][1] }; } return null; }
-  busView(b) {
-    const L = this.roster()[b] || [];
-    const S = { 'محمود مدحت رمضان': ['غايب من غير إذن', 'r'], 'محمد عبد الله عبد الحليم': ['فاتته · جه 8:22', 'a'], 'عبد الرحمن جمال عبد العظيم': ['غايب من غير إذن', 'r'], 'محمود وليد سلطان': ['مرضي', 'b'], 'عمر عوض محمد': ['فاتته · جه 7:58', 'a'], 'مروان سيد فخري': ['انصرف بدري 10:34', 'r'], 'أحمد حسين عبد العال': ['غيّر ورديته', 'b'] };
-    const C = { g: ['#E8F3EC', '#1F6A34'], a: ['#FDF0DC', '#8A4500'], r: ['#FBE9E7', '#A11E14'], b: ['#E6EEF8', '#1D4E89'] };
-    const rows = L.map(([name, job], i) => { const s = S[name] || ['حاضر', 'g']; return { no: i + 1, name, job, st: s[0], bg: C[s[1]][0], fg: C[s[1]][1], open: () => this.go({ person: name }) }; });
-    return { title: 'عربية ' + b, sub: L.length + ' في كشف العربية · الأسامي والشغل من الكشف', rows };
-  }
-  cardFor(n) {
-    const C = { g: ['#E8F3EC','#1F6A34'], a: ['#FDF0DC','#8A4500'], r: ['#FBE9E7','#A11E14'], b: ['#E6EEF8','#1D4E89'], n: ['#EFEDE7','#3D3C38'] };
-    const base = { code: 'لسه مفيش كشف لعربيته', job: 'عامل', place: '', bus: 'عربية', shift: 'السادة 7:30', st: 'جوه المصنع', stc: 'g', week: 'ححححححح', present: '14 من 14 يوم', late: 'ولا مرة', absent: 'ولا يوم', perms: 'ولا إذن', streak: 0, brk: '30 من 60 دقيقة', pray: '1 من 2', rest: '', early: 'ولا مرة', ot: 'مفيش', ent: 21, absYear: '0 يوم', dedDays: 0, hired: '3/2022', svc: '4 سنين خدمة', sup: 'محمود سلومة (رئيس الوردية)', mgr: 'م. أحمد قطب (مدير الإنتاج)',
-      annual: 'اتاخد 6 · باقي 15', casual: 'اتاخد 1 · باقي 6', sick: 'مفيش', monthLeave: 'مفيش', nextLeave: 'مفيش', pens: [], notes: 'مفيش ملاحظات.' };
-    const P = {
-      'محمد عبد الله عبد الحليم': { ot: '6 ساعات', hired: '8/2016', svc: '10 سنين خدمة', ent: 30, sup: 'محمود عبد الحليم (مشرف المعاجن)', code: 'كشف الشيخ مصطفى · رقم 13', job: 'طحن سكر', place: 'سادة 2 · S2', bus: 'عربية الشيخ مصطفى', st: 'جوه المصنع من 8:22 · جه لوحده (فاتته العربية)', stc: 'a', week: 'حمحغممم', present: '13 من 14 يوم', late: '4 مرات · 156 د اتخصمت', absent: 'يوم (5/12 بلّغ)', perms: 'إذن واحد · علاج', streak: 3, annual: 'اتاخد 9 · باقي 21', monthLeave: 'يوم عارضة 5/12', casual: 'اتاخد 3 · باقي 4', nextLeave: 'سنوية 28–30 ديسمبر · متوافق عليها', pens: [{ d: '24/11', t: 'لفت نظر', why: 'تأخير 3 أيام ورا بعض' }], notes: 'اتنقل من سادة 1 لسادة 2 في 1/11.' },
-      'عمر عوض محمد': { brk: '72 من 60 · زاد 12 د تتحسب تأخير', pray: '2 من 2', code: 'كشف سمير رجب · رقم 8', job: 'مخزن', place: 'المخازن · WH', bus: 'عربية سمير رجب', st: 'جوه المصنع من 7:58 · جه لوحده (ظرف شخصي)', stc: 'a', week: 'حححمححم', present: '14 من 14 يوم', late: '3 مرات · 71 د اتخصمت', perms: '2 · شراء أكل', streak: 2, annual: 'اتاخد 4 · باقي 17', nextLeave: 'طلب 5 أيام مستني المدير العام' },
-      'نادر عبد العليم': { rest: '15 د · دوخة · وافق المشرف 9:40', code: 'كشف الحي السادس لسه مجاش', job: 'مسؤول غرفة التوزين', place: 'غرفة التوزين · PREP', bus: 'عربية الحي السادس', st: 'جوه المصنع من 7:51 · فاتته العربية', stc: 'a', week: 'ححححححم', late: 'مرة واحدة · 21 د اتخصمت' },
-      'محمود مدحت رمضان': { absYear: '6 أيام', dedDays: 1, hired: '5/2025', svc: 'السنة الأولى', ent: 15, annual: 'اتاخد 2 · باقي 13', code: 'كشف الشيخ مصطفى · رقم 10', job: 'قادوس + رصاص + سير', place: 'سادة 2 · S2', bus: 'عربية الشيخ مصطفى', st: 'غايب النهارده من غير إذن · ما ركبش العربية', stc: 'r', week: 'حححغححغ', present: '12 من 14 يوم', absent: 'يومين من غير إذن', pens: [{ d: '9/12', t: 'خصم يوم', why: 'غياب من غير إذن' }] },
-      'عبد الرحمن جمال عبد العظيم': { absYear: '4 أيام', dedDays: 1, code: 'كشف سمير رجب · رقم 6', job: 'تغليف', place: 'صالة التعبئة · PK', bus: 'عربية سمير رجب', st: 'غايب النهارده من غير إذن', stc: 'r', week: 'غحححححغ', present: '12 من 14 يوم', absent: 'يومين من غير إذن', pens: [{ d: '10/12', t: 'خصم يوم', why: 'غياب من غير إذن' }] },
-      'ياسر ناجي': { code: 'كشف الحي السادس لسه مجاش', job: 'عامل', place: 'سادة 1 · S1', bus: 'عربية الحي السادس', st: 'غايب النهارده من غير إذن · تليفونه مقفول', stc: 'r', week: 'حححححغ', present: '13 من 14 يوم', absent: 'يوم من غير إذن' },
-      'كرم سيد': { mgr: 'محمد مصطفى (مدير الحسابات)', sup: 'محمد مصطفى (مدير الحسابات)', code: 'E-0007', job: 'محاسب الموردين', place: 'الحسابات · FIN', bus: 'جاي لوحده', st: 'إجازة عارضة النهارده (مستنية موافقة المدير)', stc: 'b', week: 'حححححج', monthLeave: 'يوم عارضة النهارده', casual: 'اتاخد 5 · باقي 2', annual: 'اتاخد 11 · باقي 10' },
-      'محمود وليد سلطان': { code: 'كشف سمير رجب · رقم 7', job: 'مخزن', place: 'المخازن · WH', bus: 'عربية سمير رجب', st: 'إجازة مرضي · هيجيب الشهادة', stc: 'b', week: 'ححححححج', monthLeave: 'يوم مرضي النهارده', sick: '3 أيام (بشهادة)' },
-      'مروان سيد فخري': { early: 'مرة · النهارده', code: 'كشف الروبي · رقم 10', job: 'تقفيل كراتين + تعبئة', place: 'الويفر · WF', bus: 'عربية الروبي', shift: 'الويفر 7:00', st: 'انصرف بدري 10:34 من غير إذن', stc: 'r', pens: [{ d: '16/12', t: 'مستني قرار', why: 'انصراف بدري من غير إذن' }] },
-      'أحمد حسين عبد العال': { brk: '45 من 60 · في البريك دلوقتي', code: 'كشف الروبي · رقم 9', job: 'نظافة ساحة', place: 'الساحة', bus: 'عربية الروبي', st: 'جوه المصنع من 7:24 · غيّر ورديته للسادة 7:30 · في البريك 10:30–11:00', stc: 'b', notes: 'تغيير وردية النهارده مستني تأكيد المشرف.' }
+  constructor(p) {
+    super(p);
+    this.state = {
+      // Navigation
+      tab: 'today', gf: 'all', shift: 'day', person: null, bus: null, hist: [],
+      // Data from Supabase
+      loading: true, error: null, lastUpdated: null,
+      insideNow: null, buses: [], areas: [], absent: [], late: [], gateEvents: [], monthly: [], onBreak: [], monthKpis: null,
+      busRidersIndex: {},   // bus_code → [{ person_id, code, name_ar, job_ar }]
+      peopleByCode: {},     // code → { id, name_ar, job_ar }
+      // Drill-ins (loaded on demand)
+      personCard: null, personLoading: false, personError: null,
     };
-    const R = this.findR(n);
-    const c = { ...base, ...(R ? { code: 'كشف ' + R.bus + ' · رقم ' + R.no, job: R.job, place: '', bus: 'عربية ' + R.bus, shift: R.bus === 'الروبي' ? 'الويفر 7:00' : 'السادة 7:30', mgr: 'م. أحمد قطب (مدير الإنتاج)' } : {}), ...(P[n] || {}), name: n };
-    const wd = ['8','9','10','12','13','14','15','16'].slice(-c.week.length);
-    const wc = { 'ح': C.g, 'م': C.a, 'غ': C.r, 'ج': C.b };
-    c.week = c.week.slice(-6).split('').map((k, i) => ({ k, d: wd[i], bg: (wc[k] || C.n)[0], fg: (wc[k] || C.n)[1] }));
-    c.stBg = C[c.stc][0]; c.stFg = C[c.stc][1];
-    c.streakOn = c.streak >= 3; c.restOn = !!c.rest; c.brkColor = /زاد/.test(c.brk) ? '#A11E14' : '#1B1B18'; c.noPens = !c.pens.length;
-    return c;
   }
-  go(next) { const s = this.state; this.setState({ ...next, hist: s.hist.concat([{ tab: s.tab, shift: s.shift, gf: s.gf, person: s.person, bus: s.bus }]) }); }
-  back() { const h = this.state.hist; if (!h.length) return; this.setState({ ...h[h.length - 1], hist: h.slice(0, -1) }); }
-  renderVals() {
-    const tab = this.state.tab, gf = this.state.gf, shift = this.state.shift;
-    const day = shift === 'day'; const pv = !!this.state.person; const bv = !!this.state.bus && !pv; const open = (n) => () => this.go({ person: n });
-    const shifts = [['day','نهار'],['night','ليل']].map(([id, label]) => ({ label, on: shift === id,
-      bg: shift === id ? '#FFFFFF' : 'transparent', fg: shift === id ? '#0E6B63' : '#5F5E58', pick: () => this.go({ shift: id, person: null, bus: null }) }));
-    const tabDefs = [['today','النهارده'],['late','التأخير والغياب'],['gate','البوابة'],['month','الشهر']];
-    const tabs = tabDefs.map(([id, label]) => ({ label, on: tab === id, bg: tab === id ? '#0E6B63' : 'transparent', fg: tab === id ? '#FFFFFF' : '#3D3C38', pick: () => this.go({ tab: id, person: null, bus: null }) }));
-    const ok = { bg: '#E8F3EC', fg: '#1F6A34' }, mid = { bg: '#E6F0EF', fg: '#0B5A53' }, red = { bg: '#FBE9E7', fg: '#A11E14' }, amber = { bg: '#FDF0DC', fg: '#8A4500' }, grey = { bg: '#EFEDE7', fg: '#3D3C38' };
-    const busRaw = [
-      ['إبراهيم', 'بلتان · ويفر', '6:35', 7, 7, '', '6:45'],
-      ['الروبي', 'الفيوم · ويفر', '6:43', 18, 18, '', '6:45'],
-      ['الشيخ مصطفى', 'الفيوم · سادة', '7:08', 18, 20, 'محمود مدحت رمضان غايب · محمد عبد الله عبد الحليم فاتته العربية ووصل 8:22', '7:15'],
-      ['ابشواي بنات', 'الفيوم · سادة', '7:11', 15, 15, '', '7:15'],
-      ['الحي السادس', 'أكتوبر · سادة', '7:14', 14, 16, 'ياسر ناجي غايب من غير إذن · نادر عبد العليم فاتته العربية', '7:15'],
-      ['الحي الـ 12', 'أكتوبر · سادة', '7:18', 13, 13, '', '7:15'],
-      ['سمير رجب', 'الفيوم · سادة', '7:43', 13, 16, 'عبد الرحمن جمال عبد العظيم غايب · محمود وليد سلطان مرضي · عمر عوض محمد فاتته العربية', '7:15'],
-      ['إدارة ومهندسين', 'بيجوا لوحدهم', '', 11, 12, 'كرم سيد عارضة', '']
-    ];
-    const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-    const buses = busRaw.map(([name, from, time, present, expected, note, due]) => {
+
+  componentDidMount() {
+    this.hydrateCache();
+    this.refreshAll();
+    this.pollTimer = setInterval(() => this.refreshAll(), 30000);
+  }
+
+  hydrateCache() {
+    try {
+      const raw = localStorage.getItem('att_lkg_v1');
+      if (!raw) return;
+      const c = JSON.parse(raw);
+      if (!c || !c.lastUpdated) return;
+      // Only hydrate if cache is < 24h old (stale data beyond that is misleading).
+      const age = Date.now() - new Date(c.lastUpdated).getTime();
+      if (age > 86400000) return;
+      this.setState({
+        insideNow: c.insideNow, buses: c.buses || [], areas: c.areas || [],
+        absent: c.absent || [], late: c.late || [], gateEvents: c.gateEvents || [],
+        monthly: c.monthly || [], onBreak: c.onBreak || [], monthKpis: c.monthKpis || null,
+        busRidersIndex: c.busRidersIndex || {}, peopleByCode: c.peopleByCode || {},
+        lastUpdated: new Date(c.lastUpdated),
+      });
+    } catch (e) { /* cache corrupt — ignore */ }
+  }
+
+  saveCache(payload) {
+    try {
+      localStorage.setItem('att_lkg_v1', JSON.stringify({ ...payload, lastUpdated: new Date().toISOString() }));
+    } catch (e) { /* quota or disabled — silent */ }
+  }
+
+  componentWillUnmount() {
+    if (this.pollTimer) clearInterval(this.pollTimer);
+  }
+
+  async refreshAll() {
+    if (typeof Sink === 'undefined' || !Sink.get) {
+      this.setState({ loading: false, error: 'Sink client not loaded. Check that apps/shared/env.js exists and sets SUPABASE_URL + SUPABASE_ANON_KEY.' });
+      return;
+    }
+    try {
+      const [insideNow, buses, areas, absent, late, gateEvents, monthly, onBreak, monthKpis, ridersRaw] = await Promise.all([
+        Sink.get('/rest/v1/v_inside_now').then(r => (r && r[0]) || null),
+        Sink.get('/rest/v1/v_buses_today?order=due_min.asc.nullslast'),
+        Sink.get('/rest/v1/v_areas_today?order=department_code.asc'),
+        Sink.get('/rest/v1/v_absent_today?order=marked_at.desc'),
+        Sink.get('/rest/v1/v_late_today?order=lateness_min.desc'),
+        Sink.get('/rest/v1/v_gate_timeline?order=at_server.desc&limit=100'),
+        Sink.get('/rest/v1/v_monthly_attendance?order=day.asc'),
+        Sink.get('/rest/v1/v_on_break_now'),
+        Sink.get('/rest/v1/v_month_kpis').then(r => (r && r[0]) || null),
+        Sink.get('/rest/v1/bus_riders?until=is.null&select=bus_id,person_id,people(id,code,name_ar,job_ar),buses(code,name_ar)'),
+      ]);
+      const busRidersIndex = {};
+      const peopleByCode = {};
+      for (const r of (ridersRaw || [])) {
+        if (!r.people) continue;
+        peopleByCode[r.people.code] = { id: r.people.id, name_ar: r.people.name_ar, job_ar: r.people.job_ar };
+        if (r.buses) {
+          const code = r.buses.code;
+          if (!busRidersIndex[code]) busRidersIndex[code] = [];
+          busRidersIndex[code].push({ person_id: r.people.id, code: r.people.code, name_ar: r.people.name_ar, job_ar: r.people.job_ar });
+        }
+      }
+      const next = {
+        insideNow, buses: buses || [], areas: areas || [], absent: absent || [], late: late || [],
+        gateEvents: gateEvents || [], monthly: monthly || [], onBreak: onBreak || [], monthKpis,
+        busRidersIndex, peopleByCode,
+      };
+      this.saveCache(next);
+      this.setState({ loading: false, error: null, lastUpdated: new Date(), ...next });
+    } catch (e) {
+      console.error('[attendance] refreshAll failed:', e);
+      this.setState({ loading: false, error: e.message || 'Unknown error' });
+    }
+  }
+
+  go(next) {
+    const s = this.state;
+    this.setState({ ...next, hist: s.hist.concat([{ tab: s.tab, shift: s.shift, gf: s.gf, person: s.person, bus: s.bus }]) });
+    if (next.person && next.person !== s.person) this.loadPersonCard(next.person);
+  }
+
+  back() {
+    const h = this.state.hist;
+    if (!h.length) return;
+    this.setState({ ...h[h.length - 1], hist: h.slice(0, -1), personCard: null, personError: null });
+  }
+
+  async loadPersonCard(personIdOrCode) {
+    // Resolve: if we got a code like E-0012, look up id; if already uuid, use as-is.
+    const idRe = /^[0-9a-f]{8}-/;
+    const id = idRe.test(personIdOrCode) ? personIdOrCode : (this.state.peopleByCode[personIdOrCode] || {}).id;
+    if (!id) {
+      this.setState({ personCard: null, personLoading: false, personError: 'لم نستطع إيجاد هذا الشخص' });
+      return;
+    }
+    this.setState({ personCard: null, personLoading: true, personError: null });
+    try {
+      const card = await Sink.rpc('person_card', { p_id: id });
+      this.setState({ personCard: card, personLoading: false });
+    } catch (e) {
+      console.error('[attendance] person_card failed:', e);
+      this.setState({ personLoading: false, personError: e.message });
+    }
+  }
+
+  // ---- Adapters: Supabase row shapes → template row shapes ----
+
+  busesAdapter(rows) {
+    return rows.map(b => {
       let st, c;
-      if (!time) { st = 'كل واحد بوقته'; c = grey; }
-      else { const d = toMin(time) - toMin(due);
-        if (d <= 0) { st = 'وصلت ' + time + ' في المعاد'; c = ok; }
-        else if (d <= 5) { st = 'وصلت ' + time + ' في السماح'; c = mid; }
-        else { st = 'وصلت ' + time + ' · متأخرة ' + d + ' د'; c = red; } }
-      return { name, from, present, expected, note, hasList: !!this.roster()[name], open: () => this.go({ bus: name }), status: st, bg: c.bg, fg: c.fg, countColor: present < expected ? '#A11E14' : '#1B1B18' };
+      if (b.status === 'not_yet') {
+        st = 'لسه ما جتش · ميعادها ' + hm(b.due_min);
+        c = grey;
+      } else if (b.status === 'departed') {
+        st = 'مشيت ' + fmtTime(b.departed_at);
+        c = grey;
+      } else {
+        const d = b.arrival_lateness_min || 0;
+        const timeStr = hm(b.arr_min);
+        if (d <= 0)      { st = 'وصلت ' + timeStr + ' في المعاد';         c = ok; }
+        else if (d <= 5) { st = 'وصلت ' + timeStr + ' في السماح';         c = mid; }
+        else {
+          const fine = b.arrival_fine_egp ? ' · خصم ' + Math.round(b.arrival_fine_egp) + ' ج' : '';
+          st = 'وصلت ' + timeStr + ' · متأخرة ' + d + ' د' + fine;
+          c = red;
+        }
+      }
+      const note = b.force_majeure ? 'عذر قهري متسجل' : '';
+      return {
+        name: b.bus_name_ar,
+        from: b.origin || '',
+        present: b.present_count || 0,
+        expected: b.expected_count || 0,
+        note, hasList: true,
+        open: () => this.go({ bus: b.bus_code }),
+        status: st, bg: c.bg, fg: c.fg,
+        countColor: (b.present_count || 0) < (b.expected_count || 0) ? '#A11E14' : '#1B1B18',
+      };
     });
-    const areaRaw = [
-      ['سادة 1','S1',23,24,'ياسر ناجي غايب'],
-      ['سادة 2','S2',21,22,'محمود مدحت رمضان غايب · محمد عبد الله عبد الحليم وصل 8:22'],
-      ['الويفر','WF',24,24,''],
-      ['صالة التعبئة','PK',24,25,'عبد الرحمن جمال عبد العظيم غايب · غير 11 من البراء'],
-      ['التحضير والمخازن','PREP · WH',7,8,'محمود وليد سلطان مرضي'],
-      ['الصيانة والورشة','MNT · WS',6,6,''],
-      ['الإدارة والمكاتب','GM · HRM · FIN',2,3,'كرم سيد عارضة']
-    ];
-    const areas = areaRaw.map(([name, code, present, expected, note]) => {
-      const full = present >= expected, bad = expected - present >= 2;
-      return { name, code, present, expected, note, pct: Math.round(present / expected * 100) + '%',
-        bar: full ? '#0E6B63' : (bad ? '#C9372C' : '#E08A1E'), color: full ? '#1B1B18' : (bad ? '#A11E14' : '#8A4500') };
+  }
+
+  areasAdapter(rows) {
+    return rows.map(a => {
+      const present = a.present_count || 0, expected = a.expected_count || 0;
+      const full = present >= expected && expected > 0, bad = expected - present >= 2;
+      return {
+        name: a.department_name_ar,
+        code: a.department_code,
+        present, expected, note: '',
+        pct: expected ? Math.round(present / expected * 100) + '%' : '—',
+        bar: full ? '#0E6B63' : (bad ? '#C9372C' : '#E08A1E'),
+        color: full ? '#1B1B18' : (bad ? '#A11E14' : '#8A4500'),
+      };
     });
-    const absent = [
-      { name: 'محمود مدحت رمضان', role: 'قادوس + رصاص + سير', bus: 'عربية الشيخ مصطفى', detail: 'ما ركبش العربية · اتعلّم غياب · المشرف اتبلغ', status: 'من غير إذن', ...red },
-      { name: 'عبد الرحمن جمال عبد العظيم', role: 'تغليف', bus: 'عربية سمير رجب', detail: 'ما ركبش العربية · تاني مرة الشهر ده', status: 'من غير إذن', ...red },
-      { name: 'ياسر ناجي', role: 'عامل سادة 1', bus: 'عربية الحي السادس', detail: 'ما ركبش العربية · تليفونه مقفول', status: 'من غير إذن', ...red },
-      { name: 'كرم سيد', role: 'محاسب الموردين', bus: 'جاي لوحده', detail: 'بلّغ 7:05 · طلب عارضة مستني المدير', status: 'عارضة', ...amber },
-      { name: 'محمود وليد سلطان', role: 'مخزن', bus: 'عربية سمير رجب', detail: 'بلّغ 6:20 · هيجيب الشهادة', status: 'مرضي', ...grey }
-    ];
-    absent.forEach((p) => { p.open = open(p.name); });
-    const late = [
-      ['محمد عبد الله عبد الحليم','طحن سكر · عربية الشيخ مصطفى · السبب: فاتته العربية','8:22',52,'تالت يوم تأخير ورا بعض · عليه جزا حسب اللايحة'],
-      ['عمر عوض محمد','مخزن · عربية سمير رجب · السبب: ظرف شخصي','7:58',28,'تاني يوم ورا بعض · لو اتأخر بكرة ياخد جزا'],
-      ['نادر عبد العليم','مسؤول غرفة التوزين · عربية الحي السادس · السبب: فاتته العربية','7:51',21,'أول مرة']
-    ].map(([name, role, time, mins, rep]) => ({ name, role, time, mins, rep,
-      open: open(name), minColor: mins >= 30 ? '#A11E14' : '#8A4500', repColor: /جزا/.test(rep) ? '#A11E14' : '#5F5E58' }));
-    const K = {
-      bus: { kind: 'عربية عمال', bg: '#E8F3EC', fg: '#1F6A34', t: 'b' },
-      busLate: { kind: 'عربية متأخرة', bg: '#FBE9E7', fg: '#A11E14', t: 'b' },
-      temp: { kind: 'البراء', bg: '#F0E9F7', fg: '#5B2D86', t: 'b' },
-      lateIn: { kind: 'حضور متأخر', bg: '#FDF0DC', fg: '#8A4500', t: 'w' },
-      out: { kind: 'خروج بإذن', bg: '#E6EEF8', fg: '#1D4E89', t: 'w' },
-      early: { kind: 'انصراف بدري', bg: '#FBE9E7', fg: '#A11E14', t: 'w' },
-      vis: { kind: 'زائر', bg: '#F0E9F7', fg: '#5B2D86', t: 'v' },
-      car: { kind: 'نقل', bg: '#EFEDE7', fg: '#3D3C38', t: 'c' }
+  }
+
+  absentAdapter(rows) {
+    return rows.map(a => {
+      const bus = a.bus_name_ar ? 'عربية ' + a.bus_name_ar : '';
+      const seat = a.seat_fare_applies ? ' · بيتخصم منه تمن كرسيه' : '';
+      return {
+        name: a.person_name_ar,
+        role: (a.job_ar || '') + (bus ? ' · ' + bus : ''),
+        bus,
+        detail: 'ما ركبش العربية' + seat,
+        status: (a.reason === 'not_on_bus' ? 'من غير إذن' : (a.reason || 'غياب')),
+        bg: '#FBE9E7', fg: '#A11E14',
+        open: () => this.go({ person: a.person_code }),
+      };
+    });
+  }
+
+  lateAdapter(rows) {
+    return rows.map(l => {
+      const bus = l.bus_name_ar ? 'عربية ' + l.bus_name_ar : '';
+      const reasonText = l.reason || (l.via === 'self' ? 'جه لوحده' : '');
+      return {
+        name: l.person_name_ar,
+        role: (l.job_ar || '') + (bus ? ' · ' + bus : '') + (reasonText ? ' · السبب: ' + reasonText : ''),
+        time: hm(l.arr_min),
+        mins: l.lateness_min,
+        rep: 'تأخير النهارده',
+        open: () => this.go({ person: l.person_code }),
+        minColor: l.lateness_min >= 30 ? '#A11E14' : '#8A4500',
+        repColor: '#5F5E58',
+      };
+    });
+  }
+
+  gateAdapter(rows, filter) {
+    const want = filter;
+    const match = (e) => {
+      const f = uiToFilter[e.ui_category] || 'other';
+      if (want === 'all') return true;
+      return f === want;
     };
-    const gateAll = [
-      ['10:41', K.car, 'GATE-T1 · دخول', 'عربية سكر · ع ن ط 4821', 'توريد خامة · 20 طن · رايحة مخزن الخامات'],
-      ['10:34', K.early, 'GATE-P', 'مروان سيد فخري · تقفيل كراتين + تعبئة', 'انصراف بدري من غير إذن · رئيسه والـ HR اتبلغوا'],
-      ['10:32', K.out, 'GATE-P', 'سيد عبد اللطيف · عامل تعبئة', 'إذن ربع ساعة · شراء أكل · رجع 10:44'],
-      ['10:30', K.out, 'GATE-P', 'خالد مجدي · فني ميكانيكا', 'إذن نص ساعة · علاج · يرجع 11:00'],
-      ['10:22', K.vis, 'GATE-P · دخول', 'م. طارق · مندوب مورد الفيلم', 'فرد واحد · رايح للمشتريات · لسه جوه'],
-      ['9:40', K.car, 'GATE-T2 · خروج', 'تريلا منتج تام · ق ب ل 7390', 'تحميل منتج تام · إذن خروج متسجل'],
-      ['8:22', K.lateIn, 'GATE-P', 'محمد عبد الله عبد الحليم · طحن سكر', 'جه لوحده · متأخر 52 دقيقة'],
-      ['7:58', K.lateIn, 'GATE-P', 'عمر عوض محمد · مخزن', 'جه لوحده · متأخر 28 دقيقة'],
-      ['7:43', K.busLate, 'GATE-P', 'عربية سمير رجب · الفيوم', '13 من 16 · متأخرة 28 دقيقة · خصم 325 ج'],
-      ['7:05', K.temp, 'GATE-P', 'عمالة مكتب البراء', '11 من 11 · 3 نظافة · 6 جداد اتسجلوا بالبطاقة'],
-      ['7:18', K.bus, 'GATE-P', 'عربية الحي الـ 12', '13 من 13 · في السماح (ميعادها 7:15)'],
-      ['7:08–7:14', K.bus, 'GATE-P', '3 عربيات سادة في المعاد', 'الشيخ مصطفى، ابشواي بنات، الحي السادس'],
-      ['6:35–6:43', K.bus, 'GATE-P', 'عربيتين الويفر في المعاد', 'إبراهيم (بلتان)، الروبي'],
-    ];
-    const gateRows = gateAll.filter(r => gf === 'all' || r[1].t === gf).map(([time, k, gate, title, detail]) => ({ time, kind: k.kind, bg: k.bg, fg: k.fg, gate, title, detail }));
-    const filters = [['all','الكل'],['b','عربيات العمال'],['w','الأفراد'],['v','الزوار'],['c','النقل']].map(([id, label]) => ({ label, on: gf === id,
-      bg: gf === id ? '#0E6B63' : '#FFFFFF', fg: gf === id ? '#FFFFFF' : '#3D3C38', border: gf === id ? '#0E6B63' : '#D9D7D0', pick: () => this.go({ gf: id }) }));
-    const dv = [[1,95],[2,96],[3,94],[5,88],[6,95],[7,96],[8,95],[9,94],[10,93],[12,89],[13,94],[14,95],[15,94],[16,96]];
-    const sat = { 5: 1, 12: 1 };
-    const days = dv.map(([d, v]) => ({ day: d, h: Math.round((v - 70) / 30 * 130) + 'px', bg: sat[d] ? '#E08A1E' : (d === 16 ? '#9FC7C2' : '#0E6B63') }));
-    const daysLabel = 'نسبة الحضور: ' + dv.map(([d, v]) => d + ' ديسمبر ' + v + '%').join('، ');
-    const watch = [
-      { name: 'عربية سمير رجب', role: 'الفيوم · 16 فرد', stat: '4 تأخير · 41 د · 1,025 ج' },
-      { name: 'محمد عبد الله عبد الحليم', role: 'عامل سادة 2', stat: '4 تأخير · 156 د' },
-      { name: 'عبد الرحمن جمال عبد العظيم', role: 'عامل تعبئة', stat: 'يومين غياب' },
-      { name: 'عمر عوض محمد', role: 'عامل تعبئة', stat: '3 تأخير · 71 د' }
-    ];
-    return { shifts, isDay: day, isNight: !day, tabs, isToday: day && !pv && !bv && tab === 'today', isLate: day && !pv && !bv && tab === 'late', isGate: day && !pv && !bv && tab === 'gate', isMonth: day && !pv && !bv && tab === 'month', isBus: day && bv, busV: bv ? this.busView(this.state.bus) : null, isCard: day && pv, card: pv ? this.cardFor(this.state.person) : null,
-      goLate: () => this.go({ tab: 'late' }), goBack: () => this.back(),
-      backLabel: this.state.hist.length ? 'رجوع' : 'القايمة', backFg: this.state.hist.length ? '#0E6B63' : '#5F5E58', buses, areas, absent, late, gateRows, filters, days, daysLabel, watch };
+    return rows.filter(match).map(e => {
+      const chip = uiToChip[e.ui_category] || K.temp;
+      const parts = (e.narrative_ar || e.code).split(' · ');
+      return {
+        time: fmtTime(e.at_server),
+        kind: chip.kind, bg: chip.bg, fg: chip.fg,
+        gate: '',
+        title: parts[0] || e.code,
+        detail: parts.slice(1).join(' · '),
+      };
+    });
+  }
+
+  daysAdapter(rows) {
+    // Only days with data (per D5) — render as-is.
+    return rows.map(r => ({
+      day: new Date(r.day).getDate(),
+      h: Math.round((r.percent / 100) * 130) + 'px',
+      bg: r.percent >= 90 ? '#0E6B63' : (r.percent >= 70 ? '#E08A1E' : '#C9372C'),
+      pct: r.percent + '%',
+    }));
+  }
+
+  cardAdapter(c) {
+    if (!c) return null;
+    const summary = c.today_summary || {};
+    const month = c.month_summary || {};
+    const weekRaw = c.week_grid || [];
+
+    // Build 6-day grid cells
+    const statusMap = {
+      present: { k: 'ح', bg: '#E8F3EC', fg: '#1F6A34' },
+      late:    { k: 'م', bg: '#FDF0DC', fg: '#8A4500' },
+      absent:  { k: 'غ', bg: '#FBE9E7', fg: '#A11E14' },
+      leave:   { k: 'ج', bg: '#E6EEF8', fg: '#1D4E89' },
+    };
+    const nullCell = { k: '—', bg: '#EFEDE7', fg: '#9A9890' };
+    const weekCells = weekRaw.map(cell => {
+      const dt = new Date(cell.day);
+      const s = cell.status ? statusMap[cell.status] : nullCell;
+      return { k: s.k, d: dt.getDate(), bg: s.bg, fg: s.fg };
+    });
+    const arrived = summary.arrived, absent = summary.absent, departed = summary.departed, onBreak = summary.currently_out;
+
+    let st, stc;
+    if (absent)        { st = 'غايب النهارده · ' + (absent === true ? 'اتسجل من الأمن' : ''); stc = 'r'; }
+    else if (onBreak)  { st = 'برة بإذن من ' + fmtTime(onBreak.at_server) + (onBreak.reason ? ' · ' + onBreak.reason : ''); stc = 'a'; }
+    else if (departed) { st = 'انصرف ' + fmtTime(departed.at_server) + (departed.permission ? ' بإذن' : ' من غير إذن'); stc = 'a'; }
+    else if (arrived)  {
+      const lateness = arrived.lateness_min ? ' · متأخر ' + arrived.lateness_min + ' د' : '';
+      const via = arrived.via === 'self' ? ' · جه لوحده' : '';
+      st = 'جوه المصنع من ' + fmtTime(arrived.at_server) + via + lateness;
+      stc = arrived.lateness_min ? 'a' : 'g';
+    } else {
+      st = 'لسه ما جاش النهارده';
+      stc = 'n';
+    }
+    const cC = C[stc];
+
+    return {
+      name: c.name_ar || '',
+      code: c.code || '—',
+      job: c.job_ar || '',
+      place: '',  // deferred — needs people_places seeded
+      bus: c.bus_name_ar ? 'عربية ' + c.bus_name_ar : 'بدون عربية',
+      shift: c.shift === 'wafer' ? 'الويفر 7:00' : 'السادة 7:30',
+      st, stBg: cC[0], stFg: cC[1],
+      // Deferred fields show "coming soon" per decision D3
+      brk: SOON, brkColor: '#5F5E58',
+      pray: SOON,
+      restOn: false, rest: '',
+      week: weekCells,
+      streakOn: false, streak: 0,
+      // December counts — computed from events this month (real data now)
+      present: String(month.present_days || 0) + ' يوم',
+      late:    (month.late_count || 0) > 0
+        ? String(month.late_count) + ' مرة · ' + (month.late_minutes_total || 0) + ' د'
+        : 'ولا مرة',
+      absent:  (month.absent_count || 0) > 0 ? String(month.absent_count) + ' يوم' : 'ولا يوم',
+      perms:   (month.permission_count || 0) > 0 ? String(month.permission_count) + ' إذن' : 'ولا إذن',
+      early:   (month.early_count || 0) > 0 ? String(month.early_count) + ' مرة' : 'ولا مرة',
+      ot:      (month.ot_count || 0) > 0 ? String(month.ot_count) + ' مرة' : 'مفيش',
+      ent: '—', annual: SOON, casual: SOON, sick: SOON, monthLeave: SOON, nextLeave: SOON,
+      pens: [], noPens: true,  // show "مفيش جزاءات" placeholder from template
+      absYear: SOON, dedDays: SOON,
+      hired: c.hire_date || SOON,
+      svc: c.hire_date ? (new Date().getFullYear() - new Date(c.hire_date).getFullYear()) + ' سنين خدمة' : SOON,
+      sup: c.supervisor_name_ar || '—',
+      mgr: SOON,
+      notes: c.is_pending_hr ? 'مستني تأكيد الـ HR' : (c.stopped_at ? 'متوقف عن الحضور من ' + c.stopped_at : SOON),
+    };
+  }
+
+  busDrillAdapter(busCode) {
+    const bus = this.state.buses.find(b => b.bus_code === busCode);
+    const riders = this.state.busRidersIndex[busCode] || [];
+    if (!bus) return { title: 'عربية', sub: 'مش موجودة', rows: [] };
+
+    const absentByCode = {}, lateByCode = {};
+    this.state.absent.forEach(a => { if (a.person_code) absentByCode[a.person_code] = a; });
+    this.state.late.forEach(l => { if (l.person_code) lateByCode[l.person_code] = l; });
+
+    const rows = riders.map((r, i) => {
+      let stLabel, cls = 'g';
+      if (absentByCode[r.code])      { stLabel = 'غايب'; cls = 'r'; }
+      else if (lateByCode[r.code])   { stLabel = 'متأخر ' + lateByCode[r.code].lateness_min + ' د'; cls = 'a'; }
+      else if (bus.status === 'arrived' || bus.status === 'departed') { stLabel = 'حاضر'; cls = 'g'; }
+      else                           { stLabel = '—'; cls = 'n'; }
+      const col = C[cls];
+      return {
+        no: i + 1, name: r.name_ar, job: r.job_ar,
+        st: stLabel, bg: col[0], fg: col[1],
+        open: () => this.go({ person: r.person_id }),
+      };
+    });
+    return { title: 'عربية ' + bus.bus_name_ar, sub: riders.length + ' في كشف العربية · حسب بيانات اليوم', rows };
+  }
+
+  renderVals() {
+    const s = this.state;
+    const day = s.shift === 'day';
+    const pv = !!s.person, bv = !!s.bus && !pv;
+
+    const shifts = [['day','نهار'],['night','ليل']].map(([id, label]) => ({
+      label, on: s.shift === id,
+      bg: s.shift === id ? '#FFFFFF' : 'transparent',
+      fg: s.shift === id ? '#0E6B63' : '#5F5E58',
+      pick: () => this.go({ shift: id, person: null, bus: null }),
+    }));
+    const tabs = [['today','النهارده'],['late','التأخير والغياب'],['gate','البوابة'],['month','الشهر']].map(([id, label]) => ({
+      label, on: s.tab === id,
+      bg: s.tab === id ? '#0E6B63' : 'transparent',
+      fg: s.tab === id ? '#FFFFFF' : '#3D3C38',
+      pick: () => this.go({ tab: id, person: null, bus: null }),
+    }));
+
+    const buses    = this.busesAdapter(s.buses);
+    const areas    = this.areasAdapter(s.areas);
+    const absent   = this.absentAdapter(s.absent);
+    const late     = this.lateAdapter(s.late);
+    const gateRows = this.gateAdapter(s.gateEvents, s.gf);
+    const filters = [['all','الكل'],['b','عربيات العمال'],['w','الأفراد'],['v','الزوار'],['c','النقل']].map(([id, label]) => ({
+      label, on: s.gf === id,
+      bg: s.gf === id ? '#0E6B63' : '#FFFFFF',
+      fg: s.gf === id ? '#FFFFFF' : '#3D3C38',
+      border: s.gf === id ? '#0E6B63' : '#D9D7D0',
+      pick: () => this.go({ gf: id }),
+    }));
+    const days = this.daysAdapter(s.monthly);
+    const daysLabel = s.monthly.length
+      ? 'نسبة الحضور: ' + s.monthly.map(m => new Date(m.day).getDate() + ' ديسمبر ' + m.percent + '%').join('، ')
+      : 'بيانات الشهر بتتبني يوم ورا يوم';
+    // Watch list — deferred (needs history). One placeholder row.
+    const watch = s.monthly.length >= 7
+      ? []  // placeholder — real analysis would go here once we have a week of data
+      : [{ name: 'لسه بنجمع بيانات الشهر', role: 'المتابعة بتبدأ بعد أسبوع من التشغيل الفعلي', stat: '' }];
+
+    const busV = bv ? this.busDrillAdapter(s.bus) : null;
+    const card = pv ? this.cardAdapter(s.personCard) : null;
+
+    return {
+      shifts, isDay: day, isNight: !day, tabs,
+      isToday: day && !pv && !bv && s.tab === 'today',
+      isLate:  day && !pv && !bv && s.tab === 'late',
+      isGate:  day && !pv && !bv && s.tab === 'gate',
+      isMonth: day && !pv && !bv && s.tab === 'month',
+      isBus: day && bv, busV,
+      isCard: day && pv, card,
+      goLate: () => this.go({ tab: 'late' }),
+      goBack: () => this.back(),
+      backLabel: s.hist.length ? 'رجوع' : 'القايمة',
+      backFg: s.hist.length ? '#0E6B63' : '#5F5E58',
+      buses, areas, absent, late, gateRows, filters, days, daysLabel, watch,
+      // Today-tab KPI tiles (bound to the 4 big cards at the top of the tab)
+      kpiPresent:     s.insideNow ? String(s.insideNow.workers_inside) : '—',
+      kpiExpected:    s.insideNow ? String(s.insideNow.workers_expected) : '—',
+      kpiPresentPct:  (s.insideNow && s.insideNow.workers_expected)
+        ? 'النسبة ' + Math.round(100 * s.insideNow.workers_inside / s.insideNow.workers_expected) + '%'
+        : 'النسبة لسه ما حسبتش',
+      kpiLate:        String(s.late.length),
+      kpiLateSub:     s.late.length
+        ? s.late.length + ' تأخير النهارده'
+        : 'مفيش تأخير لحد دلوقتي',
+      kpiAbsent:      String(s.absent.length),
+      kpiAbsentSub:   s.absent.length
+        ? s.absent.length + ' غياب النهارده'
+        : 'مفيش غياب لحد دلوقتي',
+      kpiOutNow:      String((s.onBreak || []).length),
+      kpiOutNowSub:   (s.onBreak || []).length
+        ? (s.onBreak || []).length + ' برة بإذن دلوقتي'
+        : 'مفيش حد برة بإذن',
+      // Late tab — late buses (arrived + lateness > grace)
+      lateBuses: (s.buses || []).filter(b => b.status === 'arrived' && (b.arrival_lateness_min || 0) > 5).map(b => ({
+        name: 'عربية ' + b.bus_name_ar + (b.origin ? ' · ' + b.origin : ''),
+        detail: 'وصلت ' + hm(b.arr_min) + ' بدل ' + hm(b.due_min) + ' · ' + (b.present_count || 0) + ' فرد',
+        fine: b.arrival_fine_egp ? 'خصم ' + Math.round(b.arrival_fine_egp).toLocaleString('ar-EG') + ' ج' : 'عذر قهري متسجل',
+        mins: b.arrival_lateness_min,
+      })),
+      lateBusesCount: String((s.buses || []).filter(b => b.status === 'arrived' && (b.arrival_lateness_min || 0) > 5).length),
+      hasLateBuses:   (s.buses || []).filter(b => b.status === 'arrived' && (b.arrival_lateness_min || 0) > 5).length > 0,
+      noLateBuses:    (s.buses || []).filter(b => b.status === 'arrived' && (b.arrival_lateness_min || 0) > 5).length === 0,
+      // Gate tab header tiles — uses state.insideNow
+      gateHdrInside:    s.insideNow ? String((s.insideNow.workers_inside || 0) + (s.insideNow.agency_inside || 0)) : '—',
+      gateHdrInsideSub: s.insideNow ? (s.insideNow.workers_inside || 0) + ' موظف · ' + (s.insideNow.agency_inside || 0) + ' براء' : '',
+      gateHdrVis:       s.insideNow ? String(s.insideNow.visitors_inside || 0) : '—',
+      gateHdrVisSub:    (s.insideNow && s.insideNow.visitors_inside) ? 'داخل الآن' : 'مفيش زوار',
+      gateHdrVeh:       s.insideNow ? String(s.insideNow.vehicles_inside || 0) : '—',
+      gateHdrVehSub:    (s.insideNow && s.insideNow.vehicles_inside) ? 'داخل الآن' : 'مفيش عربيات نقل',
+      // Month-tab KPIs (real values from v_month_kpis)
+      mkAvgPct:       s.monthKpis ? s.monthKpis.avg_attendance_pct + '%' : '—',
+      mkActiveDays:   s.monthKpis ? s.monthKpis.active_days + ' يوم شغل في الشهر' : '—',
+      mkLateCount:    s.monthKpis ? s.monthKpis.bus_late_count + ' مرات' : '—',
+      mkLateFines:    s.monthKpis ? 'خصم ' + Math.round(s.monthKpis.bus_fines_total_egp || 0).toLocaleString('ar-EG') + ' ج' : '—',
+      mkAbsenceCount: s.monthKpis ? String(s.monthKpis.absence_count) : '—',
+      mkAbsentPeople: s.monthKpis ? s.monthKpis.absent_people + ' شخص' : '—',
+      // New template keys (used by index.html additions)
+      hasError: !!s.error, errorMessage: s.error || '',
+      isLoading: s.loading,
+      lastUpdatedText: s.lastUpdated ? ('آخر تحديث ' + s.lastUpdated.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', hour12: false })) : '',
+      insideSummary: s.insideNow
+        ? (s.insideNow.workers_inside + ' جوه من ' + s.insideNow.workers_expected + ' · ' + (s.insideNow.agency_inside || 0) + ' براء · ' + (s.insideNow.visitors_inside || 0) + ' زوار · ' + (s.insideNow.vehicles_inside || 0) + ' نقل')
+        : '—',
+      refresh: () => this.refreshAll(),
+    };
   }
 }
 

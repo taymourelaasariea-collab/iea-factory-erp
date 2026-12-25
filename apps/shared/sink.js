@@ -198,6 +198,61 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Public: GET from a Supabase REST path. For views, use /rest/v1/<view_name>
+  // with optional ?select=...&order=... query. Returns parsed JSON (array for
+  // table/view queries, single value for ?limit=1 etc.). Emits status
+  // transitions (trying → online / offline) like writes do.
+  // ---------------------------------------------------------------------------
+  function get(path) {
+    if (!CFG.url || !CFG.anonKey) return Promise.reject(new Error('Sink not configured'));
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, CFG.timeoutMs);
+    emit('trying');
+    return fetch(CFG.url + path, {
+      method: 'GET',
+      headers: headers(),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (resp) {
+      clearTimeout(timer);
+      if (!resp.ok) {
+        return resp.text().then(function (t) {
+          emit('offline');
+          throw new Error('GET ' + path + ' → ' + resp.status + ': ' + t.slice(0, 200));
+        });
+      }
+      emit('online');
+      return resp.json();
+    }, function (e) { clearTimeout(timer); emit('offline'); throw e; });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Public: invoke a Postgres function via Supabase RPC. For person_card etc.
+  // Returns whatever the function returns (jsonb → js object, scalar → scalar).
+  // ---------------------------------------------------------------------------
+  function rpc(name, args) {
+    if (!CFG.url || !CFG.anonKey) return Promise.reject(new Error('Sink not configured'));
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, CFG.timeoutMs);
+    emit('trying');
+    return fetch(CFG.url + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify(args || {}),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (resp) {
+      clearTimeout(timer);
+      if (!resp.ok) {
+        return resp.text().then(function (t) {
+          emit('offline');
+          throw new Error('RPC ' + name + ' → ' + resp.status + ': ' + t.slice(0, 200));
+        });
+      }
+      emit('online');
+      return resp.json();
+    }, function (e) { clearTimeout(timer); emit('offline'); throw e; });
+  }
+
+  // ---------------------------------------------------------------------------
   // Public: upsert into a reference table (visitor_book, vehicle_book, agency_workers).
   // Fire-and-forget; errors logged to console but not thrown.
   // onConflict: comma-separated column names matching a unique constraint on the table.
@@ -283,6 +338,8 @@
     log: log,
     upsert: upsert,
     cancel: cancel,
+    get: get,
+    rpc: rpc,
     onStatus: onStatus,
     isOnline: isOnline,
     isOffline: isOffline

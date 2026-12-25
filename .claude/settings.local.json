@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(node --check apps/gate/app.js)",
+      "Bash(npm install *)",
+      "Bash(node *)",
+      "Bash(python3 -c \"import json,sys; json.load\\(sys.stdin\\); print\\('✓ departments.json'\\)\")",
+      "Bash(python3 -c \"import json,sys; json.load\\(sys.stdin\\); print\\('✓ roles.json'\\)\")",
+      "Bash(python3 -c \"import json,sys; json.load\\(sys.stdin\\); print\\('✓ event_codes.json'\\)\")",
+      "Bash(grep -nE \"'\\\\s*\\(1[0-9]|[2-9]|[0-9]{2,3}\\)\\\\s*'|>\\\\s*[0-9]+\\\\s*<\" apps/attendance/index.html)",
+      "Bash(grep -nE \">\\\\s*\\(9[0-9]%|1[0-9]{2,}|[0-9]{3,}\\\\s*ج\\)\\\\s*<\" apps/attendance/index.html)",
+      "Bash(sed -n '178,200p' apps/attendance/index.html)",
+      "Bash(sed -n '225,245p' apps/attendance/index.html)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(len\\(d\\),'roles'\\); [print\\(r['code'],'·',r.get\\('name_ar',''\\)\\) for r in d if 'mgr' in r['code'].lower\\(\\) or 'MGR' in r['code'] or 'GRD' in r['code']]\")"
+    ]
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "supabase"
+  ]
+}

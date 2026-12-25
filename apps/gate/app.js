@@ -298,9 +298,16 @@ class GateApp extends AppRuntime.View {
     this.sinkOff = (typeof Sink !== 'undefined')
       ? Sink.onStatus(function (st) { self.setNetStatus(st); })
       : function () {};
-    // If a session was restored from localStorage, rehydrate the maps too.
+    // If a session was restored from localStorage, rehydrate the maps + today's state.
     if (typeof Sink !== 'undefined' && Sink.currentSession && Sink.currentSession()) {
       this.loadMaps();
+      this.hydrateState();
+      // Also jump past the login screen if we have a persisted session.
+      var sess = Sink.currentSession();
+      if (sess && sess.nameAr) {
+        var ui = 0; GUARDS.forEach(function (u, i) { if (u.name === sess.nameAr) ui = i; });
+        this.setState({ user: ui, screen: 'home' });
+      }
     }
   }
   componentDidUpdate() {
@@ -352,6 +359,142 @@ class GateApp extends AppRuntime.View {
       console.log('[loadMaps] done · busByName keys:', Object.keys(self.busByName));
     } catch (e) {
       console.warn('[loadMaps] failed:', e && e.message);
+    }
+  }
+
+  async hydrateState() {
+    // Rebuild local state (B[], P[], agToday, visitors, vehicles) from today's Supabase events.
+    // Called on page mount after login. Idempotent — safe to call multiple times.
+    if (typeof Sink === 'undefined' || !Sink.get) { console.log('[hydrateState] Sink not ready'); return; }
+    try {
+      var events = await Sink.get('/rest/v1/v_events_today?order=at_server.asc');
+      if (!Array.isArray(events) || !events.length) { console.log('[hydrateState] no events today'); return; }
+      console.log('[hydrateState] applying', events.length, 'events');
+
+      var B = this.state.B.slice();
+      var P = this.state.P.slice();
+      var agToday = [];
+      var visitors = [];
+      var vehicles = [];
+
+      // Build name → index lookups (match by name_ar from payloads)
+      var busIdxByName = {};
+      BUSES.forEach(function (b, i) { busIdxByName[b.name] = i; });
+      var workerIdxByName = {};
+      WORKERS.forEach(function (w, k) { workerIdxByName[w.name] = k; });
+
+      for (var i = 0; i < events.length; i++) {
+        var e = events[i], p = e.payload || {}, pn = p.person_name_ar, bn = p.bus_name_ar;
+        var bi = (bn && busIdxByName[bn] != null) ? busIdxByName[bn] : -1;
+        var k = (pn && workerIdxByName[pn] != null) ? workerIdxByName[pn] : -1;
+
+        switch (e.code) {
+          case 'EVT-BUS-ARR':
+            if (bi >= 0) B[bi] = Object.assign({}, B[bi], { arr: p.arr_min, confirmed: false });
+            break;
+          case 'EVT-BUS-DEP':
+            if (bi >= 0) B[bi] = Object.assign({}, B[bi], { left: p.left_min });
+            break;
+          case 'EVT-BUS-FM':
+            if (bi >= 0) {
+              var fmFld = p.kind === 'departure' ? 'fmL' : 'fm';
+              var fmPatch = {};
+              fmPatch[fmFld] = { r: p.reason, photo: !!p.has_photo, wit: p.witnesses || [], st: p.status || 'مستني القرار' };
+              B[bi] = Object.assign({}, B[bi], fmPatch);
+            }
+            break;
+          case 'EVT-ATT-ARR':
+            if (k >= 0) P[k] = Object.assign({}, P[k], { st: 'in', arr: p.arr_min, absent: false, via: p.via || 'bus', lateBy: p.lateness_min || 0, why: p.reason || undefined });
+            break;
+          case 'EVT-ATT-ABS':
+            if (k >= 0) P[k] = Object.assign({}, P[k], { st: 'out', arr: null, absent: true });
+            break;
+          case 'EVT-ATT-OUT':
+            if (k >= 0) P[k] = Object.assign({}, P[k], { st: 'out', outAt: p.out_min });
+            break;
+          case 'EVT-ATT-STOP':
+            if (k >= 0) P[k] = Object.assign({}, P[k], { stopped: 'سابقاً' });
+            break;
+          case 'EVT-ATT-RES':
+            if (k >= 0) P[k] = Object.assign({}, P[k], { stopped: null });
+            break;
+          case 'EVT-ATT-BRK':
+            if (k >= 0) P[k] = Object.assign({}, P[k], { st: 'tout', toutAt: p.out_min, reason: p.reason });
+            break;
+          case 'EVT-ATT-BRK-END':
+            if (k >= 0) P[k] = Object.assign({}, P[k], { st: 'in', toutAt: null });
+            break;
+          case 'EVT-ATT-OT':
+            // overtime = worker stayed; keep st='in'; nothing to change beyond already-arrived state
+            break;
+          case 'EVT-AG-ARR':
+            agToday.push({ name: p.name_ar, role: p.role, arr: p.arr_min, out: null, isNew: !!p.first_time });
+            break;
+          case 'EVT-AG-OUT':
+            (function () {
+              var idx = -1;
+              for (var j = agToday.length - 1; j >= 0; j--) { if (agToday[j].name === p.name_ar && !agToday[j].out) { idx = j; break; } }
+              if (idx >= 0) agToday[idx].out = p.out_min;
+            })();
+            break;
+          case 'EVT-AG-OUT-ALL':
+            agToday.forEach(function (a) { if (!a.out) a.out = p.out_min; });
+            break;
+          case 'EVT-AG-BRK':
+            (function () {
+              var idx = -1;
+              for (var j = agToday.length - 1; j >= 0; j--) { if (agToday[j].name === p.name_ar && !agToday[j].out) { idx = j; break; } }
+              if (idx >= 0) agToday[idx].tout = p.out_min;
+            })();
+            break;
+          case 'EVT-AG-BRK-END':
+            (function () {
+              var idx = -1;
+              for (var j = agToday.length - 1; j >= 0; j--) { if (agToday[j].name === p.name_ar && !agToday[j].out) { idx = j; break; } }
+              if (idx >= 0) agToday[idx].tout = null;
+            })();
+            break;
+          case 'EVT-VIS-IN':
+            visitors.push({ name: p.name_ar, company: p.company, org: p.kind, host: p.host, n: p.count || 1, at: p.in_min, out: null });
+            break;
+          case 'EVT-VIS-OUT':
+            (function () {
+              var idx = -1;
+              for (var j = visitors.length - 1; j >= 0; j--) { if (visitors[j].name === p.name_ar && visitors[j].out == null) { idx = j; break; } }
+              if (idx >= 0) visitors[idx].out = p.out_min;
+            })();
+            break;
+          case 'EVT-VEH-IN':
+            vehicles.push({ plate: p.plate, kind: p.kind, mat: p.material, sup: p.company, gate: p.gate_code === 'GATE-T2' ? 1 : 0, driver: p.driver, at: p.in_min, out: null });
+            break;
+          case 'EVT-VEH-OUT':
+            (function () {
+              var idx = -1;
+              for (var j = vehicles.length - 1; j >= 0; j--) { if (vehicles[j].plate === p.plate && vehicles[j].out == null) { idx = j; break; } }
+              if (idx >= 0) vehicles[idx].out = p.out_min;
+            })();
+            break;
+        }
+      }
+
+      // After roll-call events have been applied, mark each arrived bus as confirmed
+      // if ANY of its riders has a definitive attendance state (in or absent).
+      for (var bb = 0; bb < BUSES.length; bb++) {
+        if (B[bb] && B[bb].arr != null) {
+          var hasDefinitive = BUSES[bb].riders.some(function (rk) {
+            return P[rk] && (P[rk].st === 'in' || P[rk].absent);
+          });
+          if (hasDefinitive) B[bb] = Object.assign({}, B[bb], { confirmed: true });
+        }
+      }
+
+      this.setState({ B: B, P: P, agToday: agToday, visitors: visitors, vehicles: vehicles });
+      console.log('[hydrateState] done · buses_arrived:', B.filter(function (b) { return b.arr != null; }).length,
+                  '· workers_in:', P.filter(function (pp) { return pp.st === 'in'; }).length,
+                  '· visitors_in:', visitors.filter(function (v) { return v.out == null; }).length,
+                  '· vehicles_in:', vehicles.filter(function (v) { return v.out == null; }).length);
+    } catch (err) {
+      console.warn('[hydrateState] failed:', err && err.message);
     }
   }
   go(screen) { this.setState({ screen: screen, toast: screen === 'home' ? this.state.toast : '' }); }
@@ -486,6 +629,7 @@ class GateApp extends AppRuntime.View {
             toast: r.isSubstitute ? r.nameAr + ' دخل بديل ' + SEC_HEAD + ' النهارده · اتبلّغ المدير العام والـ HR' : ''
           });
           self.loadMaps();
+          self.hydrateState();
         }).catch(function (e) {
           self.setState({ pin: '', pinErr: 'في مشكلة في النت · جرّب تاني بعد شوية', toast: '' });
         });
@@ -873,6 +1017,8 @@ class GateApp extends AppRuntime.View {
       isLate: s.screen === 'late', isInside: s.screen === 'inside', isLog: s.screen === 'log',
       userLine: g.name + ' · ' + (g.role ? g.role + (g.sub ? ' (بدل ' + SEC_HEAD + ')' : '') : 'فرد أمن') + ' · ' + (isNightNow(now) ? 'وردية الليل' : 'وردية النهار'), regName: g.name,
       netBg: s.online ? '#E8F3EC' : '#FBE4E2', netFg: s.online ? '#1F6A34' : '#A11E14', netDot: s.online ? '#1F8A4C' : '#B42318', netText: s.online ? 'متصل' : 'من غير نت',
+      hasError: !s.online, errorMessage: 'النت فصل — البوابة بتتوقف لحد ما الاتصال يرجع. كلّم الـ IT لو مطولت.',
+      refresh: function () { try { window.location.reload(); } catch (e) {} },
       pinDots: pinDots, pinKeys: pinKeys, pinErr: s.pinErr,
       confirmRegister: function () { var dv = s.devices.slice(); dv[s.user] = 'this'; self.setState({ devices: dv, screen: 'home', toast: 'الموبايل اتسجل باسمك' }); },
       logout: function () { self.setState({ screen: 'login', pin: '', pinErr: '', toast: '' }); },
