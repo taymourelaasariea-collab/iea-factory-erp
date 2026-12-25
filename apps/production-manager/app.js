@@ -502,6 +502,72 @@ function lvOf(p) {
   for (var i = 0; i < p.name.length; i++) n += p.name.charCodeAt(i);
   return { id: p.id, name: p.name, job: p.role ? ROLES[p.role].name : '', k: 'wrk', up: [up, 'QT'], st: p.st, svc: 14 + n % 90, ann: 6 + n % 12, f: /بنات/.test(p.bus || '') };
 }
+// ===== إذن الانصراف (المالك 25 ديسمبر 2026) · الجزء ده نفسه بالحرف في تطبيق العجان وتطبيق مدير الإنتاج ولوحة مدير الإدارة =====
+// العجانين والمشرفين والمهندسين لازم يطلبوا إذن قبل ما يمشوا بدري. الموافقة بتقف عند مدير الإدارة، وبعدها التأشيرة بتظهر عند الأمن.
+// مديرين الإدارات (م. أحمد قطب، هدير خالد، م. محمد عطية وباقي المديرين) مش محتاجين إذن. العمال ليهم نظامهم: إذن من رئيسهم
+// الطلب: { id, k: كود الشخص, name, job, from: ساعة الانصراف بالدقايق, reason, reqBy, approver, st, at, rej }
+var XP_WAIT = 'مستني الموافقة', XP_OK = 'اعتمد', XP_NO = 'اترفض', XP_OFF = 'اتلغى';
+var XP_WF = ['AK', 'AD', 'SH', 'EM', 'HM']; // ورديتهم ويفر 7 لـ 7، والباقي 7:30 لـ 7:30
+var XP_WHY = ['ظرف عائلي', 'ميعاد دكتور', 'تعبان', 'مصلحة حكومية', 'سبب تاني'], XP_REJ = ['ضغط شغل', 'مفيش بديل', 'يمشي في ميعاد تاني', 'يمشي آخر الوردية'];
+var XF0 = { from: -1, reason: '', note: '', err: '' };
+function xpNeeds(c) { var p = LV_STAFF[c]; return !!p && (p.k === 'mix' || (p.k === 'stf' && /مهندس|مشرف|رئيس وردية|نائب مدير/.test(p.job))); }
+function xpMgr(c) { var u = LV_STAFF[c].up; return u[u.length - 1]; }
+function xpShift(c) { return XP_WF.indexOf(c) >= 0 ? [420, 1140] : [450, 1170]; }
+function xpHm(m) { var h = Math.floor(m / 60), x = m % 60; return (h % 12 || 12) + ':' + (x < 10 ? '0' : '') + x + (h < 12 ? ' ص' : ' م'); }
+// برة الوردية (تجربة بالليل مثلاً) بنعتبر الساعة 10:40 الصبح، زي خطة النهارده
+function xpNow(sh) { var d = new Date(), n = d.getHours() * 60 + d.getMinutes(); return n >= sh[0] && n < sh[1] ? n : 640; }
+function xpLive(r) { return r.st === XP_WAIT || r.st === XP_OK; }
+function xpEv(r) {
+  var boss = LV_STAFF[r.k].up[0], mgr = xpMgr(r.k);
+  return r.st === XP_OK ? { code: 'EVT-ATT-XOK', to: r.name + '، الأمن (رجب حامد)، الموارد البشرية (ياسمين أشرف)' }
+    : r.st === XP_NO ? { code: 'EVT-ATT-XNO', to: r.name } : { code: 'EVT-ATT-XRQ', to: (boss === mgr ? '' : lvMan(boss) + '، ') + lvMan(mgr) };
+}
+function xpDemo() {
+  return [['AK', 900, 'ميعاد دكتور', XP_OK, '9:20'], ['MH', 960, 'ظرف عائلي', XP_WAIT, '10:05'], ['AD', 780, 'ظرف شخصي', XP_NO, '9:40', 'ضغط شغل']].map(function (x, i) {
+    var p = LV_STAFF[x[0]]; return { id: i + 1, k: x[0], name: p.name, job: p.job, from: x[1], reason: x[2], reqBy: p.name, approver: LV_STAFF[xpMgr(x[0])].name, st: x[3], at: x[4], rej: x[5] || '' };
+  });
+}
+// شاشة الطلب: o = { me, list, shift, send(الطلبات الجديدة, النص, الحدث, مسح النموذج) }
+function xpForm(self, o) {
+  var f = self.state.xf, need = xpNeeds(o.me), sh = o.shift || xpShift(o.me), now = xpNow(sh), set = function (x) { self.setState({ xf: Object.assign({}, self.state.xf, { err: '' }, x) }); };
+  var mine = o.list.filter(function (r) { return r.k === o.me; }), live = mine.filter(xpLive)[0], last = mine[mine.length - 1];
+  var other = f.reason === 'سبب تاني', bad = f.from < 0 ? '' : f.from < now - 5 ? 'الساعة دي عدّت' : f.from >= sh[1] ? 'ده ميعاد انصرافك العادي (' + xpHm(sh[1]) + ')، مش محتاج إذن' : '';
+  var step = function (d) { return function () { var b = f.from < 0 ? now : f.from, n = d > 0 ? Math.floor(b / 15) * 15 + 15 : Math.ceil(b / 15) * 15 - 15; set({ from: Math.max(now, Math.min(sh[1], n)) }); }; };
+  var miss = [f.from < 0 && 'الساعة', !f.reason && 'السبب', other && !f.note.trim() && 'تفاصيل السبب'].filter(Boolean), card = live || (last && last.st === XP_NO ? last : null);
+  var mgr = need ? LV_STAFF[xpMgr(o.me)].name : '';
+  return {
+    need: need, open: need && !live, has: !!card,
+    title: !card ? '' : card.st === XP_OK ? 'تأشيرة انصراف' : 'طلبك النهارده', what: card ? 'الساعة ' + xpHm(card.from) + ' · ' + card.reason : '',
+    state: !card ? '' : card.st === XP_OK ? 'اعتمد · ' + card.approver : card.st === XP_NO ? 'اترفض · ' + card.rej : 'مستني موافقة ' + card.approver,
+    tip: !card ? '' : card.st === XP_OK ? 'التأشيرة ظهرت عند الأمن. عدّي على البوابة، والأمن هيأكد انصرافك.' : 'لو مشيت دلوقتي الأمن هيسجلها «انصراف بدون إذن رئيسه».',
+    bg: !card ? '' : card.st === XP_OK ? '#E8F3EC' : card.st === XP_NO ? '#FBE6E3' : '#FDF0DC', fg: !card ? '' : card.st === XP_OK ? '#1F6A34' : card.st === XP_NO ? '#A11E14' : '#8A4500',
+    canOff: !!live, off: function () { var n = Object.assign({}, live, { st: XP_OFF }); o.send(o.list.map(function (r) { return r.id === n.id ? n : r; }), 'إذن الانصراف الساعة ' + xpHm(n.from) + ' اتلغى · ' + n.name, { code: 'EVT-ATT-XRQ', to: xpEv(n).to + (live.st === XP_OK ? '، الأمن (رجب حامد)' : '') }); },
+    times: [['دلوقتي', 0], ['بعد ساعة', 60], ['بعد ساعتين', 120]].map(function (t) { var v = now + t[1]; return Object.assign({ name: t[0], pick: function () { set({ from: v }); } }, sel(f.from === v)); }),
+    at: f.from < 0 ? 'اختار الساعة' : xpHm(f.from), plus: step(1), minus: step(-1),
+    whys: XP_WHY.map(function (w) { return Object.assign({ name: w, pick: function () { set({ reason: w }); } }, sel(f.reason === w)); }),
+    other: other, note: f.note, setNote: function (e) { set({ note: e.target.value }); },
+    bad: bad, err: f.err, btn: bad ? 'الطلب مش مستوفي الشروط' : 'ابعت طلب الإذن', btnBg: bad ? '#6F6D66' : '#0E6B63',
+    path: 'الطلب بيروح لـ ' + mgr + '، وموافقته نهائية. بعدها التأشيرة بتظهر عند الأمن.',
+    send: function () {
+      if (bad) { set({ err: 'مايتبعتش: ' + bad }); return; }
+      if (miss.length) { set({ err: 'ناقص: ' + miss.join(' و') }); return; }
+      var p = LV_STAFF[o.me], r = { id: Date.now(), k: o.me, name: p.name, job: p.job, from: f.from, reason: other ? f.note.trim() : f.reason, reqBy: p.name, approver: mgr, st: XP_WAIT, at: clock(), rej: '' };
+      o.send(o.list.concat([r]), 'طلب إذن انصراف الساعة ' + xpHm(r.from) + ' · ' + r.name + ' · ' + r.reason, xpEv(r));
+    }
+  };
+}
+// كارت طلب عند المدير: act = الدور عليه · by = اسم اللي بيقرر
+function xpCard(self, r, act, by, list, send) {
+  var c = r.st === XP_OK ? ['#E8F3EC', '#1F6A34'] : r.st === XP_NO ? ['#FBE6E3', '#A11E14'] : r.st === XP_OFF ? ['#EFEDE7', '#5F5E58'] : ['#FDF0DC', '#8A4500'];
+  var put = function (x, t) { var n = Object.assign({}, r, x, { approver: by }); send(list.map(function (y) { return y.id === r.id ? n : y; }), t + ' انصراف ' + r.name + ' الساعة ' + xpHm(r.from), xpEv(n)); };
+  return {
+    who: r.name, job: r.job, what: 'عايز يمشي الساعة ' + xpHm(r.from), why: 'السبب: ' + r.reason + ' · اتطلب ' + r.at,
+    state: act ? 'مستني موافقتك' : r.st === XP_WAIT ? 'مستني موافقة ' + r.approver : r.st === XP_OK ? 'اعتمد · ' + r.approver + ' · التأشيرة عند الأمن' : r.st === XP_NO ? 'اترفض · ' + r.rej : r.st,
+    sbg: c[0], sfg: c[1], bd: act ? '#C26A00' : '#E3E1DA', open: act,
+    ok: function () { put({ st: XP_OK }, 'اعتمد إذن'); }, no: function () { self.setState({ xpRej: self.state.xpRej === r.id ? 0 : r.id }); }, rejecting: act && self.state.xpRej === r.id,
+    reasons: XP_REJ.map(function (w) { return { name: w, pick: function () { put({ st: XP_NO, rej: w }, 'اترفض إذن'); } }; })
+  };
+}
 function lvNextDay(o) { while (isFriOff(o)) o++; return o; }
 function lvDemo(id, p, type, start, days, at, sub, hist) { var steps = lvSteps(p, '', type, days); return { id: id, who: p.id, name: p.name, job: p.job, type: type, start: start, days: days, sub: sub, steps: steps, at: at, no: '', by: at ? steps[0] : p.id, acts: steps.slice(0, at), hist: hist }; }
 function initState() {
@@ -535,7 +601,7 @@ function initState() {
       lvDemo(7, lvPerson('AK'), 'سنوية', lvNextDay(4), 2, 4, 'م. نبيل', ['طلب شخصي', 'م. إكرامي وافق', 'م. أحمد قطب وافق', 'ياسمين أشرف راجعت الرصيد', 'أ. تيمور الأعصر وافق']),
       lvDemo(8, lvPerson('NB'), 'عارضة', 0, 1, 0, 'م. أحمد خالد', ['طلب شخصي 7:20'])
     ],
-    lvTab: 'in', lvRej: 0, lf: LF0,
+    lvTab: 'in', lvRej: 0, lf: LF0, xps: xpDemo(), xf: XF0, xpRej: 0,
     pnTab: 'in', pnAdj: {},
     pens: [
       { id: 1, kind: 'req', who: people[8].id, type: 'تأخير', pen: 1, by: 'سجّلها محمود عبد الحليم · مشرف المعاجن', hist: 'تالت تأخير ورا بعض (14 دقيقة النهارده من البوابة)', state: 'new' },
@@ -621,7 +687,7 @@ class ProductionManagerApp extends AppRuntime.View {
   }
   componentWillUnmount() { clearInterval(this.timer); window.removeEventListener('online', this.onNet); window.removeEventListener('offline', this.onNet); }
   componentDidUpdate(pp, ps) { if (ps && ps.screen !== this.state.screen) { try { window.scrollTo(0, 0); } catch (e) {} } }
-  snap() { var s = this.state; return JSON.parse(JSON.stringify({ plans: s.plans, shiftRpts: s.shiftRpts, lends: s.lends, stkReqs: s.stkReqs, mntPlans: s.mntPlans, parts: s.parts, qcHolds: s.qcHolds, clnIssues: s.clnIssues, leads: s.leads, sumSent: s.sumSent, people: s.people, stations: s.stations, labReqs: s.labReqs, lvReqs: s.lvReqs, pens: s.pens, hrReqs: s.hrReqs, hrsDays: s.hrsDays, buses: s.buses, brkProps: s.brkProps, gmReqs: s.gmReqs })); }
+  snap() { var s = this.state; return JSON.parse(JSON.stringify({ xps: s.xps, plans: s.plans, shiftRpts: s.shiftRpts, lends: s.lends, stkReqs: s.stkReqs, mntPlans: s.mntPlans, parts: s.parts, qcHolds: s.qcHolds, clnIssues: s.clnIssues, leads: s.leads, sumSent: s.sumSent, people: s.people, stations: s.stations, labReqs: s.labReqs, lvReqs: s.lvReqs, pens: s.pens, hrReqs: s.hrReqs, hrsDays: s.hrsDays, buses: s.buses, brkProps: s.brkProps, gmReqs: s.gmReqs })); }
   open(screen, extra) { var s = this.state; this.setState(Object.assign({ screen: screen, nav: s.nav.concat([s.screen]), mntAlt: null, hrBad: null, toast: '' }, extra || {})); }
   back() { var s = this.state, nav = s.nav.slice(), to = nav.pop() || 'home'; this.setState({ screen: to, nav: nav, toast: '' }); }
   // بعد الحفظ الشاشة بتفضل مكانها (قاعدة الدليل) ورسالة تحت فيها الكود ورايح لمين
@@ -667,6 +733,10 @@ class ProductionManagerApp extends AppRuntime.View {
       return lvMe === 'EK' && c === 'QT' && r.by !== 'EK' && r.acts.indexOf('EK') < 0 ? 'QT' : '';
     };
     var newLv = s.lvReqs.filter(lvAct).length;
+    // ===== إذن الانصراف: القرار عند م. أحمد قطب، وم. إكرامي بداله لو مش موجود، بس مش على طلب نفسه =====
+    var xpAct = function (r) { return r.st === XP_WAIT && r.k !== lvMe; };
+    var xpSend = function (l, text, ev) { self.commit({ xps: l, xf: XF0, xpRej: 0 }, text, ev); };
+    var xpBy = lvMe === 'EK' ? 'م. إكرامي (بدل م. أحمد قطب)' : LV_STAFF.QT.name, newXp = s.xps.filter(xpAct).length;
     var newPn = s.pens.filter(function (r) { return r.kind !== 'done' && r.state === 'new'; }).length;
     var newBrk = s.brkProps.filter(function (r) { return r.state === 'new'; }).length;
     var gmTalk = s.gmReqs.filter(function (r) { return r.state === 'discuss' || r.state === 'meeting'; }).length;
@@ -676,10 +746,11 @@ class ProductionManagerApp extends AppRuntime.View {
     var decide = [];
     if (newLab) decide.push({ label: 'عمالة · ' + newLab, go: goT('sup', { supTab: s.labReqs.some(function (r) { return r.state === 'new' && r.src === 'sup'; }) ? 'sup' : 'whs' }) });
     if (newLv) decide.push({ label: 'إجازات · ' + newLv, go: goT('lv', { lvTab: newLv ? 'in' : 'new', lf: LF0 }) });
+    if (newXp) decide.push({ label: 'إذن انصراف · ' + newXp, go: goT('xp') });
     if (newPn) decide.push({ label: 'جزاءات · ' + newPn, go: goT('pn', { pnTab: 'in' }) });
     if (newBrk) decide.push({ label: 'بريك · ' + newBrk, go: goT('brk', { brkG: s.brkProps.filter(function (r) { return r.state === 'new'; })[0].g }) });
     if (gmTalk) decide.push({ label: 'مناقشة مع المدير العام', go: goT('gm', { gmTab: 'list' }) });
-    var decideTotal = newLab + newLv + newPn + newBrk + gmTalk;
+    var decideTotal = newLab + newLv + newXp + newPn + newBrk + gmTalk;
     // ===== كروت الخطوط (من العجان، للعرض) =====
     var td = s.hrsDays[(now.getDay() + 1) % 7] || {};
     var lineCards = [
@@ -691,6 +762,7 @@ class ProductionManagerApp extends AppRuntime.View {
       { name: 'توزيع الناس', sub: shorts.length ? shorts.length + ' مواقع ناقصة · ' + inSt('POOL').length + ' في المجمّع' : 'كل المواقع تمام', go: goT('dist'), warn: underMin.length > 0 },
       { name: 'طلبات العمالة', sub: newLab ? newLab + ' طلبات جديدة' : 'مفيش جديد', go: goT('sup'), warn: newLab > 0 },
       { name: 'الإجازات', sub: newLv ? newLv + ' مستنية موافقتك' : 'اطلب لنفسك أو لفريقك', go: goT('lv', { lvTab: newLv ? 'in' : 'new', lf: LF0 }), warn: newLv > 0 },
+      { name: 'إذن الانصراف', sub: newXp ? newXp + ' مستني موافقتك' : lvMe === 'EK' ? 'اطلب لنفسك أو راجع' : 'مفيش جديد', go: goT('xp', { xf: XF0 }), warn: newXp > 0 },
       { name: 'الجزاءات', sub: newPn ? newPn + ' مستنية قرارك' : 'مفيش جديد', go: goT('pn', { pnTab: newPn ? 'in' : 'new' }), warn: newPn > 0 },
       { name: 'الحضور والإجازات', sub: (nPres + nLate) + ' حاضر · ' + nAbs + ' غايب', go: goT('att') },
       { name: 'طلب من الموارد البشرية', sub: hrWait ? hrWait + ' لسه ما اتستلمش' : 'كله اتستلم', go: goT('hr') },
@@ -1468,6 +1540,9 @@ class ProductionManagerApp extends AppRuntime.View {
       supHint: s.supTab === 'sup' ? 'وجّه الدعم بالاسم: النظام بيرشحلك المجمّع الأول وبعدين المواقع اللي فيها زيادة، ومايسحبش من موقع تحت حده الأدنى.' : 'أيام الاستلامات والتحميل المخازن بتطلب منك عمال، وأيام الهدوء بتعرض عليك عمالها.',
       reqCards: reqCards,
       // الإجازات
+      isXp: s.screen === 'xp', xpN: String(newXp), xpNone: !newXp, xpIn: s.xps.filter(xpAct).map(function (r) { return xpCard(self, r, true, xpBy, s.xps, xpSend); }),
+      xpHas: s.xps.some(function (r) { return !xpAct(r) && r.k !== lvMe; }), xpList: s.xps.filter(function (r) { return !xpAct(r) && r.k !== lvMe; }).reverse().map(function (r) { return xpCard(self, r, false, '', s.xps, null); }),
+      xf: xpForm(self, { me: lvMe, list: s.xps, send: xpSend }),
       isLv: s.screen === 'lv', lvTabs: tab([['in', 'مستنية موافقتك · ' + lvIn.length], ['new', 'اطلب إجازة'], ['all', 'متابعة الطلبات']], s.lvTab, 'lvTab'),
       lvTabIn: s.lvTab === 'in', lvTabNew: s.lvTab === 'new', lvTabAll: s.lvTab === 'all', lvIn: lvIn, lvNone: lvIn.length === 0, lvAll: lvAll,
       lf: lvForm(self, { me: lvMe, groups: lvGroups, leaves: s.lvReqs, crowd: lvCrowd, send: function (r, p, text, ev) {

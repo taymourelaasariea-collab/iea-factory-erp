@@ -407,6 +407,72 @@ function lvCard(self, r, p, mine, act, crowd, decide) {
     reasons: LV_WHYNOT.map(function (w) { return { name: w, pick: function () { var n = lvNope(r, act, w, clock()); decide(n, 'رفض ' + what + ' · السبب: ' + w, lvRouteTo(n)); } }; })
   };
 }
+// ===== إذن الانصراف (المالك 25 ديسمبر 2026) · الجزء ده نفسه بالحرف في تطبيق العجان وتطبيق مدير الإنتاج ولوحة مدير الإدارة =====
+// العجانين والمشرفين والمهندسين لازم يطلبوا إذن قبل ما يمشوا بدري. الموافقة بتقف عند مدير الإدارة، وبعدها التأشيرة بتظهر عند الأمن.
+// مديرين الإدارات (م. أحمد قطب، هدير خالد، م. محمد عطية وباقي المديرين) مش محتاجين إذن. العمال ليهم نظامهم: إذن من رئيسهم
+// الطلب: { id, k: كود الشخص, name, job, from: ساعة الانصراف بالدقايق, reason, reqBy, approver, st, at, rej }
+var XP_WAIT = 'مستني الموافقة', XP_OK = 'اعتمد', XP_NO = 'اترفض', XP_OFF = 'اتلغى';
+var XP_WF = ['AK', 'AD', 'SH', 'EM', 'HM']; // ورديتهم ويفر 7 لـ 7، والباقي 7:30 لـ 7:30
+var XP_WHY = ['ظرف عائلي', 'ميعاد دكتور', 'تعبان', 'مصلحة حكومية', 'سبب تاني'], XP_REJ = ['ضغط شغل', 'مفيش بديل', 'يمشي في ميعاد تاني', 'يمشي آخر الوردية'];
+var XF0 = { from: -1, reason: '', note: '', err: '' };
+function xpNeeds(c) { var p = LV_STAFF[c]; return !!p && (p.k === 'mix' || (p.k === 'stf' && /مهندس|مشرف|رئيس وردية|نائب مدير/.test(p.job))); }
+function xpMgr(c) { var u = LV_STAFF[c].up; return u[u.length - 1]; }
+function xpShift(c) { return XP_WF.indexOf(c) >= 0 ? [420, 1140] : [450, 1170]; }
+function xpHm(m) { var h = Math.floor(m / 60), x = m % 60; return (h % 12 || 12) + ':' + (x < 10 ? '0' : '') + x + (h < 12 ? ' ص' : ' م'); }
+// برة الوردية (تجربة بالليل مثلاً) بنعتبر الساعة 10:40 الصبح، زي خطة النهارده
+function xpNow(sh) { var d = new Date(), n = d.getHours() * 60 + d.getMinutes(); return n >= sh[0] && n < sh[1] ? n : 640; }
+function xpLive(r) { return r.st === XP_WAIT || r.st === XP_OK; }
+function xpEv(r) {
+  var boss = LV_STAFF[r.k].up[0], mgr = xpMgr(r.k);
+  return r.st === XP_OK ? { code: 'EVT-ATT-XOK', to: r.name + '، الأمن (رجب حامد)، الموارد البشرية (ياسمين أشرف)' }
+    : r.st === XP_NO ? { code: 'EVT-ATT-XNO', to: r.name } : { code: 'EVT-ATT-XRQ', to: (boss === mgr ? '' : lvMan(boss) + '، ') + lvMan(mgr) };
+}
+function xpDemo() {
+  return [['AK', 900, 'ميعاد دكتور', XP_OK, '9:20'], ['MH', 960, 'ظرف عائلي', XP_WAIT, '10:05'], ['AD', 780, 'ظرف شخصي', XP_NO, '9:40', 'ضغط شغل']].map(function (x, i) {
+    var p = LV_STAFF[x[0]]; return { id: i + 1, k: x[0], name: p.name, job: p.job, from: x[1], reason: x[2], reqBy: p.name, approver: LV_STAFF[xpMgr(x[0])].name, st: x[3], at: x[4], rej: x[5] || '' };
+  });
+}
+// شاشة الطلب: o = { me, list, shift, send(الطلبات الجديدة, النص, الحدث, مسح النموذج) }
+function xpForm(self, o) {
+  var f = self.state.xf, need = xpNeeds(o.me), sh = o.shift || xpShift(o.me), now = xpNow(sh), set = function (x) { self.setState({ xf: Object.assign({}, self.state.xf, { err: '' }, x) }); };
+  var mine = o.list.filter(function (r) { return r.k === o.me; }), live = mine.filter(xpLive)[0], last = mine[mine.length - 1];
+  var other = f.reason === 'سبب تاني', bad = f.from < 0 ? '' : f.from < now - 5 ? 'الساعة دي عدّت' : f.from >= sh[1] ? 'ده ميعاد انصرافك العادي (' + xpHm(sh[1]) + ')، مش محتاج إذن' : '';
+  var step = function (d) { return function () { var b = f.from < 0 ? now : f.from, n = d > 0 ? Math.floor(b / 15) * 15 + 15 : Math.ceil(b / 15) * 15 - 15; set({ from: Math.max(now, Math.min(sh[1], n)) }); }; };
+  var miss = [f.from < 0 && 'الساعة', !f.reason && 'السبب', other && !f.note.trim() && 'تفاصيل السبب'].filter(Boolean), card = live || (last && last.st === XP_NO ? last : null);
+  var mgr = need ? LV_STAFF[xpMgr(o.me)].name : '';
+  return {
+    need: need, open: need && !live, has: !!card,
+    title: !card ? '' : card.st === XP_OK ? 'تأشيرة انصراف' : 'طلبك النهارده', what: card ? 'الساعة ' + xpHm(card.from) + ' · ' + card.reason : '',
+    state: !card ? '' : card.st === XP_OK ? 'اعتمد · ' + card.approver : card.st === XP_NO ? 'اترفض · ' + card.rej : 'مستني موافقة ' + card.approver,
+    tip: !card ? '' : card.st === XP_OK ? 'التأشيرة ظهرت عند الأمن. عدّي على البوابة، والأمن هيأكد انصرافك.' : 'لو مشيت دلوقتي الأمن هيسجلها «انصراف بدون إذن رئيسه».',
+    bg: !card ? '' : card.st === XP_OK ? '#E8F3EC' : card.st === XP_NO ? '#FBE6E3' : '#FDF0DC', fg: !card ? '' : card.st === XP_OK ? '#1F6A34' : card.st === XP_NO ? '#A11E14' : '#8A4500',
+    canOff: !!live, off: function () { var n = Object.assign({}, live, { st: XP_OFF }); o.send(o.list.map(function (r) { return r.id === n.id ? n : r; }), 'إذن الانصراف الساعة ' + xpHm(n.from) + ' اتلغى · ' + n.name, { code: 'EVT-ATT-XRQ', to: xpEv(n).to + (live.st === XP_OK ? '، الأمن (رجب حامد)' : '') }); },
+    times: [['دلوقتي', 0], ['بعد ساعة', 60], ['بعد ساعتين', 120]].map(function (t) { var v = now + t[1]; return Object.assign({ name: t[0], pick: function () { set({ from: v }); } }, sel(f.from === v)); }),
+    at: f.from < 0 ? 'اختار الساعة' : xpHm(f.from), plus: step(1), minus: step(-1),
+    whys: XP_WHY.map(function (w) { return Object.assign({ name: w, pick: function () { set({ reason: w }); } }, sel(f.reason === w)); }),
+    other: other, note: f.note, setNote: function (e) { set({ note: e.target.value }); },
+    bad: bad, err: f.err, btn: bad ? 'الطلب مش مستوفي الشروط' : 'ابعت طلب الإذن', btnBg: bad ? '#6F6D66' : '#0E6B63',
+    path: 'الطلب بيروح لـ ' + mgr + '، وموافقته نهائية. بعدها التأشيرة بتظهر عند الأمن.',
+    send: function () {
+      if (bad) { set({ err: 'مايتبعتش: ' + bad }); return; }
+      if (miss.length) { set({ err: 'ناقص: ' + miss.join(' و') }); return; }
+      var p = LV_STAFF[o.me], r = { id: Date.now(), k: o.me, name: p.name, job: p.job, from: f.from, reason: other ? f.note.trim() : f.reason, reqBy: p.name, approver: mgr, st: XP_WAIT, at: clock(), rej: '' };
+      o.send(o.list.concat([r]), 'طلب إذن انصراف الساعة ' + xpHm(r.from) + ' · ' + r.name + ' · ' + r.reason, xpEv(r));
+    }
+  };
+}
+// كارت طلب عند المدير: act = الدور عليه · by = اسم اللي بيقرر
+function xpCard(self, r, act, by, list, send) {
+  var c = r.st === XP_OK ? ['#E8F3EC', '#1F6A34'] : r.st === XP_NO ? ['#FBE6E3', '#A11E14'] : r.st === XP_OFF ? ['#EFEDE7', '#5F5E58'] : ['#FDF0DC', '#8A4500'];
+  var put = function (x, t) { var n = Object.assign({}, r, x, { approver: by }); send(list.map(function (y) { return y.id === r.id ? n : y; }), t + ' انصراف ' + r.name + ' الساعة ' + xpHm(r.from), xpEv(n)); };
+  return {
+    who: r.name, job: r.job, what: 'عايز يمشي الساعة ' + xpHm(r.from), why: 'السبب: ' + r.reason + ' · اتطلب ' + r.at,
+    state: act ? 'مستني موافقتك' : r.st === XP_WAIT ? 'مستني موافقة ' + r.approver : r.st === XP_OK ? 'اعتمد · ' + r.approver + ' · التأشيرة عند الأمن' : r.st === XP_NO ? 'اترفض · ' + r.rej : r.st,
+    sbg: c[0], sfg: c[1], bd: act ? '#C26A00' : '#E3E1DA', open: act,
+    ok: function () { put({ st: XP_OK }, 'اعتمد إذن'); }, no: function () { self.setState({ xpRej: self.state.xpRej === r.id ? 0 : r.id }); }, rejecting: act && self.state.xpRej === r.id,
+    reasons: XP_REJ.map(function (w) { return { name: w, pick: function () { put({ st: XP_NO, rej: w }, 'اترفض إذن'); } }; })
+  };
+}
 function timeText(d) { var h = d.getHours(), m = d.getMinutes(), h12 = h % 12 === 0 ? 12 : h % 12; return h12 + ':' + (m < 10 ? '0' + m : m) + (h < 12 ? ' ص' : ' م'); }
 function clock() { var d = new Date(); var m = d.getMinutes(); return d.getHours() + ':' + (m < 10 ? '0' + m : m); }
 
@@ -424,7 +490,7 @@ class MixerApp extends AppRuntime.View {
       outs: [], attErr: '', crewTab: 'att',
       leaves: [lvDemo(1, 6, 'سنوية', 0, 2, 2, ['طلبها سيد خميس امبارح', 'محمود عبد الحليم وافق', 'م. أحمد قطب وافق']), lvDemo(2, 3, 'سنوية', lvNextDay(6), 3, 1, ['طلبها سيد خميس 8:05', 'محمود عبد الحليم وافق 8:40']),
         lvDemo(3, 12, 'سنوية', lvNextDay(14), 1, 0, ['طلبها سيد خميس 9:10']), lvDemo(4, 'IT', 'سنوية', lvNextDay(18), 2, 0, ['طلب شخصي 9:25'])],
-      lf: LF0, lvRej: 0,
+      lf: LF0, lvRej: 0, xps: xpDemo(), xf: XF0, xpRej: 0,
       pens: PN_PAST.slice(), pnWho: -1, pnType: '', pnDay: 0, pnPen: '', pnNote: '', pnErr: '', fixKind: '', fixIdx: -1, fixAgo: 0,
       roundHour: 11, alertMsg: '', alertTo: '', alertKey: '', sakOpen: 18, sakClose: '', wSak: '', wWaste: '', roundErr: '', addMat: 'flour', addStr: '', addErr: '', adjMode: 'add', subReason: '',
       newProduct: 'SML-VAN', reason: 'خطة الإنتاج', back: true, askOut: '',
@@ -512,6 +578,10 @@ class MixerApp extends AppRuntime.View {
     var lvGroups = [{ name: 'لنفسي', list: [lvPerson(lvMe)] }, { name: 'لعامل', list: CREW.map(function (c, i) { return lvCrew(i); }) }];
     if (myLv < 5) lvGroups.push({ name: 'لعجان', list: LV_MIXERS.map(lvPerson) });
     if (LV_SUPS[lvMe]) lvGroups.push({ name: 'لمشرف', list: LV_SUPS[lvMe].map(lvPerson) });
+    // إذن الانصراف: كل واحد بيطلب لنفسه، والرئيس المباشر بيشوف طلبات اللي تحته، والقرار عند مدير الإدارة
+    var xfLine = LINES.filter(function (l) { return l.id === s.line; })[0], xfStart = xfLine ? xfLine.start[0] * 60 + xfLine.start[1] : 450;
+    var xf = xpForm(self, { me: lvMe, list: s.xps, shift: [xfStart, xfStart + 720], send: function (l, text, ev) { self.commit({ xps: l, xf: XF0, prev: null }, text + evtTxt(ev)); } });
+    var xpSee = s.xps.filter(function (r) { return r.k !== lvMe && LV_STAFF[r.k].up.indexOf(lvMe) >= 0; }).reverse();
     var movedOut = function (i) { return (s.labMoves || []).filter(function (m) { return m.dir === 'out' && m.who === i && m.done; })[0]; };
     var wardN = WARD_NEED[s.line] || WARD_NEED.s1;
     var wardHere = CREW.filter(function (c, i) { return !leaveOf(i) && s.att[i] === 'حاضر' && !movedOut(i); }).length;
@@ -677,8 +747,8 @@ class MixerApp extends AppRuntime.View {
           USERS.forEach(function (u, i) { if (u.pin === p) found = i; });
           var dev = found >= 0 ? s.devices[found] : null;
           if (found >= 0 && dev === 'other') self.setState({ pin: '', pinErr: 'الحساب ده متسجل على موبايل تاني. كلّم مدير الإنتاج.' });
-          else if (found >= 0 && !dev) self.setState({ user: found, screen: 'register', lf: LF0, lvRej: 0, crewTab: 'att', pin: '', pinErr: '' });
-          else if (found >= 0) self.setState({ user: found, screen: 'line', lf: LF0, lvRej: 0, crewTab: 'att', pin: '', pinErr: '', toast: '' });
+          else if (found >= 0 && !dev) self.setState({ user: found, screen: 'register', lf: LF0, lvRej: 0, xf: XF0, crewTab: 'att', pin: '', pinErr: '' });
+          else if (found >= 0) self.setState({ user: found, screen: 'line', lf: LF0, lvRej: 0, xf: XF0, crewTab: 'att', pin: '', pinErr: '', toast: '' });
           else self.setState({ pin: '', pinErr: 'الرقم السري غلط، جرّب تاني' });
         } };
     });
@@ -900,10 +970,10 @@ class MixerApp extends AppRuntime.View {
       dateText: dateText(new Date()), timeText: timeText(new Date()),
       alertMsg: s.alertMsg,
       isCrew: s.screen === 'crew', goCrew: function () { self.setState({ screen: 'crew', crewTab: lvIn.length ? 'leave' : 'att', lf: LF0, attErr: '', toast: '' }); },
-      crewTabs: [{ v: 'att', name: 'الحضور' }, { v: 'leave', name: 'إجازة' }, { v: 'pen', name: 'جزاء' }, { v: 'dist', name: 'التوزيع' }].map(function (o) {
+      crewTabs: [{ v: 'att', name: 'الحضور' }, { v: 'leave', name: 'إجازة' }, { v: 'xp', name: 'إذن انصراف' }, { v: 'pen', name: 'جزاء' }, { v: 'dist', name: 'التوزيع' }].map(function (o) {
         return Object.assign({ name: o.name, pick: function () { self.setState({ crewTab: o.v }); } }, sel(s.crewTab === o.v));
       }),
-      tabAtt: s.crewTab === 'att', tabLeave: s.crewTab === 'leave', tabPen: s.crewTab === 'pen', tabDist: s.crewTab === 'dist',
+      tabAtt: s.crewTab === 'att', tabLeave: s.crewTab === 'leave', tabXp: s.crewTab === 'xp', tabPen: s.crewTab === 'pen', tabDist: s.crewTab === 'dist',
       pnPeople: CREW.map(function (c, i) { return Object.assign({ name: c.name + ' · ' + c.role, pick: function () { self.setState({ pnWho: i, pnPen: '', pnErr: '' }); } }, sel(s.pnWho === i)); }),
       pnTypes: PN_TYPES.map(function (n) { return Object.assign({ name: n, pick: function () { self.setState({ pnType: n, pnPen: '', pnErr: '' }); } }, sel(s.pnType === n)); }),
       pnDays: [0, -1].map(function (o) { return Object.assign({ name: o === 0 ? 'النهارده' : 'امبارح', pick: function () { self.setState({ pnDay: o }); } }, sel(s.pnDay === o)); }),
@@ -937,7 +1007,7 @@ class MixerApp extends AppRuntime.View {
           what: r.type + ' · ' + (r.day === 0 ? 'النهارده' : r.day === -1 ? 'امبارح' : 'من ' + (-r.day) + ' أيام') + ' · ' + r.pen + (r.note ? ' · ' + r.note : '') };
       }),
       cPresent: attCount('حاضر'), cLate: CREW.filter(function (c, i) { return c.gateLate && s.att[i] === 'حاضر'; }).length, cAbsent: attCount('غايب'), cLeave: onLeaveToday.length, cNone: attCount(''),
-      crewTileSub: 'حاضر ' + attCount('حاضر') + ' من ' + CREW.length + (attCount('') ? ' · لسه ' + attCount('') + ' ماتسجلوش' : '') + (pendingLv ? ' · ' + pendingLv + ' طلب إجازة' : '') + (pendingPn ? ' · ' + pendingPn + ' جزاء مستني' : ''),
+      crewTileSub: 'حاضر ' + attCount('حاضر') + ' من ' + CREW.length + (attCount('') ? ' · لسه ' + attCount('') + ' ماتسجلوش' : '') + (pendingLv ? ' · ' + pendingLv + ' طلب إجازة' : '') + (pendingPn ? ' · ' + pendingPn + ' جزاء مستني' : '') + (xf.has ? ' · إذن الانصراف ' + xf.state : ''),
       crewTileFg: attCount('') ? '#9A4A00' : '#5F5E58',
       addOpen: !!s.addOpen, toggleAdd: function () { self.setState({ addOpen: !s.addOpen, addBus: '' }); },
       addBuses: Object.keys(BUS_POOL).map(function (b) { var n = BUS_POOL[b].filter(function (p) { return !CREW.some(function (c) { return c.name === p.name && c.bus === b; }); }).length;
@@ -1042,7 +1112,8 @@ class MixerApp extends AppRuntime.View {
         self.commit({ leaves: s.leaves.concat([r]), lf: Object.assign({}, LF0, { g: s.lf.g }), prev: null }, text + evtTxt(ev));
       } }),
       lvIn: lvIn, lvHasIn: lvIn.length > 0, lvHasList: lvSee.length > 0, lvList: lvSee.map(function (r) { return lvCard(self, r, null, [], '', null, null); }),
-      crewTitle: s.crewTab === 'leave' ? 'الإجازات' : 'عمال المعجن',
+      xf: xf, xpHas: xpSee.length > 0, xpList: xpSee.map(function (r) { return xpCard(self, r, false, '', s.xps, null); }),
+      crewTitle: s.crewTab === 'leave' ? 'الإجازات' : s.crewTab === 'xp' ? 'إذن الانصراف' : 'عمال المعجن',
       changeNote: openStop ? 'الخط متسجل واقف بالفعل (' + openStop.type + ')، ولما يرجع دوس «رجع الشغل»' : 'بعد التأكيد الخط هيتسجل واقف «تغيير منتج» لحد ما تدوس «رجع الشغل» لما الإنتاج يبدأ تاني، عشان نحسب زمن التغيير الحقيقي',
       isStop: s.screen === 'stop', goStop: function () { self.setState({ screen: 'stop', stopErr: '', toast: '' }); },
       isStopped: !!openStop, notStopped: !openStop, isFault: s.stopType === 'عطل',

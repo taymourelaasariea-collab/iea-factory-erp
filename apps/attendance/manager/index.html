@@ -69,6 +69,69 @@
         <button type="button" onClick="{{ lvUndo }}" style="flex: 0 0 auto; min-height: 44px; padding: 0 14px; border-radius: 10px; border: none; background: #FFFFFF; color: #1B1B18; font-size: 14px; font-weight: 700">تراجع</button>
       </div>
     </sc-if>
+    <sc-if value="{{ isXp }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 14px; text-align: center">
+      <h2 style="margin: 0; font-size: 20px; font-weight: 700">إذن الانصراف</h2>
+      <div style="font-size: 13px; color: #5F5E58">{{ xpTip }}</div>
+  <sc-if value="{{xpHasIn}}" hint-placeholder-val="{{ false }}">
+    <div style="font-size: 17px; font-weight: 700; color: #8A4500">مستنية موافقتك</div>
+    <sc-for list="{{xpIn}}" as="r" hint-placeholder-count="1">
+      <div style="background: #FFFFFF; border: 2px solid {{r.bd}}; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 17px; font-weight: 700">{{r.who}}</div>
+        <div style="font-size: 13px; color: #5F5E58">{{r.job}}</div>
+        <div style="font-size: 16px; font-weight: 700">{{r.what}}</div>
+        <div style="font-size: 14px">{{r.why}}</div>
+        <div style="background: {{r.sbg}}; color: {{r.sfg}}; border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 700">{{r.state}}</div>
+        <sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; gap: 8px">
+            <button type="button" onClick="{{r.ok}}" style="flex: 2 1 0; min-height: 52px; border-radius: 14px; border: none; padding: 4px 8px; background: #0E6B63; color: #FFFFFF; font-size: 15px; font-weight: 700; font-family: inherit">وافق (اعتماد نهائي)</button>
+            <button type="button" onClick="{{r.no}}" style="flex: 1 1 0; min-height: 52px; border-radius: 14px; border: 2px solid #E7B4AE; background: #FFFFFF; color: #A11E14; font-size: 15px; font-weight: 700; font-family: inherit">ارفض</button>
+          </div>
+          <sc-if value="{{r.rejecting}}" hint-placeholder-val="{{ false }}">
+            <div style="font-size: 14px; font-weight: 700">سبب الرفض؟</div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{r.reasons}}" as="c" hint-placeholder-count="4">
+                <button type="button" onClick="{{c.pick}}" style="min-height: 48px; border-radius: 14px; border: 2px solid #E7B4AE; background: #FFFFFF; color: #A11E14; font-size: 14px; font-weight: 600; font-family: inherit">{{c.name}}</button>
+              </sc-for>
+            </div>
+          </sc-if>
+        </sc-if>
+      </div>
+    </sc-for>
+  </sc-if>
+  <sc-if value="{{xpHas}}" hint-placeholder-val="{{ false }}">
+    <div style="font-size: 17px; font-weight: 700; color: #1B1B18">أذونات النهارده</div>
+    <sc-for list="{{xpList}}" as="r" hint-placeholder-count="1">
+      <div style="background: #FFFFFF; border: 2px solid {{r.bd}}; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 17px; font-weight: 700">{{r.who}}</div>
+        <div style="font-size: 13px; color: #5F5E58">{{r.job}}</div>
+        <div style="font-size: 16px; font-weight: 700">{{r.what}}</div>
+        <div style="font-size: 14px">{{r.why}}</div>
+        <div style="background: {{r.sbg}}; color: {{r.sfg}}; border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 700">{{r.state}}</div>
+        <sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; gap: 8px">
+            <button type="button" onClick="{{r.ok}}" style="flex: 2 1 0; min-height: 52px; border-radius: 14px; border: none; padding: 4px 8px; background: #0E6B63; color: #FFFFFF; font-size: 15px; font-weight: 700; font-family: inherit">وافق (اعتماد نهائي)</button>
+            <button type="button" onClick="{{r.no}}" style="flex: 1 1 0; min-height: 52px; border-radius: 14px; border: 2px solid #E7B4AE; background: #FFFFFF; color: #A11E14; font-size: 15px; font-weight: 700; font-family: inherit">ارفض</button>
+          </div>
+          <sc-if value="{{r.rejecting}}" hint-placeholder-val="{{ false }}">
+            <div style="font-size: 14px; font-weight: 700">سبب الرفض؟</div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{r.reasons}}" as="c" hint-placeholder-count="4">
+                <button type="button" onClick="{{c.pick}}" style="min-height: 48px; border-radius: 14px; border: 2px solid #E7B4AE; background: #FFFFFF; color: #A11E14; font-size: 14px; font-weight: 600; font-family: inherit">{{c.name}}</button>
+              </sc-for>
+            </div>
+          </sc-if>
+        </sc-if>
+      </div>
+    </sc-for>
+  </sc-if>
+      <sc-if value="{{ xpEmpty }}" hint-placeholder-val="{{ false }}"><div style="font-size: 15px; font-weight: 600; color: #1F6A34">مفيش طلبات النهارده</div></sc-if>
+      <div style="border-top: 1px dashed #9A9890; padding-top: 10px; font-size: 13px; color: #5F5E58">للتجربة: شوف أذونات مدير تاني. كل مدير هيدخل باسمه ويشوف إدارته بس.</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{ mgrs }}" as="o" hint-placeholder-count="9">
+          <button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-height: 48px; border-radius: 14px; border: 2px solid {{ o.bd }}; padding: 4px 6px; font-size: 13px; font-weight: 600; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.name }}</button>
+        </sc-for>
+      </div>
+    </div></sc-if>
     <sc-if value="{{ isLeave }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 14px; text-align: center">
       <h2 style="margin: 0; font-size: 20px; font-weight: 700">الإجازات</h2>
       <sc-if value="{{ lvHasIn }}" hint-placeholder-val="{{ true }}">
@@ -244,6 +307,7 @@
       <h2 style="margin: 0; font-size: 16px; font-weight: 700">طلبات مستنياك</h2>
       <div style="font-size: 14px">{{ lvLine }} · مخالفة واحدة (انصراف بدري مروان سيد فخري)</div>
       <button type="button" onClick="{{ goLv }}" style="min-height: 52px; border-radius: 14px; border: none; background: #0E6B63; color: #FFFFFF; font-size: 16px; font-weight: 700">الإجازات: راجع الطلبات أو اطلب لنفسك</button>
+      <sc-if value="{{ xpShow }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ goXp }}" style="min-height: 52px; border-radius: 14px; border: 2px solid #0E6B63; background: #FFFFFF; color: #0E6B63; font-size: 16px; font-weight: 700; font-family: inherit">إذن الانصراف: {{ xpLine }}</button></sc-if>
     </section>
 
     <section class="card" aria-labelledby="now-h" style="display: flex; flex-direction: column; gap: 8px">
