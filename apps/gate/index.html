@@ -18,6 +18,25 @@
   <span style="font-size: 17px; font-weight: 700">{{timeText}}</span>
 </div>
 
+<!-- Roster loading: shown while fetching live people/buses/riders from DB. -->
+<sc-if value="{{ rosterLoading }}" hint-placeholder-val="{{ false }}">
+  <div style="min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px" dir="rtl">
+    <div style="font-size: 44px">⏳</div>
+    <div style="font-size: 17px; font-weight: 700">جاري تحميل كشف العمالة...</div>
+    <div style="font-size: 13px; color: #5F5E58">لحظة واحدة</div>
+  </div>
+</sc-if>
+
+<!-- Roster fetch failed: blocking error with retry. -->
+<sc-if value="{{ hasRosterError }}" hint-placeholder-val="{{ false }}">
+  <div style="min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px" dir="rtl">
+    <div style="font-size: 44px">⚠️</div>
+    <div style="font-size: 17px; font-weight: 700; color: #A11E14">فشل تحميل الكشف</div>
+    <div style="font-size: 13px; color: #5F5E58; text-align: center; max-width: 320px">{{ rosterError }}</div>
+    <button onClick="{{ retryRoster }}" style="min-height: 44px; padding: 0 20px; background: #0E6B63; color: #FFFFFF; border: none; border-radius: 10px; font-size: 14px; font-weight: 700">حاول تاني</button>
+  </div>
+</sc-if>
+
 <!-- No-connection lockout: red banner + full-screen overlay blocking all interactions. -->
 <sc-if value="{{ hasError }}" hint-placeholder-val="{{ false }}">
   <div style="position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; display: flex; flex-direction: column; align-items: stretch">

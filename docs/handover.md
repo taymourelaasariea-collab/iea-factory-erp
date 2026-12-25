@@ -1,15 +1,57 @@
 # Handover
 
-State as of 23 December 2026.
+State as of 25 December 2026. (Previous snapshot: 23 Dec; updates below under "Since 23 Dec".)
+
+## Since 23 Dec — what changed in the last 48 hours
+
+Tasks #7 through #12 landed. The pilot is now **end-to-end wired to Supabase**, not just visual prototypes:
+
+### Auth + RLS (task #9)
+- New auth stack: `app_sessions` + `app_login` / `app_logout` / `app_current_session` / `app_current_role` / `app_extend` RPCs.
+- Guard PIN login flows through `app_login` → token in `x-app-session-token` header → RLS verifies on every write.
+- Manager role added: `kind='manager'` in `people` + PIN. Seeded manager: تيمور (`code=MGR-PILOT-01`, PIN `12345`).
+- Attendance dashboard now login-gated (was URL-accessible).
+- New admin app at `/admin/` with full CRUD on people, buses, events, settings.
+- RLS: anon has SELECT-only everywhere; guards can INSERT events + reference books; managers have full CRUD.
+
+### DB-first data (task #12)
+- Gate stopped reading hardcoded JS arrays for roster, buses, visitors, vehicles, agency, break reasons, business constants.
+- All now loaded on login from Supabase tables.
+- 7 new reference tables added: `agency_roles`, `visit_orgs`, `vehicle_kinds`, `material_kinds`, `gates`, `enum_options`, `app_settings`.
+- Admin's Settings tab lets the manager CRUD all of them + edit the 15 business constants (fines, grace minutes, shift windows) without redeploying.
+- `+ new worker` flow on the gate now persists via `guard_add_worker` SECURITY DEFINER RPC (`is_pending_hr=true`); admin sees these rows marked for HR confirmation.
+- `apply_seed.mjs` extended to populate the new tables from JSON files under `supabase/seed-data/`.
+
+### Attendance dashboard upgrades (task #8)
+- Full wiring to the views created in `supabase/migrations/20261225120000_attendance_views.sql`.
+- Last-known-good cache in localStorage (`att_lkg_v1`) — KPIs stay visible for 24h offline.
+- Offline overlay: full-screen red banner + dim that blocks clicks, shared with gate and admin.
+- Monthly chart grows one bar per active day (no zero-padding), with % label per bar.
+- Person-card drill-in with week grid + month summary.
+
+### What's hardcoded still
+The honest residual list:
+- `V_HOSTS` (visitor host dropdown) in gate's JS.
+- `MISSED_BUS` sentinel string in gate's JS.
+- `DEPT_MGR` / `PLACE_SUP` supervisor lookup tables (cosmetic, person-card only).
+- `MONTHS` Arabic month-name array (localization, not business data).
+- `FN`/`LN`/`ROLES`/`ROLES_W` fallback name/role generators — dead code, safe to delete post-pilot.
+
+### Tasks still open
+- #10 Netlify deploy pipeline (blocked on #12 completion — done; now unblocked).
+- #11 Post-pilot hardening: audit log for admin writes, rate limiting on PIN, session cleanup cron, substitute-guard auto-emit, role granularity, drop legacy `guard_sessions`.
+
+---
 
 ## What exists
 
 | Module | Prototype | State |
 | --- | --- | --- |
 | Mixer, lines S1, S2 and WF | Phone app and dashboard | Broadest coverage of production entry: batches, hourly rounds, stops and faults, stock count, crew, leave and penalty requests, daily plan. The dashboard is a static mock-up |
-| Security gate | Phone app | Staff buses, individual arrivals, agency labour, visitors, trucks, bus departures, undo |
-| Attendance dashboard | GM/HR view and manager view | Today, lateness and absence, gate movements, month |
-| Production manager | Phone app | Labour distribution, approvals, plan entry, carton calculator, per-owner stock, maintenance, quality holds, reports |
+| Security gate | Phone app | Staff buses, individual arrivals, agency labour, visitors, trucks, bus departures, undo. **Live-wired to Supabase since task #7; reads roster from DB since task #12.** |
+| Attendance dashboard | Logged-in managers | Today, lateness and absence, gate movements, month. **Live-wired to Supabase views; login-gated since task #9.** |
+| Admin | Pilot manager (تيمور) | CRUD on people, buses, events, settings. **New in task #9/#12.** |
+| Production manager | Phone app | Labour distribution, approvals, plan entry, carton calculator, per-owner stock, maintenance, quality holds, reports. Still prototype (not wired). |
 
 Not built: HR, general manager, warehouse, weigh room, maintenance, quality, packaging, planning, purchasing, sales and finance apps, and the supervisor and engineer screens. The prototypes stand in for those users with demo buttons.
 
@@ -31,8 +73,8 @@ Each app is plain HTML, CSS and JavaScript on a small local runtime over React 1
 
 Things to know:
 
-- **The apps do not talk to each other.** Each holds its own copy of people, products and demo events. In the real system these must come from one database.
-- **Master data is embedded in the apps.** `npm run data:embed` refreshes the production manager's stock and packaging. Recipes (`PRODUCTS` in the mixer, `RCP` in the production manager app) are edited by hand.
+- **The gate + attendance + admin apps now share one database.** Changes in admin propagate to gate/attendance on their next refresh (gate = manual reload, attendance = 30s poll). Mixer and production-manager remain prototype-only.
+- **Master data for the gate is in Supabase.** Admin's Settings tab edits the 7 reference tables + 15 app settings; no redeploy required. Recipes and production master data (`PRODUCTS`, `RCP`) still JS-embedded — covered by `npm run data:embed` for stock/packaging updates.
 - **The clocks differ.** The gate starts at 6:38 and has a button to advance 10 minutes, the attendance dashboard is fixed at 10:45 on 16 December, and the other two apps use the real clock with demo fallbacks.
 - **Offline entry is only simulated.** The pages work without internet, but nothing is saved or synced. Factory Wi-Fi is weak, so real offline entry with later sync is a core requirement.
 

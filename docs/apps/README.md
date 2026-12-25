@@ -4,7 +4,8 @@
 | --- | --- | --- | --- |
 | Mixer and dashboard | `PRD-5-MIX` | [`apps/mixer/`](../../apps/mixer/) | [mixer.md](mixer.md) |
 | Security gate | `SEC-5-GRD` | [`apps/gate/`](../../apps/gate/) | [gate.md](gate.md) |
-| Attendance, two views | General manager, HR, managers | [`apps/attendance/`](../../apps/attendance/) | [attendance.md](attendance.md) |
+| Attendance dashboard | GM, HR, managers (read-only, login-gated since task #9) | [`apps/attendance/`](../../apps/attendance/) | [attendance.md](attendance.md) |
+| Admin | Pilot manager (`kind='manager'`, PIN login) — CRUD on people, buses, events, settings | [`apps/admin/`](../../apps/admin/) | [admin.md](admin.md) |
 | Production manager | `PRD-2-MGR` | [`apps/production-manager/`](../../apps/production-manager/) | [production-manager.md](production-manager.md) |
 
 ## Files in an app
@@ -59,7 +60,7 @@ Rules:
 1. **Screens are flags.** `state.screen` holds the current screen; `renderVals()` returns `isHome`, `isPlan` and so on; each screen is one `<sc-if>`.
 2. **Every action goes through `commit()`.** It saves a snapshot for undo, applies the change, adds a line to the log and shows a message naming the event code and who receives it.
 3. **Selection styles come from helpers.** `sel(on)` returns the background, text and border colours.
-4. **Constants carry the rules.** Times, limits and lists sit at the top of `app.js`. Many comments there give the date the owner decided them.
+4. **Constants carry the rules.** Historically these lived at the top of each `app.js` with comments naming the date the owner decided them. Since task #12 the gate loads these from Supabase (`app_settings` + `enum_options` + the lookup tables) instead; the top-of-file constants act as fallback defaults for when the fetch fails. Admin edits propagate to the gate on next refresh.
 5. **Validation blocks the button.** An invalid request shows a grey button and the reason in red.
 
 ## How each app was made

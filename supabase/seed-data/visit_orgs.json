@@ -1,0 +1,9 @@
+[
+  { "code": "SUP",    "name_ar": "مورد",               "sort_order": 1 },
+  { "code": "CLI",    "name_ar": "عميل",               "sort_order": 2 },
+  { "code": "EXT",    "name_ar": "فني صيانة من برة", "sort_order": 3 },
+  { "code": "GOV",    "name_ar": "جهة حكومية",         "sort_order": 4 },
+  { "code": "JOB",    "name_ar": "مقدم لشغل",         "sort_order": 5 },
+  { "code": "PRIV",   "name_ar": "زيارة شخصية",       "sort_order": 6 },
+  { "code": "OTHER",  "name_ar": "أخرى",                "sort_order": 7 }
+]

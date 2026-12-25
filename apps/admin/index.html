@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لوحة المدير</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../attendance/styles.css">
+</head>
+<body>
+<div id="root"></div>
+
+<template id="app-template">
+<div class="app" dir="rtl" style="width: 100%; max-width: 560px; margin: 0 auto; box-sizing: border-box; display: flex; flex-direction: column; min-height: 100vh; background: #F4F3EF; color: #1B1B18; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; overflow: hidden">
+
+  <!-- No-connection lockout. Same style as attendance/gate. -->
+  <sc-if value="{{ hasError }}" hint-placeholder-val="{{ false }}">
+    <div style="position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; display: flex; flex-direction: column; align-items: stretch">
+      <div style="background: #A11E14; color: #FFFFFF; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <strong>فيه مشكلة في الاتصال بالقاعدة · كلّم الـ IT</strong>
+          <button onClick="{{ refresh }}" style="min-height: 36px; background: #FFFFFF; color: #A11E14; border: none; border-radius: 8px; padding: 0 12px; font-size: 13px; font-weight: 700">حاول تاني</button>
+        </div>
+        <div style="font-size: 11px; opacity: 0.85">{{ errorMessage }}</div>
+      </div>
+      <div style="flex: 1 1 auto; cursor: not-allowed"></div>
+    </div>
+  </sc-if>
+
+  <!-- Logged-OUT state: full-screen PIN login. -->
+  <sc-if value="{{ needsLogin }}" hint-placeholder-val="{{ true }}">
+    <div style="min-height: 100vh; background: #F4F3EF; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; gap: 18px" dir="rtl">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+        <div style="font-size: 20px; font-weight: 800">لوحة المدير</div>
+        <div style="font-size: 13px; color: #5F5E58">اكتب الـ PIN علشان تدخل</div>
+      </div>
+      <div dir="ltr" style="display: flex; gap: 10px; padding: 4px 0">
+        <sc-for list="{{ pinDots }}" as="d" hint-placeholder-count="5">
+          <div style="width: 14px; height: 14px; border-radius: 999px; border: 2px solid #1B1B18; background: {{ d.bg }}"></div>
+        </sc-for>
+      </div>
+      <div style="font-size: 13px; color: #A11E14; text-align: center; min-height: 18px">{{ pinError }}</div>
+      <div dir="ltr" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 320px">
+        <sc-for list="{{ pinKeys }}" as="k" hint-placeholder-count="12">
+          <button onClick="{{ k.press }}" style="min-height: 64px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 12px; font-size: 24px; font-weight: 700">{{ k.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- Logged-IN state -->
+  <sc-if value="{{ isManager }}" hint-placeholder-val="{{ false }}">
+
+    <header style="background: #FFFFFF; border-bottom: 1px solid #E3E1DA; padding: 12px 16px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+      <div style="display: flex; flex-direction: column">
+        <div style="font-size: 17px; font-weight: 700">لوحة المدير</div>
+        <div style="font-size: 12px; color: #5F5E58">إدارة الحركات والناس والعربيات</div>
+      </div>
+      <button onClick="{{ mgrAction }}" dir="rtl" style="min-height: 44px; background: {{ mgrBg }}; color: {{ mgrFg }}; border: 1px solid #D9D7D0; border-radius: 12px; padding: 0 12px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; unicode-bidi: plaintext">
+        <span aria-hidden="true">{{ mgrIcon }}</span>
+        <span>{{ mgrText }}</span>
+      </button>
+    </header>
+
+    <main style="flex: 1 1 auto; overflow-y: auto; padding: 14px 14px 80px; display: flex; flex-direction: column; gap: 12px">
+
+      <!-- EVENTS TAB -->
+      <sc-if value="{{ isEvents }}" hint-placeholder-val="{{ true }}">
+        <!-- Date picker bar -->
+        <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; gap: 6px; align-items: center">
+            <button onClick="{{ eventsPrevDay }}" aria-label="يوم قبل" style="min-height: 44px; min-width: 44px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 18px">‹</button>
+            <input type="date" value="{{ eventsDate }}" onChange="{{ eventsDateChange }}" dir="ltr" style="flex: 1 1 auto; min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px; text-align: center">
+            <button onClick="{{ eventsNextDay }}" aria-label="يوم بعد" style="min-height: 44px; min-width: 44px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 18px">›</button>
+            <sc-if value="{{ eventsNotToday }}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{ eventsToday }}" style="min-height: 44px; padding: 0 12px; border: 1px solid #0E6B63; background: #FFFFFF; color: #0E6B63; border-radius: 10px; font-size: 13px; font-weight: 700">النهاردة</button>
+            </sc-if>
+          </div>
+          <div style="font-size: 12px; color: #5F5E58; text-align: center">{{ eventsDateLabel }}</div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; justify-content: center">
+            <sc-for list="{{ kindChips }}" as="c" hint-placeholder-count="7">
+              <button onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid {{ c.border }}; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.label }}</button>
+            </sc-for>
+          </div>
+        </section>
+
+        <sc-if value="{{ eventsError }}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FBE9E7; color: #A11E14; padding: 10px 12px; border-radius: 10px; font-size: 13px">{{ eventsError }}</div>
+        </sc-if>
+        <sc-if value="{{ eventsEmpty }}" hint-placeholder-val="{{ false }}">
+          <section class="card" style="padding: 24px 18px; text-align: center; display: flex; flex-direction: column; gap: 6px">
+            <div style="font-size: 36px">🗂️</div>
+            <h2 style="margin: 0; font-size: 17px; font-weight: 700">مفيش حركات في اليوم ده</h2>
+            <div style="font-size: 13px; color: #5F5E58">غيّر التاريخ من فوق.</div>
+          </section>
+        </sc-if>
+        <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 0">
+          <sc-for list="{{ eventRows }}" as="r" hint-placeholder-count="8">
+            <button onClick="{{ r.open }}" style="width: 100%; text-align: right; background: transparent; border: none; border-top: 1px solid #EFEDE7; padding: 8px 0; display: flex; gap: 10px; align-items: flex-start; color: inherit; font: inherit; cursor: pointer">
+              <div style="font-size: 14px; font-weight: 700; min-width: 42px; color: #3D3C38">{{ r.time }}</div>
+              <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto">
+                <div style="font-size: 13px; font-weight: 700">{{ r.code }}</div>
+                <div style="font-size: 12px; color: #5F5E58">{{ r.narrative }}</div>
+                <div style="font-size: 11px; color: #9A9890">{{ r.payloadPreview }}</div>
+              </div>
+            </button>
+          </sc-for>
+        </section>
+      </sc-if>
+
+      <!-- OTHER TABS: placeholder -->
+      <sc-if value="{{ isPeople }}" hint-placeholder-val="{{ false }}">
+        <!-- Filters -->
+        <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+          <input value="{{ peopleSearch }}" onChange="{{ peopleSearchChange }}" placeholder="🔍 ابحث بالاسم أو الكود..." style="min-height: 44px; padding: 0 12px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+          <div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <sc-for list="{{ peopleKindChips }}" as="c" hint-placeholder-count="8">
+              <button onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid {{ c.border }}; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.label }}</button>
+            </sc-for>
+          </div>
+        </section>
+
+        <sc-if value="{{ peopleError }}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FBE9E7; color: #A11E14; padding: 10px 12px; border-radius: 10px; font-size: 13px">{{ peopleError }}</div>
+        </sc-if>
+        <sc-if value="{{ peopleEmpty }}" hint-placeholder-val="{{ false }}">
+          <section class="card" style="padding: 24px 18px; text-align: center; display: flex; flex-direction: column; gap: 6px">
+            <div style="font-size: 36px">👥</div>
+            <h2 style="margin: 0; font-size: 17px; font-weight: 700">مفيش حد مطابق</h2>
+            <div style="font-size: 13px; color: #5F5E58">غيّر البحث أو الفلتر.</div>
+          </section>
+        </sc-if>
+
+        <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 0">
+          <sc-for list="{{ peopleRows }}" as="p" hint-placeholder-count="10">
+            <button onClick="{{ p.open }}" style="width: 100%; text-align: right; background: transparent; border: none; border-top: 1px solid #EFEDE7; padding: 10px 0; display: flex; gap: 10px; align-items: flex-start; color: inherit; font: inherit; cursor: pointer">
+              <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto">
+                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+                  <strong style="font-size: 14px">{{ p.name }}</strong>
+                  <span style="font-family: ui-monospace, monospace; font-size: 11px; color: #9A9890">{{ p.code }}</span>
+                  <span style="border-radius: 999px; padding: 2px 8px; font-size: 10px; font-weight: 700; background: {{ p.kindBg }}; color: {{ p.kindFg }}">{{ p.kindLabel }}</span>
+                </div>
+                <div style="font-size: 12px; color: #5F5E58">{{ p.role }} · {{ p.bus }}</div>
+                <sc-if value="{{ p.hasStatus }}" hint-placeholder-val="{{ false }}">
+                  <div style="font-size: 11px; color: #A11E14; font-weight: 700">{{ p.status }}</div>
+                </sc-if>
+              </div>
+            </button>
+          </sc-for>
+        </section>
+      </sc-if>
+      <sc-if value="{{ isBuses }}" hint-placeholder-val="{{ false }}">
+        <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+          <input value="{{ busesSearch }}" onChange="{{ busesSearchChange }}" placeholder="🔍 ابحث بالاسم، الكود، البلد، أو السواق..." style="min-height: 44px; padding: 0 12px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+        </section>
+        <sc-if value="{{ busesError }}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FBE9E7; color: #A11E14; padding: 10px 12px; border-radius: 10px; font-size: 13px">{{ busesError }}</div>
+        </sc-if>
+        <sc-if value="{{ busesEmpty }}" hint-placeholder-val="{{ false }}">
+          <section class="card" style="padding: 24px 18px; text-align: center; display: flex; flex-direction: column; gap: 6px">
+            <div style="font-size: 36px">🚌</div>
+            <h2 style="margin: 0; font-size: 17px; font-weight: 700">مفيش عربيات</h2>
+            <div style="font-size: 13px; color: #5F5E58">دوس على + علشان تضيف عربية.</div>
+          </section>
+        </sc-if>
+        <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 0">
+          <sc-for list="{{ busesRows }}" as="b" hint-placeholder-count="8">
+            <button onClick="{{ b.open }}" style="width: 100%; text-align: right; background: transparent; border: none; border-top: 1px solid #EFEDE7; padding: 10px 0; display: flex; gap: 10px; align-items: flex-start; color: inherit; font: inherit; cursor: pointer">
+              <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto">
+                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+                  <strong style="font-size: 14px">{{ b.name }}</strong>
+                  <span style="font-family: ui-monospace, monospace; font-size: 11px; color: #9A9890">{{ b.code }}</span>
+                  <span style="border-radius: 999px; padding: 2px 8px; font-size: 10px; font-weight: 700; background: #EFEDE7; color: #3D3C38">{{ b.shift }}</span>
+                </div>
+                <div style="font-size: 12px; color: #5F5E58">{{ b.origin }} · سواق: {{ b.driver }}</div>
+                <sc-if value="{{ b.hasTag }}" hint-placeholder-val="{{ false }}">
+                  <div style="font-size: 11px; color: #8A4500; font-weight: 700">{{ b.tag }}</div>
+                </sc-if>
+              </div>
+            </button>
+          </sc-for>
+        </section>
+      </sc-if>
+
+      <!-- SETTINGS TAB -->
+      <sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+        <sc-if value="{{ settingsError }}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FBE9E7; color: #A11E14; padding: 10px 12px; border-radius: 10px; font-size: 13px">{{ settingsError }}</div>
+        </sc-if>
+
+        <!-- Simple lookup sections: gates / agency_roles / visit_orgs / vehicle_kinds / material_kinds -->
+        <sc-for list="{{ settingsSections }}" as="sec" hint-placeholder-count="5">
+          <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 4px">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 6px">
+              <h2 style="margin: 0; font-size: 15px; font-weight: 700">{{ sec.title }} <span style="color: #9A9890; font-weight: 400">({{ sec.count }})</span></h2>
+              <button onClick="{{ sec.add }}" style="min-height: 36px; padding: 0 12px; background: #0E6B63; color: #FFFFFF; border: none; border-radius: 10px; font-size: 13px; font-weight: 700">+ جديد</button>
+            </div>
+            <sc-for list="{{ sec.rows }}" as="r" hint-placeholder-count="3">
+              <button onClick="{{ r.open }}" style="width: 100%; text-align: right; background: transparent; border: none; border-top: 1px solid #EFEDE7; padding: 8px 0; display: flex; gap: 10px; align-items: center; color: inherit; font: inherit; cursor: pointer">
+                <div style="font-family: ui-monospace, monospace; font-size: 11px; color: #9A9890; min-width: 70px">{{ r.code }}</div>
+                <div style="flex: 1 1 auto; font-size: 13px; font-weight: 600">{{ r.name_ar }}</div>
+              </button>
+            </sc-for>
+          </section>
+        </sc-for>
+
+        <!-- Enum categories -->
+        <sc-for list="{{ enumSections }}" as="sec" hint-placeholder-count="5">
+          <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 4px">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 6px">
+              <h2 style="margin: 0; font-size: 15px; font-weight: 700">{{ sec.title }} <span style="color: #9A9890; font-weight: 400">({{ sec.count }})</span></h2>
+              <button onClick="{{ sec.add }}" style="min-height: 36px; padding: 0 12px; background: #0E6B63; color: #FFFFFF; border: none; border-radius: 10px; font-size: 13px; font-weight: 700">+ جديد</button>
+            </div>
+            <sc-for list="{{ sec.rows }}" as="r" hint-placeholder-count="3">
+              <button onClick="{{ r.open }}" style="width: 100%; text-align: right; background: transparent; border: none; border-top: 1px solid #EFEDE7; padding: 8px 0; display: flex; gap: 10px; align-items: center; color: inherit; font: inherit; cursor: pointer">
+                <div style="font-family: ui-monospace, monospace; font-size: 11px; color: #9A9890; min-width: 70px">{{ r.code }}</div>
+                <div style="flex: 1 1 auto; font-size: 13px; font-weight: 600">{{ r.name_ar }}</div>
+              </button>
+            </sc-for>
+          </section>
+        </sc-for>
+
+        <!-- app_settings — one card with all business constants -->
+        <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 4px">
+          <h2 style="margin: 0 0 6px; font-size: 15px; font-weight: 700">إعدادات تشغيل</h2>
+          <div style="font-size: 12px; color: #5F5E58; padding-bottom: 4px">قيم بتأثر على البوابة فوراً مع كل تسجيل دخول جديد.</div>
+          <sc-for list="{{ settingsRows }}" as="r" hint-placeholder-count="10">
+            <button onClick="{{ r.open }}" style="width: 100%; text-align: right; background: transparent; border: none; border-top: 1px solid #EFEDE7; padding: 8px 0; display: flex; gap: 10px; align-items: flex-start; color: inherit; font: inherit; cursor: pointer">
+              <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto">
+                <div style="font-family: ui-monospace, monospace; font-size: 12px; font-weight: 700; color: #3D3C38">{{ r.key }}</div>
+                <div style="font-size: 12px; color: #5F5E58">{{ r.description }}</div>
+              </div>
+              <div style="font-family: ui-monospace, monospace; font-size: 14px; font-weight: 700; color: #0B5A53">{{ r.value }}</div>
+            </button>
+          </sc-for>
+        </section>
+      </sc-if>
+
+    </main>
+
+    <!-- Event drawer (bottom sheet): read-only details + narrative edit + delete -->
+    <sc-if value="{{ drawerOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.5); display: flex; align-items: flex-end; justify-content: center">
+        <div style="width: 100%; max-width: 560px; background: #FFFFFF; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; max-height: 85vh">
+          <div style="padding: 14px 16px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid #EFEDE7">
+            <strong style="font-size: 17px">تفاصيل الحركة</strong>
+            <button onClick="{{ drawerClose }}" aria-label="قفل" style="min-height: 36px; min-width: 36px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 16px">✕</button>
+          </div>
+          <div style="padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <div style="font-size: 12px; color: #5F5E58">نوع الحركة</div>
+              <div style="font-family: ui-monospace, monospace; font-size: 14px; font-weight: 700">{{ drawerCode }}</div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <div style="font-size: 12px; color: #5F5E58">الوقت (توقيت القاهرة)</div>
+              <div style="font-size: 14px">{{ drawerTime }}</div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <div style="font-size: 12px; color: #5F5E58">البيانات</div>
+              <pre dir="ltr" style="margin: 0; padding: 10px; background: #F4F3EF; border: 1px solid #EFEDE7; border-radius: 10px; font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all">{{ drawerPayloadView }}</pre>
+            </div>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>الملاحظة</span>
+              <input value="{{ drawerNarr }}" onChange="{{ drawerNarrChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px" placeholder="ملاحظة اختيارية (مثلاً: الأمن سجل غلط)">
+            </label>
+            <sc-if value="{{ drawerError }}" hint-placeholder-val="{{ false }}">
+              <div style="background: #FBE9E7; color: #A11E14; padding: 8px 12px; border-radius: 8px; font-size: 13px">{{ drawerError }}</div>
+            </sc-if>
+          </div>
+          <div style="padding: 10px 16px 14px; border-top: 1px solid #EFEDE7; display: flex; justify-content: space-between; gap: 8px">
+            <sc-if value="{{ drawerConfirmingDelete }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; gap: 8px; width: 100%; align-items: center">
+                <strong style="flex: 1 1 auto; font-size: 13px; color: #A11E14">متأكد؟ مش هترجع.</strong>
+                <button onClick="{{ drawerCancelDelete }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">لا</button>
+                <button onClick="{{ drawerDoDelete }}" style="min-height: 44px; padding: 0 14px; border: none; background: #A11E14; color: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">{{ drawerDeleteLabel }}</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ drawerNotConfirmingDelete }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ drawerAskDelete }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #A11E14; background: #FFFFFF; color: #A11E14; border-radius: 10px; font-size: 13px; font-weight: 700">امسح الحركة</button>
+              <button onClick="{{ drawerSave }}" style="min-height: 44px; padding: 0 20px; border: none; background: #0E6B63; color: #FFFFFF; border-radius: 10px; font-size: 14px; font-weight: 700">{{ drawerSaveLabel }}</button>
+            </sc-if>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- People FAB -->
+    <sc-if value="{{ isPeople }}" hint-placeholder-val="{{ false }}">
+      <button onClick="{{ openPersonCreate }}" aria-label="ضيف شخص" style="position: fixed; left: 20px; bottom: 86px; z-index: 50; min-height: 56px; background: #0E6B63; color: #FFFFFF; border: none; border-radius: 999px; padding: 0 20px; font-size: 15px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,0.18); display: flex; align-items: center; gap: 6px">
+        <span style="font-size: 22px; line-height: 1">+</span><span>ضيف شخص</span>
+      </button>
+    </sc-if>
+
+    <!-- Person drawer (edit + create) -->
+    <sc-if value="{{ personDrawerOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.5); display: flex; align-items: flex-end; justify-content: center">
+        <div style="width: 100%; max-width: 560px; background: #FFFFFF; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; max-height: 90vh">
+          <div style="padding: 14px 16px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid #EFEDE7">
+            <strong style="font-size: 17px">{{ personTitle }}</strong>
+            <button onClick="{{ personClose }}" aria-label="قفل" style="min-height: 36px; min-width: 36px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 16px">✕</button>
+          </div>
+          <div style="padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px">
+            <!-- Code: text input on create, read-only on edit -->
+            <sc-if value="{{ personIsCreate }}" hint-placeholder-val="{{ false }}">
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+                <span>الكود (مثلاً E-0042 · SEC-GRD-03 · MGR-PRD-02)</span>
+                <input value="{{ personCode }}" onChange="{{ personCodeChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-family: ui-monospace, monospace; font-size: 13px">
+              </label>
+            </sc-if>
+            <sc-if value="{{ personIsEdit }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="font-size: 12px; color: #5F5E58">الكود</div>
+                <div style="font-family: ui-monospace, monospace; font-size: 14px; font-weight: 700">{{ personCode }}</div>
+              </div>
+            </sc-if>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>الاسم بالعربي</span>
+              <input value="{{ personName }}" onChange="{{ personNameChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+            </label>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>الوظيفة (اختياري)</span>
+              <input value="{{ personJob }}" onChange="{{ personJobChange }}" placeholder="مثلاً: معجن، رصاص، مشرف تعبئة" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+            </label>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>النوع</span>
+              <select value="{{ personKind }}" onChange="{{ personKindChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+                <sc-for list="{{ kindOpts }}" as="o" hint-placeholder-count="8">
+                  <option value="{{ o.value }}">{{ o.label }}</option>
+                </sc-for>
+              </select>
+            </label>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>الدور</span>
+              <select value="{{ personRole }}" onChange="{{ personRoleChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+                <sc-for list="{{ roleOpts }}" as="o" hint-placeholder-count="10">
+                  <option value="{{ o.value }}">{{ o.label }}</option>
+                </sc-for>
+              </select>
+            </label>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>الوردية</span>
+              <select value="{{ personShift }}" onChange="{{ personShiftChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+                <sc-for list="{{ shiftOpts }}" as="o" hint-placeholder-count="3">
+                  <option value="{{ o.value }}">{{ o.label }}</option>
+                </sc-for>
+              </select>
+            </label>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>العربية</span>
+              <select value="{{ personBus }}" onChange="{{ personBusChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+                <sc-for list="{{ busOpts }}" as="o" hint-placeholder-count="8">
+                  <option value="{{ o.value }}">{{ o.label }}</option>
+                </sc-for>
+              </select>
+            </label>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>التليفون (اختياري)</span>
+              <input value="{{ personPhone }}" onChange="{{ personPhoneChange }}" type="tel" dir="ltr" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+            </label>
+
+            <!-- PIN: always shown on create; shown on edit only if toggled -->
+            <sc-if value="{{ personIsCreate }}" hint-placeholder-val="{{ false }}">
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+                <span>PIN (5 أرقام، لو مدير أو أمن — اختياري للباقي)</span>
+                <input value="{{ personPin }}" onChange="{{ personPinChange }}" type="text" inputmode="numeric" maxlength="5" dir="ltr" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 16px; font-family: ui-monospace, monospace">
+              </label>
+            </sc-if>
+            <sc-if value="{{ personIsEdit }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px dashed #D9D7D0; border-radius: 10px">
+                <button onClick="{{ personPinToggle }}" style="min-height: 40px; padding: 0 12px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700; align-self: flex-start">غيّر الـ PIN</button>
+                <sc-if value="{{ showPinOnEdit }}" hint-placeholder-val="{{ false }}">
+                  <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+                    <span>PIN جديد (5 أرقام)</span>
+                    <input value="{{ personPin }}" onChange="{{ personPinChange }}" type="text" inputmode="numeric" maxlength="5" dir="ltr" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 16px; font-family: ui-monospace, monospace">
+                  </label>
+                </sc-if>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ personError }}" hint-placeholder-val="{{ false }}">
+              <div style="background: #FBE9E7; color: #A11E14; padding: 8px 12px; border-radius: 8px; font-size: 13px">{{ personError }}</div>
+            </sc-if>
+
+            <!-- Edit-only: stop/resume + soft delete -->
+            <sc-if value="{{ personIsEdit }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px">
+                <button onClick="{{ personToggleStop }}" style="min-height: 40px; padding: 0 14px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">{{ personStopLabel }}</button>
+                <sc-if value="{{ personNotConfirmingDelete }}" hint-placeholder-val="{{ true }}">
+                  <button onClick="{{ personAskDelete }}" style="min-height: 40px; padding: 0 14px; border: 1px solid #A11E14; background: #FFFFFF; color: #A11E14; border-radius: 10px; font-size: 13px; font-weight: 700">امسح الشخص</button>
+                </sc-if>
+              </div>
+              <sc-if value="{{ personConfirmingDelete }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; gap: 8px; align-items: center; background: #FBE9E7; padding: 10px; border-radius: 8px">
+                  <strong style="flex: 1 1 auto; font-size: 13px; color: #A11E14">متأكد؟ هيختفي من القوائم (مش هنمسح التاريخ).</strong>
+                  <button onClick="{{ personCancelDelete }}" style="min-height: 40px; padding: 0 12px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">لا</button>
+                  <button onClick="{{ personDoDelete }}" style="min-height: 40px; padding: 0 12px; border: none; background: #A11E14; color: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">امسح</button>
+                </div>
+              </sc-if>
+            </sc-if>
+          </div>
+          <div style="padding: 10px 16px 14px; border-top: 1px solid #EFEDE7; display: flex; justify-content: flex-end; gap: 8px">
+            <button onClick="{{ personClose }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">إلغاء</button>
+            <button onClick="{{ personSave }}" style="min-height: 44px; padding: 0 20px; border: none; background: #0E6B63; color: #FFFFFF; border-radius: 10px; font-size: 14px; font-weight: 700">حفظ</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- Buses FAB -->
+    <sc-if value="{{ isBuses }}" hint-placeholder-val="{{ false }}">
+      <button onClick="{{ openBusCreate }}" aria-label="ضيف عربية" style="position: fixed; left: 20px; bottom: 86px; z-index: 50; min-height: 56px; background: #0E6B63; color: #FFFFFF; border: none; border-radius: 999px; padding: 0 20px; font-size: 15px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,0.18); display: flex; align-items: center; gap: 6px">
+        <span style="font-size: 22px; line-height: 1">+</span><span>ضيف عربية</span>
+      </button>
+    </sc-if>
+
+    <!-- Bus drawer (edit + create) -->
+    <sc-if value="{{ busDrawerOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.5); display: flex; align-items: flex-end; justify-content: center">
+        <div style="width: 100%; max-width: 560px; background: #FFFFFF; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; max-height: 90vh">
+          <div style="padding: 14px 16px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid #EFEDE7">
+            <strong style="font-size: 17px">{{ busTitle }}</strong>
+            <button onClick="{{ busClose }}" aria-label="قفل" style="min-height: 36px; min-width: 36px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 16px">✕</button>
+          </div>
+          <div style="padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px">
+            <sc-if value="{{ busIsCreate }}" hint-placeholder-val="{{ false }}">
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+                <span>الكود (مثلاً BUS-RUBI)</span>
+                <input value="{{ busCode }}" onChange="{{ busCodeChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-family: ui-monospace, monospace; font-size: 13px">
+              </label>
+            </sc-if>
+            <sc-if value="{{ busIsEdit }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="font-size: 12px; color: #5F5E58">الكود</div>
+                <div style="font-family: ui-monospace, monospace; font-size: 14px; font-weight: 700">{{ busCode }}</div>
+              </div>
+            </sc-if>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>الاسم بالعربي</span>
+              <input value="{{ busName }}" onChange="{{ busNameChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+            </label>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>البلد / المنطقة</span>
+              <input value="{{ busOrigin }}" onChange="{{ busOriginChange }}" placeholder="مثلاً: الفيوم، بلتان، 6 أكتوبر" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+            </label>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>الوردية</span>
+              <select value="{{ busShift }}" onChange="{{ busShiftChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+                <sc-for list="{{ shiftOpts }}" as="o" hint-placeholder-count="3">
+                  <option value="{{ o.value }}">{{ o.label }}</option>
+                </sc-for>
+              </select>
+            </label>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>اسم السواق</span>
+              <input value="{{ busDriver }}" onChange="{{ busDriverChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+            </label>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>تليفون السواق</span>
+              <input value="{{ busDriverPhone }}" onChange="{{ busDriverPhoneChange }}" type="tel" dir="ltr" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+            </label>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>أجرة اليوم (ج)</span>
+              <input value="{{ busFare }}" onChange="{{ busFareChange }}" type="number" dir="ltr" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+            </label>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>حالة الكشف</span>
+              <select value="{{ busRoster }}" onChange="{{ busRosterChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+                <sc-for list="{{ rosterOpts }}" as="o" hint-placeholder-count="2">
+                  <option value="{{ o.value }}">{{ o.label }}</option>
+                </sc-for>
+              </select>
+            </label>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+                <span>فرق ميعاد الوصول (د)</span>
+                <input value="{{ busDueOffset }}" onChange="{{ busDueOffsetChange }}" type="number" dir="ltr" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+              </label>
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+                <span>مهلة التأخير (د)</span>
+                <input value="{{ busGrace }}" onChange="{{ busGraceChange }}" type="number" dir="ltr" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+              </label>
+            </div>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>غرامة التأخير (ج/ساعة)</span>
+              <input value="{{ busFine }}" onChange="{{ busFineChange }}" type="number" dir="ltr" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+            </label>
+
+            <div style="display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px dashed #D9D7D0; border-radius: 10px">
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 13px">
+                <input type="checkbox" checked="{{ busSelf }}" onChange="{{ busSelfChange }}">
+                <span>عربية وهمية · بييجي لوحده (إدارة ومهندسين)</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 13px">
+                <input type="checkbox" checked="{{ busStay }}" onChange="{{ busStayChange }}">
+                <span>عربية وهمية · بيات في المصنع</span>
+              </label>
+            </div>
+
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+              <span>ملاحظة إدارية (اختياري)</span>
+              <input value="{{ busNote }}" onChange="{{ busNoteChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+            </label>
+
+            <sc-if value="{{ busError }}" hint-placeholder-val="{{ false }}">
+              <div style="background: #FBE9E7; color: #A11E14; padding: 8px 12px; border-radius: 8px; font-size: 13px">{{ busError }}</div>
+            </sc-if>
+
+            <sc-if value="{{ busIsEdit }}" hint-placeholder-val="{{ false }}">
+              <sc-if value="{{ busNotConfirmingDelete }}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{ busAskDelete }}" style="min-height: 40px; padding: 0 14px; border: 1px solid #A11E14; background: #FFFFFF; color: #A11E14; border-radius: 10px; font-size: 13px; font-weight: 700; align-self: flex-start">امسح العربية</button>
+              </sc-if>
+              <sc-if value="{{ busConfirmingDelete }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; gap: 8px; align-items: center; background: #FBE9E7; padding: 10px; border-radius: 8px">
+                  <strong style="flex: 1 1 auto; font-size: 13px; color: #A11E14">متأكد؟ هتختفي من القوائم.</strong>
+                  <button onClick="{{ busCancelDelete }}" style="min-height: 40px; padding: 0 12px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">لا</button>
+                  <button onClick="{{ busDoDelete }}" style="min-height: 40px; padding: 0 12px; border: none; background: #A11E14; color: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">امسح</button>
+                </div>
+              </sc-if>
+            </sc-if>
+          </div>
+          <div style="padding: 10px 16px 14px; border-top: 1px solid #EFEDE7; display: flex; justify-content: flex-end; gap: 8px">
+            <button onClick="{{ busClose }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">إلغاء</button>
+            <button onClick="{{ busSave }}" style="min-height: 44px; padding: 0 20px; border: none; background: #0E6B63; color: #FFFFFF; border-radius: 10px; font-size: 14px; font-weight: 700">حفظ</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- Settings drawer (shared for simple refs, enum_options, app_settings) -->
+    <sc-if value="{{ settingsDrawerOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.5); display: flex; align-items: flex-end; justify-content: center">
+        <div style="width: 100%; max-width: 560px; background: #FFFFFF; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; max-height: 90vh">
+          <div style="padding: 14px 16px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid #EFEDE7">
+            <strong style="font-size: 17px">{{ settingsTitle }}</strong>
+            <button onClick="{{ settingsClose }}" aria-label="قفل" style="min-height: 36px; min-width: 36px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 16px">✕</button>
+          </div>
+          <div style="padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px">
+
+            <!-- Simple + enum share code field -->
+            <sc-if value="{{ settingsIsSimple }}" hint-placeholder-val="{{ false }}">
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+                <span>الكود</span>
+                <sc-if value="{{ settingsIsEdit }}" hint-placeholder-val="{{ false }}">
+                  <input value="{{ settingsCode }}" disabled style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #F4F3EF; font-family: ui-monospace, monospace; font-size: 13px">
+                </sc-if>
+                <sc-if value="{{ settingsIsCreate }}" hint-placeholder-val="{{ false }}">
+                  <input value="{{ settingsCode }}" onChange="{{ settingsCodeChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-family: ui-monospace, monospace; font-size: 13px">
+                </sc-if>
+              </label>
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+                <span>الاسم بالعربي</span>
+                <input value="{{ settingsName }}" onChange="{{ settingsNameChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+              </label>
+            </sc-if>
+
+            <sc-if value="{{ settingsIsEnum }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="font-size: 12px; color: #5F5E58">القائمة</div>
+                <div style="font-family: ui-monospace, monospace; font-size: 13px">{{ settingsCategory }}</div>
+              </div>
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+                <span>الكود</span>
+                <sc-if value="{{ settingsIsEdit }}" hint-placeholder-val="{{ false }}">
+                  <input value="{{ settingsCode }}" disabled style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #F4F3EF; font-family: ui-monospace, monospace; font-size: 13px">
+                </sc-if>
+                <sc-if value="{{ settingsIsCreate }}" hint-placeholder-val="{{ false }}">
+                  <input value="{{ settingsCode }}" onChange="{{ settingsCodeChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-family: ui-monospace, monospace; font-size: 13px">
+                </sc-if>
+              </label>
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+                <span>الاسم بالعربي</span>
+                <input value="{{ settingsName }}" onChange="{{ settingsNameChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+              </label>
+            </sc-if>
+
+            <sc-if value="{{ settingsIsSetting }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="font-size: 12px; color: #5F5E58">المفتاح</div>
+                <div style="font-family: ui-monospace, monospace; font-size: 13px; font-weight: 700">{{ settingsKey }}</div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="font-size: 12px; color: #5F5E58">النوع</div>
+                <div style="font-family: ui-monospace, monospace; font-size: 12px; color: #5F5E58">{{ settingsKind }}</div>
+              </div>
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+                <span>القيمة</span>
+                <input value="{{ settingsValue }}" onChange="{{ settingsValueChange }}" dir="ltr" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-family: ui-monospace, monospace; font-size: 14px">
+              </label>
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
+                <span>الوصف</span>
+                <input value="{{ settingsDesc }}" onChange="{{ settingsDescChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+              </label>
+            </sc-if>
+
+            <sc-if value="{{ settingsError_ }}" hint-placeholder-val="{{ false }}">
+              <div style="background: #FBE9E7; color: #A11E14; padding: 8px 12px; border-radius: 8px; font-size: 13px">{{ settingsError_ }}</div>
+            </sc-if>
+
+            <sc-if value="{{ settingsCanDelete }}" hint-placeholder-val="{{ false }}">
+              <sc-if value="{{ settingsNotConfirmingDelete }}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{ settingsAskDelete }}" style="min-height: 40px; padding: 0 14px; border: 1px solid #A11E14; background: #FFFFFF; color: #A11E14; border-radius: 10px; font-size: 13px; font-weight: 700; align-self: flex-start">امسح</button>
+              </sc-if>
+              <sc-if value="{{ settingsConfirmingDelete }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; gap: 8px; align-items: center; background: #FBE9E7; padding: 10px; border-radius: 8px">
+                  <strong style="flex: 1 1 auto; font-size: 13px; color: #A11E14">متأكد؟</strong>
+                  <button onClick="{{ settingsCancelDelete }}" style="min-height: 40px; padding: 0 12px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">لا</button>
+                  <button onClick="{{ settingsDoDelete }}" style="min-height: 40px; padding: 0 12px; border: none; background: #A11E14; color: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">امسح</button>
+                </div>
+              </sc-if>
+            </sc-if>
+          </div>
+          <div style="padding: 10px 16px 14px; border-top: 1px solid #EFEDE7; display: flex; justify-content: flex-end; gap: 8px">
+            <button onClick="{{ settingsClose }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">إلغاء</button>
+            <button onClick="{{ settingsSave }}" style="min-height: 44px; padding: 0 20px; border: none; background: #0E6B63; color: #FFFFFF; border-radius: 10px; font-size: 14px; font-weight: 700">حفظ</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <nav aria-label="أقسام لوحة المدير" style="background: #FFFFFF; border-top: 1px solid #E3E1DA; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 6px 10px; gap: 4px">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+        <button onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="min-height: 56px; border: none; border-radius: 12px; font-size: 13px; font-weight: 700; line-height: 1.3; padding: 4px; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</button>
+      </sc-for>
+    </nav>
+
+  </sc-if>
+</div>
+</template>
+
+<script src="../shared/vendor/react.production.min.js"></script>
+<script src="../shared/vendor/react-dom.production.min.js"></script>
+<script src="../shared/runtime.js"></script>
+<script src="../shared/env.js"></script>
+<script src="../shared/sink.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

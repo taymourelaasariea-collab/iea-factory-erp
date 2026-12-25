@@ -1,0 +1,17 @@
+[
+  { "key": "bus_fine_egp_per_hour",  "value": "1500", "kind": "numeric", "description_ar": "غرامة تأخير العربية بالساعة (ج/ساعة)" },
+  { "key": "bus_grace_min",          "value": "5",    "kind": "int",     "description_ar": "المهلة بالدقائق قبل احتساب التأخير" },
+  { "key": "bus_early_offset_min",   "value": "15",   "kind": "int",     "description_ar": "ميعاد الوصول قبل بداية الوردية بالدقائق" },
+  { "key": "break_total_min",        "value": "60",   "kind": "int",     "description_ar": "مجموع البريك المسموح باليوم بالدقائق" },
+  { "key": "pray_min_each",          "value": "10",   "kind": "int",     "description_ar": "مدة فترة الصلاة الواحدة بالدقائق" },
+  { "key": "pray_count",             "value": "2",    "kind": "int",     "description_ar": "عدد فترات الصلاة المسموحة" },
+  { "key": "agency_wage_egp",        "value": "400",  "kind": "numeric", "description_ar": "أجر عامل البراء في اليوم (ج)" },
+  { "key": "agency_hours",           "value": "12",   "kind": "int",     "description_ar": "ساعات شغل عامل البراء في اليوم" },
+  { "key": "seat_div",               "value": "14",   "kind": "int",     "description_ar": "عدد كراسي العربية (للكرسي المفقود)" },
+  { "key": "undo_window_sec",        "value": "180",  "kind": "int",     "description_ar": "مهلة إلغاء الحركة من البوابة بالثواني" },
+  { "key": "departure_nocheck_min",  "value": "30",   "kind": "int",     "description_ar": "فترة بعد انتهاء الوردية من غير احتساب تأخير انصراف (د)" },
+  { "key": "departure_cutoff_min",   "value": "60",   "kind": "int",     "description_ar": "آخر ميعاد يتسجل فيه الانصراف بعد الوردية (د)" },
+  { "key": "shift_plain_start_min",  "value": "450",  "kind": "int",     "description_ar": "بداية وردية السادة من نص الليل (د) — 450 = 7:30 ص" },
+  { "key": "shift_wafer_start_min",  "value": "420",  "kind": "int",     "description_ar": "بداية وردية الويفر من نص الليل (د) — 420 = 7:00 ص" },
+  { "key": "shift_length_min",       "value": "720",  "kind": "int",     "description_ar": "طول الوردية بالدقائق — 720 = 12 ساعة" }
+]

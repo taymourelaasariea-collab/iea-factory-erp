@@ -2,297 +2,255 @@
 
 **Audience:** developers.
 **Companion:** `docs/auth/README.md` (stakeholder-facing).
-**Status:** pilot profile. Hardening tracked in task #11.
+**Status:** pilot profile. Shipped in task #9; hardening tracked in task #11.
 
 Pairs with:
-- `supabase/migrations/20261224120000_init.sql` — schema + RPC + RLS
-- `supabase/design-notes.md` §5 — pilot RLS profile rationale
+- `supabase/migrations/20261224120000_init.sql` — base schema + guard_sessions (legacy)
+- `supabase/migrations/20261226120000_pilot_auth.sql` — current auth (app_sessions + RPCs + RLS)
+- `supabase/migrations/20261226130000_dynamic_data.sql` — `guard_add_worker` RPC
 - `apps/shared/sink.js` — client-side session + HTTP
 
 ---
 
-## 1. Current state — pilot
-
-### 1.1 Components
+## 1. Component inventory
 
 | Piece | Where | Responsibility |
 |---|---|---|
-| `validate_pin(pin, device_fingerprint)` | Postgres function, `SECURITY DEFINER` | Bcrypt-check PIN against `people.pin_hash`, close prior session on same device, open new `guard_sessions` row, auto-emit `EVT-SEC-SUB` for substitutes, return `{ok, session_id, person_id, name_ar, is_substitute}` |
-| `guard_sessions` table | Postgres | One row per login. `started_at = now()`, `ended_at = null` while open. Insert-only via `validate_pin` (SECURITY DEFINER bypasses RLS). |
-| `people.pin_hash` column | Postgres | `crypt(pin, gen_salt('bf'))`. Never leaves the DB. |
-| `Sink.validatePin(pin, fingerprint)` | `apps/shared/sink.js` | Thin wrapper that POSTs to `/rest/v1/rpc/validate_pin` using the anon key |
-| `Sink.setSession(result)` | `apps/shared/sink.js` | Stores `{sessionId, personId, nameAr, isSubstitute}` in `localStorage['iea_sink_session_v1']` |
-| `Sink.deviceFingerprint()` | `apps/shared/sink.js` | Returns `localStorage['iea_sink_device_v1']` (generates + stores a random UUID on first call) |
-
-### 1.2 Flow — guard login
-
-```
-┌────────────┐                                                    ┌─────────────────┐
-│  Gate app  │                                                    │    Supabase     │
-└─────┬──────┘                                                    └────────┬────────┘
-      │                                                                    │
-      │  Guard types PIN "45678" on the pad                                │
-      │                                                                    │
-      │  Sink.validatePin('45678', Sink.deviceFingerprint())               │
-      │  → POST /rest/v1/rpc/validate_pin                                  │
-      │    headers: apikey = ANON_KEY, auth = Bearer ANON_KEY              │
-      │    body: { pin: '45678', device_fingerprint: 'dev-abc123' }        │
-      ├───────────────────────────────────────────────────────────────────▶│
-      │                                                                    │
-      │                     validate_pin() executes as SECURITY DEFINER:   │
-      │                     1. crypt(pin, pin_hash) check                  │
-      │                     2. UPDATE guard_sessions SET ended_at = now()  │
-      │                        WHERE device_fingerprint = 'dev-abc123'     │
-      │                        AND ended_at IS NULL                        │
-      │                     3. INSERT guard_sessions (guard_id, ...)       │
-      │                     4. if substitute → INSERT events (EVT-SEC-SUB) │
-      │                                                                    │
-      │  200 OK { ok: true, session_id, person_id, name_ar, is_substitute }│
-      │◀───────────────────────────────────────────────────────────────────┤
-      │                                                                    │
-      │  Sink.setSession({ sessionId, personId, nameAr, isSubstitute })    │
-      │  → localStorage['iea_sink_session_v1'] = JSON                      │
-      │                                                                    │
-```
-
-### 1.3 Flow — guard logs an event
-
-```
-┌────────────┐                                                    ┌─────────────────┐
-│  Gate app  │                                                    │    Supabase     │
-└─────┬──────┘                                                    └────────┬────────┘
-      │                                                                    │
-      │  Guard taps "عربية الروبي وصلت"                                   │
-      │                                                                    │
-      │  Sink.log('EVT-BUS-ARR',                                           │
-      │           { bus_id: 'BUS-RUBI', lateness_min: 2 },                 │
-      │           'عربية الروبي وصلت متأخرة 2 د')                          │
-      │  → POST /rest/v1/events                                            │
-      │    body: {                                                         │
-      │      code: 'EVT-BUS-ARR',                                          │
-      │      by_person_id: <session.personId>,  ← client-trusted           │
-      │      at_device: '2026-12-24T06:47:00Z',                            │
-      │      payload: { bus_id, lateness_min },                            │
-      │      narrative_ar: 'عربية الروبي وصلت متأخرة 2 د',                  │
-      │      device_fingerprint: 'dev-abc123'                              │
-      │    }                                                               │
-      ├───────────────────────────────────────────────────────────────────▶│
-      │                                                                    │
-      │                     RLS check: events_insert allows anon (no check)│
-      │                     Postgres stamps at_server = now()              │
-      │                     Row inserted                                   │
-      │                                                                    │
-      │  201 Created [row]                                                 │
-      │◀───────────────────────────────────────────────────────────────────┤
-      │                                                                    │
-```
-
-### 1.4 RLS policies (pilot state)
-
-```sql
--- in supabase/migrations/20261224120000_init.sql §13
-
-create policy events_read   on events for select to anon, authenticated using (true);
-create policy events_insert on events for insert to anon, authenticated with check (true);
-```
-
-**No `by_person_id = current_person_id()` check.** That check requires `auth.uid()` to resolve to a `people` row — which requires real Supabase Auth, which we're not using yet. Loosened for pilot; hardening in §3 below.
-
-### 1.5 Helper function kept for RLS
-
-Only one helper survives in the pilot schema:
-
-```sql
-create function current_person_id() returns uuid
-language sql stable as $$
-  select id from people where auth_user_id = auth.uid() limit 1
-$$;
-```
-
-Returns `null` under anon access (no `auth.uid()`). Kept because task #11 restores policies that reference it; no reason to delete and re-add.
+| `app_sessions` table | `20261226120000_pilot_auth.sql` | One row per active login. Columns: `token` (PK), `person_id`, `app_role` ('guard' or 'manager'), `expires_at`, `created_at`, `last_seen_at`. |
+| `app_login(pin)` | Postgres function, `SECURITY DEFINER` | Bcrypt-check PIN against `people.pin_hash`. Filters `deleted_at is null`. Maps `people.kind` → `app_role`. Generates token = `gen_random_uuid()::text`. Inserts into `app_sessions` with TTL (8h for manager, 12h for guard). Returns `{ok, token, app_role, person_id, name_ar, expires_at}`. |
+| `app_current_session()` | Postgres function, `SECURITY DEFINER`, `STABLE` | Reads `x-app-session-token` from `current_setting('request.headers')`. Returns the session's `{person_id, app_role, name_ar, expires_at}` or `{ok: false}`. |
+| `app_current_role()` | Postgres function, `SECURITY DEFINER`, `STABLE` | Convenience: returns `'guard'` / `'manager'` / `null`. Called by every write-policy. |
+| `app_logout()` | Postgres function, `SECURITY DEFINER` | Deletes the session row matching the request header's token. |
+| `app_extend()` | Postgres function, `SECURITY DEFINER` | Bumps `expires_at` + `last_seen_at` on the current session. Returns new `expires_at`. |
+| `app_session_ttl(role)` | Postgres function, `IMMUTABLE` | Returns `interval '8 hours'` for manager, `interval '12 hours'` for guard. |
+| `set_person_pin(code, plain)` | Postgres function, `SECURITY DEFINER` | Called from admin's PIN-change flow. Updates `people.pin_hash = crypt(plain, gen_salt('bf'))`. Granted to service_role only on insert; admin UI reaches it via the RLS-enforced manager flow. |
+| `guard_add_worker(payload)` | Postgres function, `SECURITY DEFINER` | Lets the gate's "+ new worker" flow insert a `people` row + optional `bus_riders` row without granting guards direct INSERT on those tables. |
+| `Sink.validatePin(pin)` | `apps/shared/sink.js` | Wrapper around `app_login` RPC. Returns `{ok, sessionId=token, personId, nameAr, appRole, expiresAt, isSubstitute:false}`. |
+| `Sink.setSession(r)` / `Sink.currentSession()` / `Sink.clearSession()` | `apps/shared/sink.js` | Stores the full result in `localStorage['iea_sink_session_v2']`. |
+| `headers()` (internal) | `apps/shared/sink.js` | Adds `x-app-session-token: <token>` to every outgoing request if a session exists. |
 
 ---
 
-## 2. Trust model — what the pilot assumes
+## 2. Login flow
 
-| Assumption | Reality check | If violated |
+```
+┌──────────────┐                                              ┌─────────────────────┐
+│ Gate / Admin │                                              │      Supabase       │
+│  Attendance  │                                              │   (PostgREST + DB)  │
+└──────┬───────┘                                              └──────────┬──────────┘
+       │                                                                 │
+       │  Guard/manager types PIN "12345" on the pad                     │
+       │                                                                 │
+       │  Sink.validatePin('12345')                                      │
+       │  → POST /rest/v1/rpc/app_login                                  │
+       │    headers: apikey=ANON, Authorization=Bearer ANON              │
+       │    body: { pin: '12345' }                                       │
+       ├────────────────────────────────────────────────────────────────▶│
+       │                                                                 │
+       │                     app_login() executes:                       │
+       │                     1. SELECT * FROM people                     │
+       │                        WHERE pin_hash IS NOT NULL               │
+       │                          AND deleted_at IS NULL                 │
+       │                          AND pin_hash = crypt($1, pin_hash)     │
+       │                     2. derive app_role from .kind               │
+       │                     3. INSERT INTO app_sessions                 │
+       │                     4. RETURN JSONB                             │
+       │                                                                 │
+       │  200 OK { ok:true, token, app_role, person_id, name_ar, ... }   │
+       │◀────────────────────────────────────────────────────────────────┤
+       │                                                                 │
+       │  Sink.setSession(result)                                        │
+       │  → localStorage['iea_sink_session_v2'] = JSON                   │
+       │                                                                 │
+```
+
+---
+
+## 3. Authenticated write flow
+
+```
+┌──────────────┐                                              ┌─────────────────────┐
+│ Gate / Admin │                                              │      Supabase       │
+└──────┬───────┘                                              └──────────┬──────────┘
+       │                                                                 │
+       │  User action: tap "+ ضيف شخص" and save                          │
+       │                                                                 │
+       │  Sink.insert('people', row)                                     │
+       │  → POST /rest/v1/people                                         │
+       │    headers: x-app-session-token = <token>                       │
+       │    body: {...}                                                  │
+       ├────────────────────────────────────────────────────────────────▶│
+       │                                                                 │
+       │   PostgREST forwards the header to the DB request context.      │
+       │   RLS policy `people_manager_write` fires:                      │
+       │     USING (app_current_role() = 'manager')                      │
+       │     WITH CHECK (app_current_role() = 'manager')                 │
+       │                                                                 │
+       │   app_current_role() internally:                                │
+       │     SELECT app_role FROM app_sessions                           │
+       │     WHERE token = <header token>                                │
+       │       AND expires_at > now()                                    │
+       │                                                                 │
+       │   If returns 'manager' → policy passes → row inserts.           │
+       │   If NULL or 'guard' → policy denies → 403.                     │
+       │                                                                 │
+       │  201 Created [row]                                              │
+       │◀────────────────────────────────────────────────────────────────┤
+```
+
+---
+
+## 4. RLS matrix (pilot state)
+
+Policies live in:
+- `20261224120000_init.sql` — base SELECT policies for lookup tables (anon read)
+- `20261226120000_pilot_auth.sql` — the task #9 rewrite: write policies gated on `app_current_role()`
+- `20261226130000_dynamic_data.sql` — RLS for the 7 new reference tables
+
+### 4.1 Read access
+
+**Anon** (no token) can SELECT:
+- All lookup tables: `departments`, `places`, `roles`, `event_codes`, `buses`, `people` (excluding `pin_hash` — the column grant blocks it), `bus_riders`, `people_departments`, `people_places`, `agency_requirements`, `agency_workers`, `visitor_book`, `vehicle_book`.
+- All views defined in `20261225120000_attendance_views.sql` (they inherit SELECT via SECURITY INVOKER).
+- All reference tables added in task #12: `agency_roles`, `visit_orgs`, `vehicle_kinds`, `material_kinds`, `gates`, `enum_options`, `app_settings`.
+
+**Authenticated** (same as anon, kept for forward-compat with real Supabase Auth): identical read access.
+
+### 4.2 Write access
+
+Every write policy follows one of these three shapes:
+
+**Guard + manager can INSERT:**
+```sql
+create policy events_insert on events for insert to anon, authenticated
+  with check (app_current_role() in ('guard', 'manager'));
+```
+Tables: `events`, `agency_workers`, `visitor_book`, `vehicle_book`.
+
+**Manager only, full CRUD:**
+```sql
+create policy xxx_manager_write on <table> for all to anon, authenticated
+  using (app_current_role() = 'manager')
+  with check (app_current_role() = 'manager');
+```
+Tables: `people`, `buses`, `bus_riders`, `departments`, `places`, `roles`, `event_codes`, `people_departments`, `people_places`, `agency_requirements`, `agency_roles`, `visit_orgs`, `vehicle_kinds`, `material_kinds`, `gates`, `enum_options`, `app_settings`.
+
+**Manager only, event UPDATE + DELETE** (separate from the insert policy):
+```sql
+create policy events_manager_update on events for update to anon, authenticated
+  using (app_current_role() = 'manager')
+  with check (app_current_role() = 'manager');
+create policy events_manager_delete on events for delete to anon, authenticated
+  using (app_current_role() = 'manager');
+```
+
+**Session table** (`app_sessions`): no direct CRUD granted to anon or authenticated. Only touched via the SECURITY DEFINER RPCs (`app_login`, `app_logout`, `app_extend`).
+
+### 4.3 What anon can NOT do
+
+- INSERT anything (every INSERT policy demands `app_current_role() IN ('guard','manager')`).
+- UPDATE anything.
+- DELETE anything.
+- SELECT from `app_sessions` or `guard_sessions` directly.
+
+If someone pastes the anon key into a `fetch` and tries to write, they get 403.
+
+---
+
+## 5. Session TTL + rolling expiry
+
+| Role | TTL | Set in | Renewed by |
+|---|---|---|---|
+| guard | 12h | `app_session_ttl('guard')` | `Sink.rpc('app_extend')` after every gate event |
+| manager | 8h | `app_session_ttl('manager')` | Admin app fires `app_extend` on every save/delete/create; attendance doesn't call it (reads don't need extension) |
+
+The client-side countdown shown in the header (`XXس YYد`) ticks every 60 seconds based on `expiresAt` from state. Not authoritative — the real check runs server-side in `app_current_role()` on every policy evaluation.
+
+Expired sessions linger in `app_sessions` forever (no cleanup cron). Inconsequential for pilot scale; task #11 adds a nightly `DELETE FROM app_sessions WHERE expires_at < now()`.
+
+---
+
+## 6. Trust model
+
+| Assumption | Reality | If violated |
 |---|---|---|
-| Only one device has the gate URL | True by convention; not enforced | Attacker can forge events from any PC |
-| Anon key is not public | In client JS; viewable by anyone who loads the URL | Same as above |
-| PIN hashes stay in DB | Enforced by schema (column not readable from client) | Would need a separate DB breach |
-| Server-side timestamps (`at_server`) can't be forged | True — stamped by Postgres on insert | — |
-| `device_fingerprint` is semi-stable per device | Stored in localStorage; survives reload but reset on browser clear | Attacker can spoof it, but doesn't match the known gate fingerprint |
-
-Minimum viable attack path: load the gate URL in any browser → open devtools → read `window.SUPABASE_URL` and `window.SUPABASE_ANON_KEY` → POST crafted events with any `by_person_id`. No special tools required. The protection is the URL not being public, nothing cryptographic.
+| Anon key is known publicly | It's in client JS — treat it as public | OK — anon has no write access |
+| Session token is kept secret per client | Lives in `localStorage` — vulnerable to XSS | Attacker can impersonate that one user until session expires |
+| Guard device fingerprint is stable | Not used in current auth flow (vestigial from pre-task-#9 flow) | Irrelevant — token is the sole auth artifact |
+| `expires_at` can't be forged | True — stamped by `app_session_ttl(role) + now()` server-side | — |
+| `people.pin_hash` stays inside the DB | Column is readable to anon via PostgREST unless explicitly revoked — **see §9 action item** | PIN hashes leak → offline bcrypt attack on short PINs becomes feasible |
+| Two people can't share a PIN | Hash is unique per salt; `SELECT ... WHERE pin_hash = crypt($1, pin_hash) LIMIT 1` would match the first. In practice admin UI enforces uniqueness but DB doesn't. | Rare collision would log in whoever's row comes first |
 
 ---
 
-## 3. Hardening roadmap — task #11
+## 7. Known gaps vs. production-grade auth
 
-Three implementation options, ordered by preference.
+Catalogued here for task #11 scoping:
 
-### 3.1 Option A — custom JWT from `validate_pin` (recommended)
+1. **No httpOnly session cookies.** Tokens in localStorage are XSS-vulnerable.
+2. **No rate-limiting.** `app_login` happily accepts 100k attempts.
+3. **No audit of admin writes.** UPDATE and DELETE on admin-accessible tables leave no trail beyond `events` itself.
+4. **Substitute-guard auto-emit removed.** The old `validate_pin` RPC emitted `EVT-SEC-SUB` on sub-guard login; `app_login` does not. Needs re-adding inside the RPC.
+5. **Session cleanup cron missing.** Expired rows accumulate.
+6. **`people.pin_hash` SELECT grant.** Anon's SELECT on `people` currently includes `pin_hash` — need `REVOKE SELECT (pin_hash) ON people FROM anon` or a view-based access pattern.
+7. **Role granularity.** Manager is binary. Real deployment needs HR vs. Ops vs. Owner tiers.
+8. **No clock-skew protection.** Client reports expiry based on its own clock.
 
-**Idea:** make `validate_pin` return a real Supabase-compatible JWT that includes the `person_id` as a custom claim. Client stores it as a bearer token. `auth.uid()` resolves correctly.
+---
 
-**Server-side changes:**
+## 8. Migration order
 
-```sql
--- Add a new auth.users row linked to the person (one-time, during people seeding
--- or on first login), then validate_pin returns a JWT.
--- Needs GOTRUE_JWT_SECRET from Supabase dashboard → Settings → API → JWT Secret.
+The current auth stack was built on top of an earlier `guard_sessions` flow. Both coexist in the database:
 
-create or replace function validate_pin(pin text, device_fingerprint text default null)
-returns jsonb
-language plpgsql security definer as $$
-declare
-  p people%rowtype;
-  token text;
-begin
-  select * into p from people where pin_hash = crypt(pin, pin_hash) limit 1;
-  if p.id is null then return jsonb_build_object('ok', false, 'error', 'pin_invalid'); end if;
-  if p.kind <> 'guard' then return jsonb_build_object('ok', false, 'error', 'not_a_guard'); end if;
+- `guard_sessions` (table) + `validate_pin` (function) — created in `20261224120000_init.sql`. **Dead code post task #9** — no app uses them. Kept so dropping doesn't break any analytics running on the pilot's legacy data. Task #11 drops them.
+- `app_sessions` + `app_login` / `app_logout` / `app_current_session` / `app_current_role` / `app_extend` — created in `20261226120000_pilot_auth.sql`. The active path.
 
-  -- (session + EVT-SEC-SUB logic unchanged)
+The transition happened in task #9 batches:
+- Batch 1: new table + seeds (taymour row + PIN).
+- Batch 2: 4 RPCs.
+- Batch 3: RLS rewrite + client migration in `sink.js`.
 
-  -- Sign a JWT with person_id as sub + custom claim
-  select sign(
-    json_build_object(
-      'sub', p.auth_user_id::text,
-      'person_id', p.id::text,
-      'role', 'authenticated',
-      'exp', extract(epoch from (now() + interval '12 hours'))::int,
-      'iat', extract(epoch from now())::int
-    ),
-    current_setting('app.jwt_secret')
-  ) into token;
+Idempotency: every DDL in the pilot_auth migration is `CREATE IF NOT EXISTS` / `CREATE OR REPLACE` / `DROP POLICY IF EXISTS … CREATE POLICY …`. Safe to re-paste.
 
-  return jsonb_build_object('ok', true, 'access_token', token, 'person_id', p.id, 'name_ar', p.name_ar);
-end $$;
-```
+---
 
-**Client-side changes:**
+## 9. Client surfaces
+
+### 9.1 `sink.js` API summary (post task #9)
 
 ```js
-// sink.js setSession also sets the token on the Supabase client
-function setSession(s) {
-  SESSION = s;
-  CFG.authToken = s.accessToken;  // use this instead of anon key on writes
-}
-
-// headers() swaps Authorization header to bearer the JWT when logged in
-function headers() {
-  return {
-    'Content-Type': 'application/json',
-    'apikey': CFG.anonKey,
-    'Authorization': 'Bearer ' + (CFG.authToken || CFG.anonKey),
-    'Prefer': 'return=representation'
-  };
-}
+Sink.configure({ url, anonKey, timeoutMs })
+Sink.validatePin(pin)           // → { ok, token, appRole, personId, nameAr, expiresAt, ... }
+Sink.setSession(result)         // persist to localStorage
+Sink.currentSession()           // read from localStorage
+Sink.clearSession()
+Sink.log(code, payload, narrativeAr)   // POST /rest/v1/events, auto-fills by_person_id
+Sink.upsert(table, row, onConflict)    // POST + Prefer: resolution=merge-duplicates
+Sink.insert(table, row)                // POST (no merge semantics)
+Sink.update(table, filter, patch)      // PATCH /rest/v1/<table>?<filter>
+Sink.remove(table, filter)             // DELETE /rest/v1/<table>?<filter>
+Sink.get(path)                         // GET /rest/v1/<path>
+Sink.rpc(name, args)                   // POST /rest/v1/rpc/<name>
+Sink.onStatus(cb)                      // subscribe to 'online'|'trying'|'offline'
 ```
 
-**RLS changes:**
+All writes auto-attach `x-app-session-token` if `Sink.currentSession()` is set.
 
-```sql
-drop policy events_insert on events;
-create policy events_insert_self on events for insert to authenticated
-  with check (by_person_id = current_person_id());
-```
+### 9.2 App-side state
 
-**Effort:** ~1 day. **Risk:** low — standard pattern. **Dep:** access to `GOTRUE_JWT_SECRET`.
-
-### 3.2 Option B — anonymous auth + people mapping
-
-**Idea:** every gate device calls `supabase.auth.signInAnonymously()` on load, getting a real anonymous JWT. The `people.auth_user_id` column gets populated with that anon user's UUID during `validate_pin`. `current_person_id()` then resolves.
-
-**Pros:** No JWT secret handling. Native Supabase pattern.
-**Cons:** The link between "I am logged in as guard X" and "I am this anonymous user" is implicit — if the browser's anon user changes, the mapping breaks. Needs careful handling of `people.auth_user_id` lifecycle.
-
-**Effort:** ~half a day. **Risk:** medium — edge cases around re-sign-in.
-
-### 3.3 Option C — Edge Function proxy
-
-**Idea:** instead of the client POSTing to `/rest/v1/events` directly, all writes go through a Supabase Edge Function (`POST /functions/v1/log-event`). The function accepts a `session_id` + event payload, verifies the session is still open in `guard_sessions`, and performs the INSERT with service_role. Clients never touch the `events` table directly.
-
-**Pros:** Strongest isolation. Clients can't write arbitrary events because they can't reach the table.
-**Cons:** Introduces a new deploy target (the function), new secret (service role), different latency profile.
-
-**Effort:** ~1–2 days. **Risk:** medium — more moving parts.
-
-### 3.4 Recommendation
-
-Go with **Option A** when hardening. Supabase JWT is the standard, keeps the sink lightweight, and the cutover is a small server-side change + one client-side change + policy restore.
+Each client app keeps its own session-shaped state (`mgrSession` in admin/attendance; `screen` + implicit session in gate). All are populated from `Sink.currentSession()` on mount and updated on `setSession`/`clearSession` events.
 
 ---
 
-## 4. Migration & cutover checklist for task #11
+## 10. Testing checklist
 
-When task #11 fires:
+Smoke tests exercised by the 9G / 12H flows:
 
-- [ ] Choose auth option (A / B / C). Default: A.
-- [ ] Update `validate_pin()` to return a real auth token.
-- [ ] Update `apps/shared/sink.js` to attach the token on every request.
-- [ ] Populate `people.auth_user_id` for existing people (required before the new check works).
-- [ ] Deploy migration that drops `events_insert` and adds `events_insert_self` back.
-- [ ] Rotate the anon key (old key would still have anon write access during the transition — rotate after the migration deploys).
-- [ ] Verify with a canary event: insert from an unauthenticated POST → must return 403.
-- [ ] Verify with a legit event: log in via `validate_pin`, insert → must succeed.
-- [ ] Add `people_id`-mismatch test: log in as guard A, try to insert `by_person_id = guard B` → must return 403.
-- [ ] Add integration test to `tests/smoke.test.mjs` covering the three paths above.
-- [ ] Update `docs/auth/README.md` §2 to reflect new login flow.
-- [ ] Remove the pilot caveats from `docs/auth/README.md` §4 and `supabase/design-notes.md` §5.
-
----
-
-## 5. Audit trail — how to investigate suspicious events
-
-Every event row carries:
-
-- `by_person_id` — who claims to have logged it
-- `device_fingerprint` — browser-local UUID
-- `at_device` — client's clock at tap time (not trusted)
-- `at_server` — Postgres `now()` at insert (trusted)
-- `payload` — event-specific data
-- `cancels_event_id` — if this is an undo
-
-Useful queries during an investigation:
-
-```sql
--- All events from an unknown device
-select id, code, by_person_id, at_server, payload
-  from events
- where device_fingerprint = 'dev-suspicious';
-
--- Events claiming to be from a person during a time they weren't on shift
-select e.id, e.code, e.at_server, e.payload
-  from events e
-  left join guard_sessions s
-    on s.guard_id = e.by_person_id
-   and s.started_at <= e.at_server
-   and (s.ended_at is null or s.ended_at >= e.at_server)
- where e.by_person_id = '<person-uuid>'
-   and s.id is null;  -- no open session covered this event's timestamp
-
--- Device fingerprints and the people who used them
-select device_fingerprint, by_person_id, count(*)
-  from events
- where at_server::date = current_date
- group by 1, 2
- order by 3 desc;
-
--- Substitute logins today
-select e.at_server, e.payload
-  from events e
- where e.code = 'EVT-SEC-SUB'
-   and e.at_server::date = current_date;
-```
-
----
-
-## 6. Files owned by auth
-
-- `supabase/migrations/20261224120000_init.sql` §11 (helper), §12 (RPC), §13 (RLS)
-- `supabase/seed.sql` — `EVT-SEC-SUB`, `EVT-SEC-REG` seeds
-- `apps/shared/sink.js` — session, fingerprint, validatePin, header plumbing
-- `docs/auth/README.md` — stakeholder-facing
-- `docs/auth/implementation.md` — this file
+- Guard PIN logs in → event writes succeed → logout clears session.
+- Manager PIN → admin CRUD succeeds.
+- Anon fetch POST to `/rest/v1/events` → 403.
+- Anon fetch SELECT from any view → 200.
+- Soft-delete a person → their PIN rejects.
+- Change a person's PIN → old PIN rejects, new PIN works.
+- Session expiry after TTL → next write → 403; gate shows the offline overlay briefly then permits re-login.
+- Cross-app session sharing: log in on admin → attendance shows logged in.

@@ -335,6 +335,76 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Public: generic INSERT into any table. Admin app uses this to build full
+  // rows (events backfill with custom at_server etc.). Unlike Sink.log, it
+  // doesn't inject by_person_id / at_device — caller provides every column.
+  // ---------------------------------------------------------------------------
+  function insert(table, row) {
+    if (!CFG.url || !CFG.anonKey) return Promise.reject(new Error('Sink not configured'));
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, CFG.timeoutMs);
+    emit('trying');
+    return fetch(CFG.url + '/rest/v1/' + table, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify(row),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (resp) {
+      clearTimeout(timer);
+      if (!resp.ok) {
+        return resp.text().then(function (t) { emit('offline'); throw new Error('insert ' + table + ' → ' + resp.status + ': ' + t.slice(0, 200)); });
+      }
+      emit('online');
+      return resp.json().then(function (rows) { return Array.isArray(rows) ? rows[0] : rows; });
+    }, function (e) { clearTimeout(timer); emit('offline'); throw e; });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Public: PATCH a row. filter is a PostgREST query string like 'id=eq.<uuid>'.
+  // ---------------------------------------------------------------------------
+  function update(table, filter, patch) {
+    if (!CFG.url || !CFG.anonKey) return Promise.reject(new Error('Sink not configured'));
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, CFG.timeoutMs);
+    emit('trying');
+    return fetch(CFG.url + '/rest/v1/' + table + '?' + filter, {
+      method: 'PATCH',
+      headers: headers(),
+      body: JSON.stringify(patch),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (resp) {
+      clearTimeout(timer);
+      if (!resp.ok) {
+        return resp.text().then(function (t) { emit('offline'); throw new Error('update ' + table + ' → ' + resp.status + ': ' + t.slice(0, 200)); });
+      }
+      emit('online');
+      return resp.json().then(function (rows) { return Array.isArray(rows) ? rows[0] : rows; });
+    }, function (e) { clearTimeout(timer); emit('offline'); throw e; });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Public: DELETE rows matching the filter. filter like 'id=eq.<uuid>'.
+  // ---------------------------------------------------------------------------
+  function remove(table, filter) {
+    if (!CFG.url || !CFG.anonKey) return Promise.reject(new Error('Sink not configured'));
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, CFG.timeoutMs);
+    emit('trying');
+    return fetch(CFG.url + '/rest/v1/' + table + '?' + filter, {
+      method: 'DELETE',
+      headers: headers(),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (resp) {
+      clearTimeout(timer);
+      if (!resp.ok) {
+        return resp.text().then(function (t) { emit('offline'); throw new Error('delete ' + table + ' → ' + resp.status + ': ' + t.slice(0, 200)); });
+      }
+      emit('online');
+      return true;
+    }, function (e) { clearTimeout(timer); emit('offline'); throw e; });
+  }
+
+  // ---------------------------------------------------------------------------
   // Expose
   // ---------------------------------------------------------------------------
   G.Sink = {
@@ -346,6 +416,9 @@
     currentSession: currentSession,
     log: log,
     upsert: upsert,
+    insert: insert,
+    update: update,
+    remove: remove,
     cancel: cancel,
     get: get,
     rpc: rpc,

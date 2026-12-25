@@ -1,0 +1,7 @@
+[
+  { "code": "RAW_IN",    "name_ar": "توريد خامة",             "sort_order": 1 },
+  { "code": "FG_OUT",    "name_ar": "تحميل منتج تام",         "sort_order": 2 },
+  { "code": "COMPANY",   "name_ar": "عربية الشركة",           "sort_order": 3 },
+  { "code": "MAINT",     "name_ar": "صيانة أو مقاول",         "sort_order": 4 },
+  { "code": "OTHER",     "name_ar": "أخرى",                    "sort_order": 5 }
+]

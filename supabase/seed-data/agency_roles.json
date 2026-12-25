@@ -1,0 +1,5 @@
+[
+  { "code": "PROD",  "name_ar": "إنتاج",  "sort_order": 1 },
+  { "code": "CLEAN", "name_ar": "نظافة", "sort_order": 2 },
+  { "code": "WHS",   "name_ar": "مخازن", "sort_order": 3 }
+]

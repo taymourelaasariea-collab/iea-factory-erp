@@ -1,0 +1,29 @@
+[
+  { "category": "break_kind", "code": "BREAK",   "name_ar": "بريك",             "sort_order": 1 },
+  { "category": "break_kind", "code": "PRAY",    "name_ar": "صلاة",             "sort_order": 2 },
+  { "category": "break_kind", "code": "REST",    "name_ar": "راحة استثنائية",   "sort_order": 3 },
+
+  { "category": "rest_reason", "code": "TIRED",  "name_ar": "تعب",              "sort_order": 1 },
+  { "category": "rest_reason", "code": "HEAT",   "name_ar": "حر شديد",         "sort_order": 2 },
+  { "category": "rest_reason", "code": "INJURY", "name_ar": "إصابة بسيطة",     "sort_order": 3 },
+  { "category": "rest_reason", "code": "BOSS",   "name_ar": "بأمر المشرف",     "sort_order": 4 },
+  { "category": "rest_reason", "code": "OTHER",  "name_ar": "سبب تاني",         "sort_order": 5 },
+
+  { "category": "tout_reason", "code": "ERRAND", "name_ar": "مشوار شغل",       "sort_order": 1 },
+  { "category": "tout_reason", "code": "FOOD",   "name_ar": "شراء أكل",        "sort_order": 2 },
+  { "category": "tout_reason", "code": "MED",    "name_ar": "علاج",             "sort_order": 3 },
+  { "category": "tout_reason", "code": "PRIV",   "name_ar": "ظرف شخصي",         "sort_order": 4 },
+  { "category": "tout_reason", "code": "SICK",   "name_ar": "تعبان",            "sort_order": 5 },
+  { "category": "tout_reason", "code": "OTHER",  "name_ar": "أخرى",              "sort_order": 6 },
+
+  { "category": "fm_reason", "code": "ACCIDENT", "name_ar": "حادثة في الطريق",  "sort_order": 1 },
+  { "category": "fm_reason", "code": "FOG",      "name_ar": "شبورة",             "sort_order": 2 },
+  { "category": "fm_reason", "code": "BREAKDOWN","name_ar": "عطل في الطريق",    "sort_order": 3 },
+  { "category": "fm_reason", "code": "OTHER",    "name_ar": "ظرف تاني",           "sort_order": 4 },
+
+  { "category": "self_reason", "code": "MISSED",       "name_ar": "فاتته العربية وجه مواصلات", "sort_order": 1 },
+  { "category": "self_reason", "code": "SHIFT_CHANGE", "name_ar": "تغيير وردية",                  "sort_order": 2 },
+  { "category": "self_reason", "code": "PRIV",         "name_ar": "ظرف شخصي أو مشوار",           "sort_order": 3 },
+  { "category": "self_reason", "code": "OWN",          "name_ar": "بييجي بمواصلاته",             "sort_order": 4 },
+  { "category": "self_reason", "code": "OTHER",        "name_ar": "سبب تاني",                     "sort_order": 5 }
+]

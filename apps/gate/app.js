@@ -14,7 +14,8 @@ var SHIFT_OPTS = [
 // تأخير العربية كلها على السواق مش على الركاب · العذر القهري (حادثة، شبورة...) مفيش عليه خصم بس لازم إثبات (صورة وقت المشكلة أو شهادة حد من ركابها) والقرار للـ HR والمدير العام
 // اللي تفوته العربية ويغيب: بيتخصم منه تمن كرسيه = أجرة العربية في اليوم ÷ 14 · لو جه بمواصلات: مفيش خصم كرسي
 // تأخير مكتب البراء على المكتب: أجر العامل في اليوم ÷ ساعات الوردية × وقت التأخير × عدد العمال المتأخرين
-var FM_REASONS = ['حادثة في الطريق', 'شبورة', 'عطل في الطريق', 'ظرف تاني'];
+// FM_REASONS populated from enum_options by loadRoster().
+var FM_REASONS = [];
 var SEAT_DIV = 14;
 // المبالغ بالجنيه مش بتظهر على شاشة الأمن ولا أي شاشة في المصنع: للـ HR والمدير العام وحسام خفاجة والحسابات بس (المالك، 21 ديسمبر)
 var AG_WAGE = 400, AG_HOURS = 12; // أجر عامل مكتب البراء في اليوم (كله زي بعضه) ÷ 12 ساعة (المالك، 21 ديسمبر)
@@ -22,7 +23,8 @@ function agFine(min) { return Math.round(min * AG_WAGE / (AG_HOURS * 60)); }
 function agLateMin(arr, now) { return Math.max(0, arr - shiftStart('s', now)); }
 function agLateTxt(arr, now) { var l = agLateMin(arr, now); return l > 0 ? ' · متأخر ' + fmtDur(l) + ' · على المكتب' : ''; }
 var MISSED_BUS = 'فاتته العربية وجه مواصلات';
-var SELF_REASONS = [MISSED_BUS, 'تغيير وردية', 'ظرف شخصي أو مشوار', 'بييجي بمواصلاته', 'سبب تاني'];
+// SELF_REASONS populated from enum_options by loadRoster().
+var SELF_REASONS = [];
 var BUS_EARLY = 15; // العربية لازم توصل قبل الوردية بربع ساعة
 var GRACE = 5;      // أقصى سماح 5 دقايق
 // غرامة تأخير العربية على صاحبها: 1500 جنيه في الساعة، بالدقيقة، من بداية الوردية (مش من ميعاد العربية)
@@ -112,26 +114,149 @@ function revert3(b, a, c, idx) {
   }
   return { ok: false };
 }
-var GUARDS = [
-  { name: 'رجب حامد', pin: '45678', device: 'this', role: 'فرد الأمن' },
-  // بديل فرد الأمن: مساعد أمين المخازن، بيدخل برقمه على نفس الشاشة في الأيام اللي رجب حامد مش موجود فيها
-  { name: 'رجب خليفة', pin: '56789', device: 'this', role: 'بديل فرد الأمن', sub: true }];
-var SEC_HEAD = 'رجب حامد';
-// العربيات وركابها من كشوف العمالة الورقية (المالك، 21 ديسمبر 2026). الوظيفة والمكان لسه مش معروفين لمعظم العمال.
-// كل راكب: [الاسم، الوظيفة، المكان، الوردية s/w]
-var MGR = [['م. أحمد قطب', 'مدير الإنتاج', 'الإنتاج', 's'], ['م. إكرامي', 'نائب مدير الإنتاج', 'الإنتاج', 's'], ['م. نبيل', 'مهندس خطوط السادة', 'الإنتاج', 's'], ['م. محمد عطية', 'مدير التخطيط', 'التخطيط', 's'], ['هدير خالد', 'مديرة الجودة', 'الجودة', 's'], ['متولي أبو رجب', 'مدير الصيانة', 'الصيانة', 's'], ['محمد عبد اللطيف', 'مدير المخازن', 'المخازن', 's'], ['ياسمين أشرف', 'مسؤولة الموارد البشرية', 'الموارد البشرية', 's'], ['أحمد فاروق', 'مدير المشتريات', 'المشتريات', 's'], ['حسام خفاجة', 'مدير المبيعات', 'المبيعات', 's'], ['محمد مصطفى', 'مدير الحسابات', 'الحسابات', 's'], ['كرم سيد', 'محاسب الموردين', 'الحسابات', 's']];
-var BUSES = [
-  { name: 'الشيخ مصطفى', from: 'الفيوم', list: [['أدهم محمد عبد التواب', 'مشرف ويفر', 'الويفر', 's'], ['زياد رضا كمال', 'معجن', 'الإنتاج', 's'], ['أمير تامر كمال', 'معجن', 'الإنتاج', 's'], ['طه أحمد سلطان', 'رصاص', 'الإنتاج', 's'], ['مصطفى منصور عبد العزيز', 'رصاص', 'الإنتاج', 's'], ['يوسف عوض عبد العزيز', 'رصاص', 'الإنتاج', 's'], ['محمد عوض عبد العزيز', 'رصاص', 'الإنتاج', 's'], ['مصطفى عوف عبد الناصر', 'طحن سكر + معجن', 'الإنتاج', 's'], ['ممدوح أحمد عبد المنعم', 'اسانسير', 'الإنتاج', 's'], ['محمود مدحت رمضان', 'قادوس + رصاص + سير', 'الإنتاج', 's'], ['أحمد محمد رزق', 'رصاص + معجن + سير', 'الإنتاج', 's'], ['أحمد سلومة', 'مخزن', 'المخازن', 's'], ['محمد عبد الله عبد الحليم', 'طحن سكر', 'الإنتاج', 's'], ['محمود عيد عبد الباري', 'تغليف', 'الإنتاج', 's'], ['يوسف محمد جمعة', 'تغليف', 'الإنتاج', 's'], ['إيمان ماجد محمود', 'تغليف', 'الإنتاج', 's', '21/12'], ['سما شعبان جمعة', 'تغليف', 'الإنتاج', 's', '21/12'], ['جنى خميس فاروق', 'تغليف', 'الإنتاج', 's'], ['ملك محمود عبد التواب', 'تغليف', 'الإنتاج', 's'], ['ريم ياسر', 'تغليف + رصاص', 'الإنتاج', 's']] },
-  { name: 'ابشواي بنات', from: 'الفيوم', list: [['شروق عطية', 'قادوس + سير + تعبئة', 'الإنتاج', 's'], ['حبيبة عبد التواب', 'قادوس + سير + تعبئة + رصاص', 'الإنتاج', 's'], ['بسمة عوض', 'قادوس + سير + تعبئة', 'الإنتاج', 's'], ['فاطمة ناصر', 'مشرفة إنتاج وتعبئة', 'صالة التعبئة', 's'], ['ابتسام شريف السيد', 'تعبئة + تقفيل علب', 'الإنتاج', 's'], ['مريم طلبة', 'قادوس + سير + تعبئة + رصاص', 'الإنتاج', 's'], ['أميرة جمعة', 'قادوس + سير + تعبئة', 'الإنتاج', 's'], ['شروق نصر الله', 'قادوس + سير + تعبئة', 'الإنتاج', 's'], ['ندى هاني', 'قادوس + سير + تعبئة', 'الإنتاج', 's'], ['شهد هاني', 'قادوس + سير + تعبئة', 'الإنتاج', 's'], ['نعمة ناصر', 'قادوس + سير + تعبئة + رصاص', 'الإنتاج', 's'], ['حنين عبد التواب', 'قادوس + سير + تعبئة', 'الإنتاج', 's'], ['ياسمين عجمي', 'تعبئة + سير', 'الإنتاج', 's'], ['ليلى عبد التواب', 'تقفيل علب + اسكارتة', 'الإنتاج', 's'], ['هاجر محمود عطية', 'تعبئة + تقفيل علب', 'الإنتاج', 's']] },
-  { name: 'الروبي', from: 'الفيوم', g: 'w', list: [['أحمد أيمن عويس', 'تقفيل كراتين', 'الويفر', 'w'], ['أمير رمضان عبد الرحيم', 'قادوس + سير + تعبئة + رصاص', 'الويفر', 'w'], ['محمد لطفي طحاوي', 'معجن', 'الويفر', 'w'], ['محمد أحمد سيد', 'تعبئة + سير + تقفيل علب', 'الويفر', 'w'], ['حسن ياسر شحاتة', 'تعبئة + سير + تقفيل علب', 'الويفر', 'w'], ['كريم أحمد دياب', 'تقفيل كرتون + علب', 'الويفر', 'w'], ['أحمد عبد اللاه فتحي', 'رصاص + قادوس + سير', 'الويفر', 'w'], ['محمد عبد الرحيم عبد الصمد', 'تعبئة + تقفيل علب + سير + تقفيل كرتون', 'الويفر', 'w'], ['أحمد حسين عبد العال', 'نظافة ساحة', 'الويفر', 'w'], ['مروان سيد فخري', 'تقفيل كراتين + تعبئة', 'الويفر', 'w'], ['محمد أبو بكر قرني', 'تقفيل كرتون + علب', 'الويفر', 'w'], ['أحمد محمد فتحي', 'رصاص + قادوس + سير', 'الويفر', 'w'], ['محمود محمد محمود', 'تقفيل علب + كرتون', 'الويفر', 'w'], ['محمود أحمد عبد الرحيم', 'مخازن', 'المخازن', 'w'], ['محمد سلام حلمي', 'رصاص + قادوس + سير + تعبئة', 'الويفر', 'w'], ['أحمد سيد عبد الرحيم', 'رصاص + قادوس + سير + تعبئة', 'الويفر', 'w'], ['محمد مجدي يوسف', 'معجن + حشاية ويفر', 'الويفر', 'w'], ['سعد محمد عبد العزيز', 'ختامة + تقفيل علب (طباعة)', 'الويفر', 'w']] },
-  { name: 'سمير رجب', from: 'الفيوم', list: [['علي سالم عبد الرازق', 'معجن', 'الإنتاج', 's'], ['عبد الله سالم عبد الرازق', 'معجن', 'الإنتاج', 's'], ['أحمد محمود عوض', 'تغليف (تعبئة)', 'الإنتاج', 's'], ['مصطفى محمود عوض', 'تغليف', 'الإنتاج', 's'], ['محمد حجاج عبد الهادي', 'تغليف', 'الإنتاج', 's'], ['عبد الرحمن جمال عبد العظيم', 'تغليف', 'الإنتاج', 's'], ['محمود وليد سلطان', 'مخزن', 'المخازن', 's'], ['عمر عوض محمد', 'مخزن', 'المخازن', 's'], ['ندى محمد عبد الله', 'تغليف', 'الإنتاج', 's'], ['ملك ممدوح أحمد', 'تغليف', 'الإنتاج', 's'], ['ملك سيد جابر', 'تغليف', 'الإنتاج', 's'], ['حبيبة حجاج عيد', 'تغليف', 'الإنتاج', 's'], ['رحمة علاء شعبان', 'تغليف', 'الإنتاج', 's'], ['صابرين مصطفى سلومة', 'تغليف', 'الإنتاج', 's'], ['مريم ثابت', 'تغليف', 'الإنتاج', 's'], ['هند محمود عبد الحافظ', 'تغليف', 'الإنتاج', 's']] },
-  { name: 'إبراهيم', from: 'بلتان', g: 'w', list: [['م. أحمد خالد','مهندس خط الويفر','الويفر','w'], ['سامح زينهم الطوخي','عامل','الويفر','w'], ['الأسطى حمدان عبد المنعم','عجان','الويفر','w'], ['أمير طلعت عبد المنعم','عامل','الويفر','w'], ['إيمان علي حسن','عاملة','الويفر','w'], ['عبد المنعم سعد','عامل','الويفر','w'], ['محمد زكي محمد زكي','عامل','الويفر','w']] },
-  { name: 'الحي السادس', from: '6 أكتوبر', list: [['محمد أحمد ناصر','عامل','الإنتاج','s'], ['حازم عثمان عبد العاطي','عامل','الإنتاج','s'], ['إسلام علي','فريق الجودة','الجودة','s'], ['محمد عبد الناصر','فريق الجودة','الجودة','s'], ['عصام الدين قنديل','عامل','الإنتاج','s'], ['أحمد محسن حسين','عامل','الإنتاج','s'], ['محمود سلامة','عامل','الإنتاج','s'], ['ياسر ناجي','عامل','الإنتاج','s'], ['سعد البحراوي','مشرف الجودة','الجودة','s'], ['محمد سيد رضوان','عامل','الإنتاج','s'], ['نادر عبد العليم','عامل','الإنتاج','s'], ['إسلام كمال عبد الفتاح','عامل','الإنتاج','s'], ['آية محمد أبو المعاطي','عاملة','الإنتاج','s'], ['سهام عبد العاطي «أم أحمد»','مشرفة تعبئة','تعبئة الويفر','s'], ['نور محمد أبو المعاطي','عاملة','الإنتاج','s'], ['محمد نصر','أمين مخزن','المخازن','s']] },
-  { name: 'الحي الاتناشر', from: '6 أكتوبر', list: [['رجب خليفة','مساعد أمين المخازن','المخازن','s'], ['محمد أيمن عبد العزيز','عامل','الإنتاج','s'], ['أحمد صلاح سالم','عامل','الإنتاج','s'], ['محمد رفعت سعيد','عامل','الإنتاج','s'], ['محمد مصطفى محمد','عامل','الإنتاج','s'], ['سمير علي يونس','عامل','الإنتاج','s'], ['فتحي عبد العزيز','عامل','الإنتاج','s'], ['نبيل ياسر','عامل','الإنتاج','s'], ['رميساء أيمن عبد العزيز','عاملة','الإنتاج','s'], ['أميرة فتحي توفيق','عاملة','الإنتاج','s'], ['لطيفة حماد','عاملة','الإنتاج','s'], ['فايزة أحمد','عاملة','الإنتاج','s'], ['شيماء فتحي','عاملة','الإنتاج','s']] },
-  { name: 'بيات في المصنع', from: 'بيباتوا في المصنع', self: true, stay: true, list: [['محمود سلومة','رئيس وردية','الإنتاج','s'], ['محمود عبد الحليم','مشرف المعاجن','سادة 1','s'], ['عماد شوقي','عجان','الويفر','w'], ['إبراهيم ربيع','عامل طباعة التواريخ','صالة التعبئة','s'], ['سيد خميس','عجان','سادة 1','s'], ['رجب حامد','فرد الأمن','الأمن','s'], ['إبراهيم طلعت','عجان','سادة 2','s']] },
-  { name: 'إدارة ومهندسين', from: 'بيجوا لوحدهم', self: true, list: MGR }
-];
-BUSES.forEach(function (b) { b.n = b.list.length; });
+// ----- LIVE ROSTER (populated at runtime by loadRoster(); see componentDidMount) -----
+// These arrays start empty and get built from Supabase on gate mount. The gate's
+// "loading roster" screen stays visible until loadRoster resolves. Everything
+// downstream (state.P, state.B, button handlers) assumes these are populated.
+var GUARDS = [];
+var BUSES  = [];
+var WORKERS = [];
+var SEC_HEAD = '';
+
+// Build live GUARDS / BUSES / WORKERS / SEC_HEAD from the DB rows.
+// Called once on mount + again after a refresh.
+// Overwrite the module-level business-constant vars from the app_settings table.
+// Each key corresponds to a specific JS constant; any key missing falls back to
+// the pre-existing hardcoded default.
+function buildSettingsFromDb(rows) {
+  var map = {};
+  (rows || []).forEach(function (r) { map[r.key] = r.value; });
+  var toInt     = function (v, fb) { var n = parseInt(v, 10);   return isNaN(n) ? fb : n; };
+  var toNumeric = function (v, fb) { var n = parseFloat(v);     return isNaN(n) ? fb : n; };
+
+  BUS_FINE_HOUR = toNumeric(map.bus_fine_egp_per_hour, BUS_FINE_HOUR);
+  GRACE         = toInt(map.bus_grace_min,             GRACE);
+  BUS_EARLY     = toInt(map.bus_early_offset_min,      BUS_EARLY);
+  BRK_TOTAL     = toInt(map.break_total_min,           BRK_TOTAL);
+  PRAY_MIN      = toInt(map.pray_min_each,             PRAY_MIN);
+  PRAY_N        = toInt(map.pray_count,                PRAY_N);
+  AG_WAGE       = toNumeric(map.agency_wage_egp,       AG_WAGE);
+  AG_HOURS      = toInt(map.agency_hours,              AG_HOURS);
+  SEAT_DIV      = toInt(map.seat_div,                  SEAT_DIV);
+  UNDO_MS       = toInt(map.undo_window_sec,           UNDO_MS / 1000) * 1000;
+  DEP_NOCHK     = toInt(map.departure_nocheck_min,     DEP_NOCHK);
+  DEP_CUT       = toInt(map.departure_cutoff_min,      DEP_CUT);
+  SHIFT_LEN     = toInt(map.shift_length_min,          SHIFT_LEN);
+  BASE.s        = toInt(map.shift_plain_start_min,     BASE.s);
+  BASE.w        = toInt(map.shift_wafer_start_min,     BASE.w);
+}
+
+// Populate the reference-list globals (agency / visit / vehicle / gates / enum_options)
+// from DB rows. Called from loadRoster after buildRosterFromDb.
+function buildRefDataFromDb(data) {
+  AG_ROLES = (data.agency_roles || []).map(function (r) { return r.name_ar; });
+  AG_KNOWN = (data.agency_workers || []).map(function (a) { return [a.name_ar, a.role]; });
+  V_BOOK   = (data.visitor_book  || []).map(function (v) {
+    return { name: v.name_ar, company: v.company || '', org: v.kind || '', host: v.last_host || '' };
+  });
+  VH_BOOK  = (data.vehicle_book  || []).map(function (v) {
+    return { plate: v.plate, company: v.company || '', kind: v.kind || '', mat: v.material || '', drivers: v.drivers || [] };
+  });
+  V_ORGS   = (data.visit_orgs     || []).map(function (r) { return r.name_ar; });
+  VH_KINDS = (data.vehicle_kinds  || []).map(function (r) { return r.name_ar; });
+  VH_MATS  = (data.material_kinds || []).map(function (r) { return r.name_ar; });
+  GATES    = (data.gates          || []).map(function (r) { return { name: r.name_ar, code: r.code }; });
+  var enumBy = function (cat) {
+    return (data.enum_options || [])
+      .filter(function (o) { return o.category === cat; })
+      .map(function (o) { return o.name_ar; });
+  };
+  BRK_KINDS    = enumBy('break_kind');
+  REST_REASONS = enumBy('rest_reason');
+  TOUT_REASONS = enumBy('tout_reason');
+  FM_REASONS   = enumBy('fm_reason');
+  SELF_REASONS = enumBy('self_reason');
+}
+
+function buildRosterFromDb(rawBuses, rawPeople, rawRiders) {
+  var peopleById = {};
+  rawPeople.forEach(function (p) { peopleById[p.id] = p; });
+
+  var ridersPerBus = {};
+  rawRiders.forEach(function (r) {
+    (ridersPerBus[r.bus_id] = ridersPerBus[r.bus_id] || []).push(r);
+  });
+
+  // Order: real road buses first (sorted by name), then virtual (self, stay) at the end.
+  // This keeps bus indices stable across loads as long as the DB roster is stable.
+  var byVirtual = function (b) { return (b.is_stay_at_factory ? 2 : 0) + (b.is_self_transport ? 1 : 0); };
+  rawBuses.sort(function (a, b) {
+    var va = byVirtual(a), vb = byVirtual(b);
+    if (va !== vb) return va - vb;
+    return (a.name_ar || '').localeCompare(b.name_ar || '', 'ar');
+  });
+
+  BUSES = rawBuses.map(function (b) {
+    var riders = (ridersPerBus[b.id] || []).map(function (r) {
+      var p = peopleById[r.person_id];
+      if (!p) return null;
+      // Gate's historical rider shape: [name, job, place, shift, stopped_flag?]
+      return [
+        p.name_ar,
+        p.job_ar || '',
+        '',                                        // place — currently not on people row; derived later via people_places
+        p.shift === 'wafer' ? 'w' : 's',
+        p.stopped_at ? String(p.stopped_at) : null,
+      ];
+    }).filter(Boolean);
+    return {
+      id:    b.id,
+      code:  b.code,
+      name:  b.name_ar,
+      from:  b.origin || '',
+      g:     b.shift === 'wafer' ? 'w' : 's',
+      self:  !!b.is_self_transport,
+      stay:  !!b.is_stay_at_factory,
+      list:  riders,
+      n:     riders.length,
+      riders: [],   // filled below with WORKER indices
+    };
+  });
+
+  WORKERS = [];
+  BUSES.forEach(function (b, bi) {
+    for (var j = 0; j < b.n; j++) {
+      var k = WORKERS.length, x = b.list[j];
+      WORKERS.push({
+        k: k,
+        bus: bi,
+        name: x[0],
+        job: x[1],
+        place: x[2],
+        g: x[3],
+        stopped: x[4] || null,
+        leave: '',       // populated later if HR events track leave
+      });
+      b.riders.push(k);
+    }
+  });
+
+  GUARDS = rawPeople
+    .filter(function (p) { return p.kind === 'guard' && !p.deleted_at; })
+    .map(function (p) {
+      return {
+        name:   p.name_ar,
+        device: 'this',
+        role:   p.role_code === 'SEC-5-GRD-SUB' ? 'بديل فرد الأمن' : 'فرد الأمن',
+        sub:    p.role_code === 'SEC-5-GRD-SUB',
+        personId:   p.id,
+        personCode: p.code,
+      };
+    });
+
+  var primary = GUARDS.find(function (g) { return !g.sub; });
+  SEC_HEAD = primary ? primary.name : '';
+}
 
 var FN = ['أحمد', 'محمد', 'محمود', 'مصطفى', 'إبراهيم', 'حسن', 'علي', 'عمر', 'خالد', 'سيد', 'عادل', 'وليد', 'ياسر', 'كريم', 'طارق', 'هاني', 'سامي', 'جمال', 'رضا', 'عصام', 'منير', 'فتحي', 'رجب', 'شعبان', 'صابر', 'ربيع', 'عبد الرحمن', 'أيمن', 'إسلام', 'مينا', 'شريف', 'حمدي', 'سعيد', 'ناصر', 'عاطف', 'أشرف', 'مجدي', 'فاروق', 'بلال', 'يوسف', 'زياد'];
 var LN = ['عبد الله', 'حسين', 'عبد العزيز', 'السيد', 'رمضان', 'عبد الحميد', 'فوزي', 'صالح', 'منصور', 'عيد', 'جابر', 'سليمان', 'الشافعي', 'عوض', 'بدوي', 'قاسم', 'حنفي', 'عبد الغني', 'زكي', 'مرسي', 'توفيق', 'شحاتة', 'العربي'];
@@ -150,34 +275,25 @@ BUSES.forEach(function (b, bi) {
 });
 // مكتب البراء (كشف مكتب أسامة، المالك 21 ديسمبر): 8 إنتاج + 3 نظافة، وردية صباحية
 // نوع شغل العامل دايماً: إنتاج، نظافة، مخازن (المالك، 24 ديسمبر)
-var AG_ROLES = ['إنتاج', 'نظافة', 'مخازن'];
-var AG_KNOWN = [['أحمد عبد المنعم حسن', 'إنتاج'], ['عبد الله منصور أبو الفتوح', 'إنتاج'], ['عبد العال عبد السلام محمد', 'إنتاج'], ['عبد الرحمن عبد الله سعيد', 'إنتاج'], ['تامر إبراهيم موسى', 'إنتاج'], ['محمد سعد صفتي', 'إنتاج'], ['شعبان عيد أحمد', 'إنتاج'], ['زياد عماد سيد', 'إنتاج'], ['خالدة علي يوسف', 'نظافة'], ['حليمة علي إدريس', 'نظافة'], ['صفاء عبد اللازم عبد الرحمن', 'نظافة']]
+// AG_ROLES + AG_KNOWN populated from DB by loadRoster(). See buildRosterFromDb.
+var AG_ROLES = [];
+var AG_KNOWN = [];
 function agRoleOf(list, n) { var f = list.filter(function (x) { return x[0] === n; })[0]; return f ? f[1] : ''; }
 // وظايف الموظف الجديد في «إدارة ومهندسين» (مش عمال)
 var NEW_STAFF_JOBS = [['مهندس', 'الإنتاج'], ['مدير', ''], ['إداري', ''], ['محاسب', 'الحسابات'], ['مشرف', 'الإنتاج'], ['فني', 'الصيانة'], ['وظيفة تانية', '']];
 var NEW_JOBS = [['عامل خط', 'سادة 1'], ['عامل تعبئة', 'صالة التعبئة'], ['عامل ويفر', 'الويفر'], ['مشغل ماكينة', 'الإنتاج'], ['عامل نظافة', 'الدور الأرضي'], ['عامل مخازن', 'المخازن'], ['فني صيانة', 'الصيانة'], ['مشرف', 'الإنتاج'], ['وظيفة تانية', '']];
 // زوار وعربيات اتسجلوا قبل كده (بيتحفظوا لوحدهم تحت اسم الشركة)
-var V_BOOK = [
-  { name: 'أحمد كمال', company: 'شركة السكر والتقطير', org: 'مورد', host: 'أحمد فاروق (المشتريات)' },
-  { name: 'محمود الشريف', company: 'شركة السكر والتقطير', org: 'مورد', host: 'محمد عبد اللطيف (المخازن)' },
-  { name: 'م. هشام فؤاد', company: 'شركة الأفران الحديثة', org: 'فني صيانة من برة', host: 'متولي أبو رجب (الصيانة)' },
-  { name: 'د. سامية علي', company: 'مكتب الصحة', org: 'جهة حكومية', host: 'هدير خالد (الجودة)' },
-  { name: 'وائل منير', company: 'النور للتوزيع', org: 'عميل', host: 'المدير العام' }
-];
-var VH_BOOK = [
-  { plate: 'ن ص ر 4821', company: 'مطاحن مصر الوسطى', kind: 'توريد خامة', mat: 'دقيق', drivers: ['سعيد', 'عبد الحميد'] },
-  { plate: 'م ط ح 3310', company: 'مطاحن مصر الوسطى', kind: 'توريد خامة', mat: 'دقيق', drivers: ['جمال'] },
-  { plate: 'س ك ر 7720', company: 'شركة السكر والتقطير', kind: 'توريد خامة', mat: 'سكر', drivers: ['فوزي'] },
-  { plate: 'ن و ر 1505', company: 'النور للتوزيع', kind: 'تحميل منتج تام', mat: '', drivers: ['خالد', 'رضا'] },
-  { plate: 'ن و ر 1588', company: 'النور للتوزيع', kind: 'تحميل منتج تام', mat: '', drivers: ['خالد'] },
-  { plate: 'ب ت ج 902', company: 'بتروجاس', kind: 'توريد خامة', mat: 'غاز', drivers: ['ممدوح'] }
-];
+// V_BOOK + VH_BOOK populated from DB by loadRoster().
+var V_BOOK = [];
+var VH_BOOK = [];
 // البريك: ساعة في اليوم مقسمة على مزاجه (الميعاد مش ثابت، المهم المجموع)، وفترتين صلاة كل واحدة 10 دقايق.
 // اللي يزيد عن الساعة أو عن الـ 10 دقايق في الصلاة بيتحسب تأخير. الراحة الاستثنائية لازم ليها سبب وبتتبلّغ للمشرف.
 var BRK_TOTAL = 60, PRAY_MIN = 10, PRAY_N = 2;
-var BRK_KINDS = ['بريك', 'صلاة', 'راحة استثنائية'];
-var REST_REASONS = ['تعب', 'حر شديد', 'إصابة بسيطة', 'بأمر المشرف', 'سبب تاني'];
-var TOUT_REASONS = ['مشوار شغل', 'شراء أكل', 'علاج', 'ظرف شخصي', 'تعبان', 'أخرى'];
+// BRK_KINDS / REST_REASONS / TOUT_REASONS / FM_REASONS / SELF_REASONS
+// populated from enum_options table by loadRoster().
+var BRK_KINDS = [];
+var REST_REASONS = [];
+var TOUT_REASONS = [];
 // ===== ملف العامل (بيانات وهمية للعرض لحد ما يتربط بسجلات الـ HR) =====
 // لايحة الإجازات (قانون العمل 14 لسنة 2025): سنوي 15 يوم أول سنة، 21 من التانية، 30 بعد 10 سنين أو فوق الخمسين.
 // العارضة 7 أيام في السنة بحد أقصى يومين في المرة، وبتتخصم من السنوي. المرضي ما بيتخصمش.
@@ -213,11 +329,13 @@ function wFile(w) {
   };
 }
 
-var V_ORGS = ['مورد', 'عميل', 'فني صيانة من برة', 'جهة حكومية', 'مقدم لشغل', 'زيارة شخصية', 'أخرى'];
+// V_ORGS populated from visit_orgs table by loadRoster().
+var V_ORGS = [];
 var V_HOSTS = ['المدير العام', 'م. أحمد قطب (الإنتاج)', 'م. محمد عطية (التخطيط)', 'متولي أبو رجب (الصيانة)', 'محمد عبد اللطيف (المخازن)', 'هدير خالد (الجودة)', 'أحمد فاروق (المشتريات)', 'حسام خفاجة (المبيعات)', 'محمد مصطفى (الحسابات)', 'ياسمين أشرف (الـ HR)'];
-var VH_KINDS = ['توريد خامة', 'تحميل منتج تام', 'عربية الشركة', 'صيانة أو مقاول', 'أخرى'];
-var VH_MATS = ['دقيق', 'سكر', 'جلوكوز وفركتوز', 'زيت وشورتنج', 'مواد تعبئة', 'غاز', 'سولار', 'أخرى'];
-var GATES = [{ name: 'بوابة العربيات 1', code: 'GATE-T1' }, { name: 'بوابة العربيات 2', code: 'GATE-T2' }];
+// VH_KINDS / VH_MATS / GATES populated from DB by loadRoster().
+var VH_KINDS = [];
+var VH_MATS = [];
+var GATES = [];
 // أي عربية بتدخل من أي بوابة من الاتنين (الافتراضي بوابة 1 وفرد الأمن يغيرها)
 function defGate(kind) { return 0; }
 
@@ -271,6 +389,7 @@ class GateApp extends AppRuntime.View {
       log.sort(function (a, b) { return b.m - a.m; });
     }
     this.state = {
+      rosterReady: false, rosterError: null,
       screen: 'login', user: 0, pin: '', pinErr: '', devices: GUARDS.map(function (u) { return u.device; }), online: true,
       log: log, toast: '', lastId: null,
       P: P, B: B, busSel: 0, busMode: '', draftAbs: {}, stay: {},
@@ -298,16 +417,75 @@ class GateApp extends AppRuntime.View {
     this.sinkOff = (typeof Sink !== 'undefined')
       ? Sink.onStatus(function (st) { self.setNetStatus(st); })
       : function () {};
-    // If a session was restored from localStorage, rehydrate the maps + today's state.
-    if (typeof Sink !== 'undefined' && Sink.currentSession && Sink.currentSession()) {
-      this.loadMaps();
-      this.hydrateState();
-      // Also jump past the login screen if we have a persisted session.
-      var sess = Sink.currentSession();
-      if (sess && sess.nameAr) {
-        var ui = 0; GUARDS.forEach(function (u, i) { if (u.name === sess.nameAr) ui = i; });
-        this.setState({ user: ui, screen: 'home' });
+    // Load the live roster from Supabase BEFORE any UI (login/home) becomes usable.
+    // Once resolved, restore any persisted session and hydrate today's events.
+    this.loadRoster().then(function () {
+      if (typeof Sink !== 'undefined' && Sink.currentSession && Sink.currentSession()) {
+        self.loadMaps();
+        self.hydrateState();
+        var sess = Sink.currentSession();
+        if (sess && sess.nameAr) {
+          var ui = 0; GUARDS.forEach(function (u, i) { if (u.name === sess.nameAr) ui = i; });
+          self.setState({ user: ui, screen: 'home' });
+        }
       }
+    }).catch(function (e) {
+      // loadRoster already set rosterError; nothing else to do here.
+      console.warn('[gate] loadRoster failed:', e && e.message);
+    });
+  }
+
+  async loadRoster() {
+    if (typeof Sink === 'undefined' || !Sink.get) {
+      this.setState({ rosterError: 'Sink client not loaded. Check apps/shared/env.js.' });
+      throw new Error('sink_unavailable');
+    }
+    this.setState({ rosterError: null });
+    try {
+      var results = await Promise.all([
+        Sink.get('/rest/v1/buses?select=id,code,name_ar,origin,shift,is_self_transport,is_stay_at_factory,daily_fare_egp,fine_egp_per_hour,due_offset_min,grace_min&deleted_at=is.null'),
+        Sink.get('/rest/v1/people?select=id,code,name_ar,job_ar,kind,role_code,shift,bus_id,stopped_at,deleted_at&deleted_at=is.null'),
+        Sink.get('/rest/v1/bus_riders?select=bus_id,person_id,since,until&until=is.null'),
+        Sink.get('/rest/v1/agency_roles?select=code,name_ar&deleted_at=is.null&order=sort_order.asc'),
+        Sink.get('/rest/v1/agency_workers?select=name_ar,role'),
+        Sink.get('/rest/v1/visitor_book?select=name_ar,company,kind,last_host'),
+        Sink.get('/rest/v1/vehicle_book?select=plate,company,kind,material,drivers'),
+        Sink.get('/rest/v1/visit_orgs?select=code,name_ar&deleted_at=is.null&order=sort_order.asc'),
+        Sink.get('/rest/v1/vehicle_kinds?select=code,name_ar&deleted_at=is.null&order=sort_order.asc'),
+        Sink.get('/rest/v1/material_kinds?select=code,name_ar&deleted_at=is.null&order=sort_order.asc'),
+        Sink.get('/rest/v1/gates?select=code,name_ar&deleted_at=is.null&order=sort_order.asc'),
+        Sink.get('/rest/v1/enum_options?select=category,code,name_ar&deleted_at=is.null&order=sort_order.asc'),
+        Sink.get('/rest/v1/app_settings?select=key,value&order=key.asc'),
+      ]);
+      var [rawBuses, rawPeople, rawRiders, agencyRoles, agencyWorkers, visitorBook, vehicleBook, visitOrgs, vehicleKinds, materialKinds, gatesRows, enumOptions, appSettings] = results;
+      buildSettingsFromDb(appSettings || []);
+      buildRosterFromDb(rawBuses || [], rawPeople || [], rawRiders || []);
+      buildRefDataFromDb({
+        agency_roles:    agencyRoles,
+        agency_workers:  agencyWorkers,
+        visitor_book:    visitorBook,
+        vehicle_book:    vehicleBook,
+        visit_orgs:      visitOrgs,
+        vehicle_kinds:   vehicleKinds,
+        material_kinds:  materialKinds,
+        gates:           gatesRows,
+        enum_options:    enumOptions,
+      });
+      // Rebuild per-worker + per-bus + reference-backed state slots from the
+      // fresh data (state.agKnown / vBook / vhBook started empty at construct).
+      var P = WORKERS.map(function (w) { return { st: 'out', arr: null, absent: false, stopped: w.stopped }; });
+      var B = BUSES.map(function () { return { arr: null, confirmed: false, left: null }; });
+      var devices = GUARDS.map(function (u) { return u.device; });
+      this.setState({
+        P: P, B: B, devices: devices,
+        agKnown: AG_KNOWN.slice(),
+        vBook:   V_BOOK.slice(),
+        vhBook:  VH_BOOK.slice(),
+        rosterReady: true,
+      });
+    } catch (e) {
+      this.setState({ rosterError: 'فشل تحميل كشف العمالة — ' + ((e && e.message) || e) });
+      throw e;
     }
   }
   componentDidUpdate() {
@@ -345,8 +523,8 @@ class GateApp extends AppRuntime.View {
     var hdrs = { apikey: KEY, Authorization: 'Bearer ' + KEY };
     try {
       var results = await Promise.all([
-        fetch(SB_URL + '/rest/v1/people?select=id,code,name_ar,kind', { headers: hdrs }).then(function (r) { return r.json(); }),
-        fetch(SB_URL + '/rest/v1/buses?select=id,code,name_ar',       { headers: hdrs }).then(function (r) { return r.json(); })
+        fetch(SB_URL + '/rest/v1/people?select=id,code,name_ar,kind&deleted_at=is.null', { headers: hdrs }).then(function (r) { return r.json(); }),
+        fetch(SB_URL + '/rest/v1/buses?select=id,code,name_ar&deleted_at=is.null',       { headers: hdrs }).then(function (r) { return r.json(); })
       ]);
       console.log('[loadMaps] fetched · people:', Array.isArray(results[0]) ? results[0].length : results[0], '· buses:', Array.isArray(results[1]) ? results[1].length : results[1]);
       var self = this;
@@ -570,6 +748,24 @@ class GateApp extends AppRuntime.View {
   renderVals() {
     NIGHT = !!(this.props.nightShift ?? false);
     var s = this.state, self = this, now = nowMin(), d = new Date();
+    // Early return while the DB roster is still loading or failed to load — downstream
+    // computations assume GUARDS/BUSES/WORKERS are populated.
+    if (!s.rosterReady) {
+      return {
+        appRef: this.appRef || (this.appRef = function (el) { self.appEl = el; }),
+        dateText: dateText(d), timeText: hm(now),
+        rosterReady: false,
+        rosterLoading: !s.rosterError,
+        hasRosterError: !!s.rosterError,
+        rosterError: s.rosterError || '',
+        retryRoster: function () { self.loadRoster(); },
+        // Everything else false/empty so no other screen renders.
+        isLogin: false, isRegister: false, isIn: false, isHome: false,
+        isBus: false, isAgency: false, isWorker: false, isVisitor: false,
+        isVehicle: false, isLate: false, isInside: false, isLog: false, isNewW: false,
+        hasError: false, toast: '', hasBack: false,
+      };
+    }
     var go = function (n) { return function () { self.go(n); }; };
     var g = GUARDS[s.user], P = s.P, B = s.B;
     if (P.length < WORKERS.length) P = P.concat(WORKERS.slice(P.length).map(function () { return { st: 'out', arr: null, absent: false }; }));
@@ -1012,7 +1208,10 @@ class GateApp extends AppRuntime.View {
     return {
       appRef: this.appRef || (this.appRef = function (el) { self.appEl = el; }),
       dateText: dateText(d), timeText: hm(now),
-      isLogin: s.screen === 'login', isRegister: s.screen === 'register', isIn: ['login', 'register'].indexOf(s.screen) < 0,
+      rosterReady: s.rosterReady, rosterLoading: !s.rosterReady && !s.rosterError,
+      hasRosterError: !!s.rosterError, rosterError: s.rosterError || '',
+      retryRoster: function () { self.loadRoster(); },
+      isLogin: s.screen === 'login' && s.rosterReady, isRegister: s.screen === 'register', isIn: ['login', 'register'].indexOf(s.screen) < 0 && s.rosterReady,
       isHome: s.screen === 'home', isBus: s.screen === 'bus', isAgency: s.screen === 'agency', isWorker: s.screen === 'worker', isVisitor: s.screen === 'visitor', isVehicle: s.screen === 'vehicle',
       isLate: s.screen === 'late', isInside: s.screen === 'inside', isLog: s.screen === 'log',
       userLine: g.name + ' · ' + (g.role ? g.role + (g.sub ? ' (بدل ' + SEC_HEAD + ')' : '') : 'فرد أمن') + ' · ' + (isNightNow(now) ? 'وردية الليل' : 'وردية النهار'), regName: g.name,
@@ -1042,11 +1241,35 @@ class GateApp extends AppRuntime.View {
         if (!s.nwShot) need.push('صورة البطاقة');
         if (need.length) { self.setState({ nwErr: 'ناقص: ' + need.join('، ') }); return; }
         var nb = s.nwBus, j = (BUSES[nb].self ? NEW_STAFF_JOBS : NEW_JOBS)[s.nwJob], k = WORKERS.length;
+        var isMgmt = mgrGrp(nb);
+        // Optimistic local update so UI reacts immediately. RPC follows.
         WORKERS.push({ k: k, bus: nb, name: n, job: j[0], place: j[1] || '—', g: s.nwG || 's', leave: '', isNew: true });
         BUSES[nb].riders.push(k);
         var np = P.concat([{ st: 'out', arr: null, absent: false }]);
         self.commit({ P: np, screen: s.nwFrom, wBus: s.nwFrom === 'worker' ? nb : s.wBus, wK: -1, busSel: s.nwFrom === 'bus' ? nb : s.busSel, nwName: '', nwJob: -1, nwShot: false, nwErr: '' },
-          (mgrGrp(nb) ? 'موظف جديد في المصنع · ' : 'عامل جديد · ') + n + ' · ' + j[0] + ' · ' + (BUSES[nb].self ? BUSES[nb].name : 'عربية ' + BUSES[nb].name) + ' · اتبعت للـ HR يأكد بياناته', false, { newK: k, bus: nb, code: 'EVT-HR-HIRE', payload: Object.assign(payloadBus(nb), { name_ar: n, job_ar: j[0], place_ar: j[1] || null, is_mgmt: mgrGrp(nb), id_photo_taken: true }) });
+          (isMgmt ? 'موظف جديد في المصنع · ' : 'عامل جديد · ') + n + ' · ' + j[0] + ' · ' + (BUSES[nb].self ? BUSES[nb].name : 'عربية ' + BUSES[nb].name) + ' · اتبعت للـ HR يأكد بياناته', false, { newK: k, bus: nb, code: 'EVT-HR-HIRE', payload: Object.assign(payloadBus(nb), { name_ar: n, job_ar: j[0], place_ar: j[1] || null, is_mgmt: isMgmt, id_photo_taken: true }) });
+        // Persist to DB via SECURITY DEFINER RPC (guards can't INSERT people via RLS).
+        if (typeof Sink !== 'undefined' && Sink.rpc) {
+          var rpcPayload = {
+            name_ar: n,
+            job_ar:  j[0],
+            kind:    isMgmt ? 'manager' : 'employee',
+            bus_id:  BUSES[nb].id || null,
+            shift:   s.nwG === 'w' ? 'wafer' : 'plain',
+          };
+          Sink.rpc('guard_add_worker', { p_payload: rpcPayload }).then(function (r) {
+            if (r && r.ok) {
+              WORKERS[k].personId   = r.id;
+              WORKERS[k].personCode = r.code;
+              if (self.peopleByName) self.peopleByName[n] = { id: r.id, code: r.code, name_ar: n };
+            } else {
+              self.setState({ toast: 'تحذير: الاسم اتضاف محلياً، الحفظ في القاعدة فشل — اتصل بالـ IT (' + ((r && r.error) || 'unknown') + ')' });
+            }
+          }).catch(function (e) {
+            self.setState({ toast: 'تحذير: الاسم اتضاف محلياً، الحفظ في القاعدة فشل — اتصل بالـ IT' });
+            console.warn('[gate] guard_add_worker error:', e && e.message);
+          });
+        }
       },
       hasFile: !!W && !s.wMode, fCode: W ? wCode(W.k) : '', fHasTiles: fTiles.length > 0, fTiles: fTiles, fGroups: fGroups,
       fTabs: tabs([{ k: 'now', n: 'الحضور' }, { k: 'leave', n: 'الإجازات' }, { k: 'pen', n: 'الجزاءات' }, { k: 'info', n: 'بياناته' }], fTab, 'fTab'),

@@ -20,7 +20,11 @@
  *   6. people             (resolves bus_code → bus_id; strips pin_plain)
  *   7. (per guard)        set_person_pin RPC  — hashes PIN server-side
  *   8. bus_riders         (resolves person_code + bus_code; stamps since=today)
- *   9. agency_requirements (today's 3 rows — computed at runtime)
+ *   9. agency_workers / visitor_book / vehicle_book
+ *  10. reference tables   (agency_roles, visit_orgs, vehicle_kinds,
+ *                           material_kinds, gates, enum_options, app_settings)
+ *                          — added by migration 20261226130000
+ *  11. agency_requirements (today's 3 rows — computed at runtime)
  *
  * Prereq: schema migration (supabase/migrations/*.sql) applied once via
  * the Supabase SQL Editor. See supabase/SETUP.md.
@@ -209,6 +213,27 @@ async function main() {
   const vehicleBook = readJson('vehicle_book.json');
   await upsert('vehicle_book', vehicleBook, 'plate');
   log(`  ${vehicleBook.length} rows upserted`);
+
+  // ------------------------------------------------------------------
+  // Reference tables added by migration 20261226130000_dynamic_data.sql.
+  // These replace the previously-JS-hardcoded enums in apps/gate/app.js.
+  // Idempotent via on-conflict against each table's natural key.
+  // ------------------------------------------------------------------
+  const refTables = [
+    ['agency_roles',   'code'],
+    ['visit_orgs',     'code'],
+    ['vehicle_kinds',  'code'],
+    ['material_kinds', 'code'],
+    ['gates',          'code'],
+    ['enum_options',   'category,code'],
+    ['app_settings',   'key'],
+  ];
+  for (const [table, pk] of refTables) {
+    const rows = readJson(`${table}.json`);
+    log(`→ ${table}`);
+    await upsert(table, rows, pk);
+    log(`  ${rows.length} rows upserted`);
+  }
 
   log(`→ agency_requirements (today = ${today()})`);
   const agencyToday = [

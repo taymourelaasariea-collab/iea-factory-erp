@@ -135,8 +135,10 @@ declare
 begin
   -- bcrypt match: crypt(pin, pin_hash) re-hashes pin with the same salt the
   -- stored hash uses, yielding the stored hash iff the pin is correct.
+  -- deleted_at filter: soft-deleted people can't log in even with a valid PIN.
   select * into p from people
    where pin_hash is not null
+     and deleted_at is null
      and pin_hash = crypt(pin, pin_hash)
    limit 1;
 

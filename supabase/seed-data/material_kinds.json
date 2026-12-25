@@ -1,0 +1,10 @@
+[
+  { "code": "FLOUR",   "name_ar": "دقيق",                 "sort_order": 1 },
+  { "code": "SUGAR",   "name_ar": "سكر",                  "sort_order": 2 },
+  { "code": "SYRUP",   "name_ar": "جلوكوز وفركتوز",     "sort_order": 3 },
+  { "code": "OIL",     "name_ar": "زيت وشورتنج",        "sort_order": 4 },
+  { "code": "PACK",    "name_ar": "مواد تعبئة",          "sort_order": 5 },
+  { "code": "GAS",     "name_ar": "غاز",                   "sort_order": 6 },
+  { "code": "DIESEL",  "name_ar": "سولار",                "sort_order": 7 },
+  { "code": "OTHER",   "name_ar": "أخرى",                  "sort_order": 8 }
+]
