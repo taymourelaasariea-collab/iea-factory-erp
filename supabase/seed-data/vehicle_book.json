@@ -1,0 +1,64 @@
+[
+  {
+    "plate": "ن ص ر 4821",
+    "company": "مطاحن مصر الوسطى",
+    "kind": "توريد خامة",
+    "material": "دقيق",
+    "drivers": [
+      "سعيد",
+      "عبد الحميد"
+    ],
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "plate": "م ط ح 3310",
+    "company": "مطاحن مصر الوسطى",
+    "kind": "توريد خامة",
+    "material": "دقيق",
+    "drivers": [
+      "جمال"
+    ],
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "plate": "س ك ر 7720",
+    "company": "شركة السكر والتقطير",
+    "kind": "توريد خامة",
+    "material": "سكر",
+    "drivers": [
+      "فوزي"
+    ],
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "plate": "ن و ر 1505",
+    "company": "النور للتوزيع",
+    "kind": "تحميل منتج تام",
+    "material": null,
+    "drivers": [
+      "خالد",
+      "رضا"
+    ],
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "plate": "ن و ر 1588",
+    "company": "النور للتوزيع",
+    "kind": "تحميل منتج تام",
+    "material": null,
+    "drivers": [
+      "خالد"
+    ],
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "plate": "ب ت ج 902",
+    "company": "بتروجاس",
+    "kind": "توريد خامة",
+    "material": "غاز",
+    "drivers": [
+      "ممدوح"
+    ],
+    "admin_note": "pre-review snapshot 2026-12-24"
+  }
+]

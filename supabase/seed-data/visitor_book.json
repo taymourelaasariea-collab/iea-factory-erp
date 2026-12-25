@@ -1,0 +1,37 @@
+[
+  {
+    "name_ar": "أحمد كمال",
+    "company": "شركة السكر والتقطير",
+    "kind": "مورد",
+    "last_host": "أحمد فاروق (المشتريات)",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "name_ar": "محمود الشريف",
+    "company": "شركة السكر والتقطير",
+    "kind": "مورد",
+    "last_host": "محمد عبد اللطيف (المخازن)",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "name_ar": "م. هشام فؤاد",
+    "company": "شركة الأفران الحديثة",
+    "kind": "فني صيانة من برة",
+    "last_host": "متولي أبو رجب (الصيانة)",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "name_ar": "د. سامية علي",
+    "company": "مكتب الصحة",
+    "kind": "جهة حكومية",
+    "last_host": "هدير خالد (الجودة)",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  },
+  {
+    "name_ar": "وائل منير",
+    "company": "النور للتوزيع",
+    "kind": "عميل",
+    "last_host": "المدير العام",
+    "admin_note": "pre-review snapshot 2026-12-24"
+  }
+]

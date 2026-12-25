@@ -333,20 +333,25 @@ class GateApp extends AppRuntime.View {
     // Fetch Supabase people + buses and build name-indexed maps. Called once after login.
     var SB_URL = (typeof window !== 'undefined' && window.SUPABASE_URL) || '';
     var KEY = (typeof window !== 'undefined' && window.SUPABASE_ANON_KEY) || '';
-    if (!SB_URL || !KEY || SB_URL.indexOf('REPLACE_ME') >= 0) return;
+    console.log('[loadMaps] start · url?', !!SB_URL, 'key?', !!KEY);
+    if (!SB_URL || !KEY || SB_URL.indexOf('REPLACE_ME') >= 0) { console.warn('[loadMaps] aborted — missing config'); return; }
     var hdrs = { apikey: KEY, Authorization: 'Bearer ' + KEY };
     try {
       var results = await Promise.all([
         fetch(SB_URL + '/rest/v1/people?select=id,code,name_ar,kind', { headers: hdrs }).then(function (r) { return r.json(); }),
         fetch(SB_URL + '/rest/v1/buses?select=id,code,name_ar',       { headers: hdrs }).then(function (r) { return r.json(); })
       ]);
+      console.log('[loadMaps] fetched · people:', Array.isArray(results[0]) ? results[0].length : results[0], '· buses:', Array.isArray(results[1]) ? results[1].length : results[1]);
       var self = this;
       self.peopleByName = {};
       (results[0] || []).forEach(function (p) { self.peopleByName[p.name_ar] = p; });
       self.busByName = {};
       (results[1] || []).forEach(function (b) { self.busByName[b.name_ar] = b; });
+      // expose for DevTools inspection
+      if (typeof window !== 'undefined') { window.__gateMaps = { peopleByName: self.peopleByName, busByName: self.busByName }; }
+      console.log('[loadMaps] done · busByName keys:', Object.keys(self.busByName));
     } catch (e) {
-      console.warn('loadMaps failed:', e && e.message);
+      console.warn('[loadMaps] failed:', e && e.message);
     }
   }
   go(screen) { this.setState({ screen: screen, toast: screen === 'home' ? this.state.toast : '' }); }
@@ -355,7 +360,7 @@ class GateApp extends AppRuntime.View {
     var after = this.snap.call({ state: Object.assign({}, s, patch) });
     this.uid = (this.uid || 0) + 1;
     var gu = GUARDS[patch.user != null ? patch.user : s.user] || {}; if (gu.role && text.indexOf(gu.name) < 0) text = text + ' (' + gu.name + ')';
-    var entry = { m: nowMin(), text: text, by: gu.name, sent: !!(meta && meta.code) ? false : s.online, id: this.uid, at: nowMs(), before: before, after: after, meta: meta || null, serverId: null };
+    var entry = { m: nowMin(), text: text, by: gu.name, sent: !!(meta && meta.code) ? false : s.online, id: this.uid, at: nowMs(), before: before, after: after, meta: meta || null, serverId: null, batchServerIds: null };
     var log = [entry].concat(s.log).slice(0, 80).map(function (l) { return l.before && nowMs() - l.at > UNDO_MS + 60000 ? Object.assign({}, l, { before: null, after: null }) : l; });
     this.setState(Object.assign({}, patch, { log: log, screen: patch.screen || s.screen, lastId: entry.id,
       toast: s.online ? text : text + ' · اتحفظ على الموبايل' }));
@@ -370,6 +375,19 @@ class GateApp extends AppRuntime.View {
         });
       }).catch(function (e) { console.warn('Sink.log failed for ' + meta.code + ':', e && e.message); });
     }
+    return entry.id;  // so batch sites can attach per-item server ids later
+  }
+  // Attach a list of Supabase event ids to an existing local log entry.
+  // Called by batch sites (busConfirm, busLeave, agAllOut) after per-item
+  // Sink.log calls resolve — enables undo to cancel each one on the server.
+  attachBatchIds(localEntryId, batchServerIds) {
+    if (!batchServerIds || !batchServerIds.length) return;
+    this.setState(function (prev) {
+      return { log: prev.log.map(function (l) {
+        if (l.id !== localEntryId) return l;
+        return Object.assign({}, l, { batchServerIds: (l.batchServerIds || []).concat(batchServerIds) });
+      }) };
+    });
   }
   canUndoEntry(l) { return !!(l && l.before && !l.undone && nowMs() - l.at < UNDO_MS); }
   undoEntry(id) {
@@ -390,10 +408,20 @@ class GateApp extends AppRuntime.View {
     var log = [{ m: nowMin(), text: text, sent: s.online, id: (this.uid = (this.uid || 0) + 1), at: nowMs(), isUndo: true }]
       .concat(s.log.map(function (x) { return x.id === id ? Object.assign({}, x, { undone: true, before: null, after: null }) : x; })).slice(0, 80);
     this.setState(Object.assign(patch, { log: log, lastId: null, toast: text }));
-    // Fire-and-forget: tell Supabase the original event was cancelled.
-    if (l && l.serverId && l.meta && l.meta.code && typeof Sink !== 'undefined') {
-      Sink.cancel(l.serverId, l.meta.code, l.meta.payload || {}, l.text)
-        .catch(function (e) { console.warn('Sink.cancel failed:', e && e.message); });
+    // Fire-and-forget: tell Supabase the original event(s) were cancelled.
+    if (typeof Sink !== 'undefined' && l) {
+      // Single-event commits
+      if (l.serverId && l.meta && l.meta.code) {
+        Sink.cancel(l.serverId, l.meta.code, l.meta.payload || {}, l.text)
+          .catch(function (e) { console.warn('Sink.cancel failed:', e && e.message); });
+      }
+      // Batch commits (roll-call, bus-departure, agency-bulk-out) — cancel each per-item event.
+      if (l.batchServerIds && l.batchServerIds.length) {
+        l.batchServerIds.forEach(function (sid) {
+          Sink.cancel(sid, null, {}, l.text)
+            .catch(function (e) { console.warn('Sink.cancel (batch) failed:', e && e.message); });
+        });
+      }
     }
   }
   renderVals() {
@@ -929,7 +957,7 @@ class GateApp extends AppRuntime.View {
       fmDoneText: bb[fk] ? 'عذر قهري' + (fk === 'fmL' ? ' في الانصراف' : '') + ': ' + bb[fk].r + ' · الإثبات: ' + [bb[fk].photo ? 'صورة من السواق' : '', bb[fk].wit.length ? 'شهادة ' + bb[fk].wit.join('، ') : ''].filter(Boolean).join(' + ') + ' · خصم التأخير متعلق لحد قرار الـ HR والمدير العام' : '',
       busConfirmLabel: 'تأكيد الحضور', busConfirmSub: 'حاضر ' + cntPr + ' · غايب ' + cntAbs + (cntSelf ? ' · جه لوحده ' + cntSelf : '') + (cntLv ? ' · إجازة ' + cntLv : ''),
       busConfirm: function () {
-        var o = {}, ab = [], pres = [];
+        var o = {}, ab = [], pres = [], promises = [];
         riders.forEach(function (k) {
           var w = WORKERS[k];
           if (w.leave || P[k].arr != null) return;
@@ -937,20 +965,24 @@ class GateApp extends AppRuntime.View {
           if (s.draftAbs[k]) {
             o[k] = { absent: true };
             ab.push(w.name);
-            // Per-rider absent event (fire-and-forget; aggregate commit also records)
             if (typeof Sink !== 'undefined' && Sink.currentSession && Sink.currentSession()) {
-              Sink.log('EVT-ATT-ABS', Object.assign(pp, { bus_code: payloadBus(bi).bus_code, bus_id: payloadBus(bi).bus_id, reason: 'not_on_bus', seat_fare_applies: !bsel.self && !bsel.stay }), 'غياب: ' + w.name).catch(function () {});
+              promises.push(Sink.log('EVT-ATT-ABS', Object.assign(pp, { bus_code: payloadBus(bi).bus_code, bus_id: payloadBus(bi).bus_id, reason: 'not_on_bus', seat_fare_applies: !bsel.self && !bsel.stay }), 'غياب: ' + w.name).catch(function () { return null; }));
             }
           } else {
             o[k] = { st: 'in', arr: bb.arr, absent: false, via: 'bus' };
             pres.push(w.name);
             if (typeof Sink !== 'undefined' && Sink.currentSession && Sink.currentSession()) {
-              Sink.log('EVT-ATT-ARR', Object.assign(pp, { bus_code: payloadBus(bi).bus_code, bus_id: payloadBus(bi).bus_id, via: 'bus', arr_min: bb.arr }), 'حضور: ' + w.name).catch(function () {});
+              promises.push(Sink.log('EVT-ATT-ARR', Object.assign(pp, { bus_code: payloadBus(bi).bus_code, bus_id: payloadBus(bi).bus_id, via: 'bus', arr_min: bb.arr }), 'حضور: ' + w.name).catch(function () { return null; }));
             }
           }
         });
-        // Aggregate commit — no meta.code because the N per-rider events above carry the detail.
-        self.commit({ P: setPk(o), B: setB(bi, { confirmed: true }), draftAbs: {} }, 'حضور عربية ' + bsel.name + ' · حاضر ' + cntPr + (ab.length ? ' · غايب: ' + ab.join('، ') + (bsel.self || bsel.stay ? '' : ' · الغايب بيتخصم منه تمن كرسيه') + ' · اتبلّغ المشرف والـ HR' : ''));
+        // Aggregate commit — returns local entry id so we can bind per-rider server ids for undo.
+        var entryId = self.commit({ P: setPk(o), B: setB(bi, { confirmed: true }), draftAbs: {} }, 'حضور عربية ' + bsel.name + ' · حاضر ' + cntPr + (ab.length ? ' · غايب: ' + ab.join('، ') + (bsel.self || bsel.stay ? '' : ' · الغايب بيتخصم منه تمن كرسيه') + ' · اتبلّغ المشرف والـ HR' : ''));
+        if (promises.length) {
+          Promise.all(promises).then(function (rows) {
+            self.attachBatchIds(entryId, rows.filter(function (r) { return r && r.id; }).map(function (r) { return r.id; }));
+          });
+        }
       },
       busCanLeave: !bsel.self && bb.confirmed && bb.left == null && !leaving && inRiders.length > 0,
       depNote: !bsel.self && !bsel.stay && bb.confirmed && bb.left == null ? 'ميعاد انصراف العربية ' + hm(shiftEndBus) + ' · لازم تسجّل انصرافها هنا ساعتها. التأخير بيتحسب على السواق، ولو ما سجلتش انصراف بيتحسب عليها نص ساعة تأخير.' : '',
@@ -958,25 +990,30 @@ class GateApp extends AppRuntime.View {
       busLeaving: leaving,
       busLeaveLabel: 'العربية مشيت', busLeaveSub: 'ماشيين ' + (inRiders.length - cntStay) + (cntStay ? ' · أوفرتايم ' + cntStay : '') + (now < shiftEndBus ? ' · قبل الميعاد بـ ' + fmtDur(shiftEndBus - now) : now - shiftEndBus > GRACE ? ' · هتتسجل متأخرة ' + fmtDur(now - shiftEndBus) : ''),
       busLeave: function () {
-        var o = {}, st = [], dep = [];
+        var o = {}, st = [], dep = [], promises = [];
         inRiders.forEach(function (k) {
           var w = WORKERS[k], pp = payloadPerson(k);
           if (s.stay[k]) {
             st.push(w.name);
             if (typeof Sink !== 'undefined' && Sink.currentSession && Sink.currentSession()) {
-              Sink.log('EVT-ATT-OT', Object.assign(pp, { bus_code: payloadBus(bi).bus_code, bus_id: payloadBus(bi).bus_id }), 'أوفرتايم: ' + w.name).catch(function () {});
+              promises.push(Sink.log('EVT-ATT-OT', Object.assign(pp, { bus_code: payloadBus(bi).bus_code, bus_id: payloadBus(bi).bus_id }), 'أوفرتايم: ' + w.name).catch(function () { return null; }));
             }
           } else {
             o[k] = { st: 'out', outAt: now };
             dep.push(w.name);
             if (typeof Sink !== 'undefined' && Sink.currentSession && Sink.currentSession()) {
-              Sink.log('EVT-ATT-OUT', Object.assign(pp, { bus_code: payloadBus(bi).bus_code, bus_id: payloadBus(bi).bus_id, out_min: now, with_bus: true }), 'انصراف مع العربية: ' + w.name).catch(function () {});
+              promises.push(Sink.log('EVT-ATT-OUT', Object.assign(pp, { bus_code: payloadBus(bi).bus_code, bus_id: payloadBus(bi).bus_id, out_min: now, with_bus: true }), 'انصراف مع العربية: ' + w.name).catch(function () { return null; }));
             }
           }
         });
         var dl = now - shiftEndBus;
-        // Aggregate bus-departure event
-        self.commit({ P: setPk(o), B: setB(bi, { left: now }), busMode: '', stay: {} }, 'انصراف عربية ' + bsel.name + ' · ماشيين ' + (inRiders.length - st.length) + (st.length ? ' · أوفرتايم: ' + st.join('، ') : '') + (dl > GRACE ? ' · متأخرة عن ميعاد الانصراف (' + hm(shiftEndBus) + ') ' + fmtDur(dl) + ' · التأخير على السواق · اتبلّغ الـ HR' : ''), true, { code: 'EVT-BUS-DEP', payload: Object.assign(payloadBus(bi), { left_min: now, due_end_min: shiftEndBus, lateness_min: dl > GRACE ? dl : 0, stayers_count: st.length, departed_count: dep.length }) });
+        // Aggregate bus-departure event + per-rider server-id tracking for batch undo
+        var entryId = self.commit({ P: setPk(o), B: setB(bi, { left: now }), busMode: '', stay: {} }, 'انصراف عربية ' + bsel.name + ' · ماشيين ' + (inRiders.length - st.length) + (st.length ? ' · أوفرتايم: ' + st.join('، ') : '') + (dl > GRACE ? ' · متأخرة عن ميعاد الانصراف (' + hm(shiftEndBus) + ') ' + fmtDur(dl) + ' · التأخير على السواق · اتبلّغ الـ HR' : ''), true, { code: 'EVT-BUS-DEP', payload: Object.assign(payloadBus(bi), { left_min: now, due_end_min: shiftEndBus, lateness_min: dl > GRACE ? dl : 0, stayers_count: st.length, departed_count: dep.length }) });
+        if (promises.length) {
+          Promise.all(promises).then(function (rows) {
+            self.attachBatchIds(entryId, rows.filter(function (r) { return r && r.id; }).map(function (r) { return r.id; }));
+          });
+        }
       },
 
       agLateShow: agLateList.length > 0, agLateText: 'تأخير المكتب النهارده: ' + agLateList.length + (agLateList.length === 1 ? ' عامل' : ' عمال') + ' · ' + fmtDur(agLateSum) + ' · على المكتب', agLateRule: 'التأخير على المكتب مش على العمال، والحساب عند الـ HR. اتبلّغ الـ HR.',
@@ -1002,16 +1039,27 @@ class GateApp extends AppRuntime.View {
         var isNew = !known, role = known || s.agRole;
         self.commit({ agToday: s.agToday.concat([{ name: n, role: role, arr: now, out: null, isNew: isNew }]), agKnown: isNew ? [[n, role]].concat(s.agKnown) : s.agKnown, agName: '', agShot: false, agErr: '' },
           'مكتب البراء · حضور ' + n + ' (' + role + (isNew ? ' · أول مرة' : '') + ')' + agLateTxt(now, now), true, { code: 'EVT-AG-ARR', payload: { name_ar: n, role: role, arr_min: now, late_min: agLateMin(now, now), first_time: isNew } });
+        // If first-time, mirror to Supabase agency_workers so HR sees the new name
+        if (isNew && typeof Sink !== 'undefined') {
+          Sink.upsert('agency_workers', { name_ar: n, role: role, first_seen: new Date().toISOString().slice(0, 10) }, 'name_ar')
+            .catch(function (e) { console.warn('agency_workers upsert failed:', e && e.message); });
+        }
       },
       agAllOut: function () {
-        // Emit per-worker EVT-AG-OUT events then aggregate commit.
+        // Emit per-worker EVT-AG-OUT events then aggregate commit; track server ids for batch undo.
+        var promises = [];
         s.agToday.forEach(function (a) {
           if (a.out != null) return;
           if (typeof Sink !== 'undefined' && Sink.currentSession && Sink.currentSession()) {
-            Sink.log('EVT-AG-OUT', { name_ar: a.name, role: a.role, out_min: now, bulk: true }, 'انصراف مع الكل: ' + a.name).catch(function () {});
+            promises.push(Sink.log('EVT-AG-OUT', { name_ar: a.name, role: a.role, out_min: now, bulk: true }, 'انصراف مع الكل: ' + a.name).catch(function () { return null; }));
           }
         });
-        self.commit({ agToday: s.agToday.map(function (a) { return a.out == null ? Object.assign({}, a, { out: now }) : a; }) }, 'مكتب البراء · انصراف الكل (' + agIn.length + ')', false, { code: 'EVT-AG-OUT-ALL', payload: { count: agIn.length, out_min: now } });
+        var entryId = self.commit({ agToday: s.agToday.map(function (a) { return a.out == null ? Object.assign({}, a, { out: now }) : a; }) }, 'مكتب البراء · انصراف الكل (' + agIn.length + ')', false, { code: 'EVT-AG-OUT-ALL', payload: { count: agIn.length, out_min: now } });
+        if (promises.length) {
+          Promise.all(promises).then(function (rows) {
+            self.attachBatchIds(entryId, rows.filter(function (r) { return r && r.id; }).map(function (r) { return r.id; }));
+          });
+        }
       },
 
       wPickBus: s.wBus === -1 && !W, wPickName: (s.wBus >= 0 || (isAgBus && !s.wAg)) && !W, wHas: !!W || !!(isAgBus && s.wAg), wAgNew: isAgBus && !s.wAg, goAgNew: function () { self.setState({ screen: 'agency', agErr: '', toast: '' }); },
@@ -1052,6 +1100,11 @@ class GateApp extends AppRuntime.View {
         var book = s.vBook.filter(function (b) { return !(b.name === vnm && b.company === vco); }).concat([{ name: vnm, company: vco, org: s.vOrg, host: s.vHost }]);
         self.commit({ visitors: s.visitors.concat([{ name: vnm, company: vco, org: s.vOrg, host: s.vHost, n: s.vN, at: now, out: null }]), expected: ex, vBook: book, vName: '', vCompany: '', vOrg: '', vHost: '', vN: 1, vShot: false, vKnown: false, vErr: '' },
           'زائر دخل · ' + vnm + (s.vN > 1 ? ' ومعاه ' + (s.vN - 1) : '') + ' (' + vco + ' · ' + s.vOrg + ') · اتبلّغ ' + s.vHost, false, { code: 'EVT-VIS-IN', payload: { name_ar: vnm, company: vco, kind: s.vOrg, host: s.vHost, count: s.vN, in_min: now, id_photo_taken: true } });
+        // Mirror the recognition book to Supabase so a reloaded gate remembers this visitor
+        if (typeof Sink !== 'undefined') {
+          Sink.upsert('visitor_book', { name_ar: vnm, company: vco, kind: s.vOrg, last_host: s.vHost, last_seen: new Date().toISOString().slice(0, 10) }, 'name_ar,company')
+            .catch(function (e) { console.warn('visitor_book upsert failed:', e && e.message); });
+        }
       },
 
       vhTabs: tabs([{ k: 'in', n: 'عربية داخلة' }, { k: 'out', n: 'جوه دلوقتي (' + vehIn.length + ')' }], s.vhTab, 'vhTab'),
@@ -1092,6 +1145,12 @@ class GateApp extends AppRuntime.View {
         self.commit({ vehicles: s.vehicles.concat([{ plate: pl, kind: s.vKind, mat: s.vMat, sup: co, gate: gi, driver: dr, at: now, out: null }]), vhBook: vbook,
           vKind: '', vMat: '', vSup: '', vPlate: '', vGate: -1, vDriver: '', vhShot: false, vhErr: '', vhCompany: '', vhKnown: false },
           'عربية نقل دخلت · ' + pl + ' · ' + co + ' · ' + s.vKind + (s.vMat ? ' ' + s.vMat : '') + ' · ' + GATES[gi].name + who, false, { code: 'EVT-VEH-IN', payload: { plate: pl, company: co, kind: s.vKind, material: s.vMat || null, gate_code: GATES[gi].code, gate_name_ar: GATES[gi].name, driver: dr, in_min: now } });
+        // Mirror the vehicle book to Supabase. Merge drivers list (old + new).
+        if (typeof Sink !== 'undefined') {
+          var mergedDrivers = uniq([dr].concat(old ? old.drivers : []));
+          Sink.upsert('vehicle_book', { plate: pl, company: co, kind: s.vKind, material: s.vMat || null, drivers: mergedDrivers }, 'plate')
+            .catch(function (e) { console.warn('vehicle_book upsert failed:', e && e.message); });
+        }
       },
       noVehInside: vehInside.length === 0, vehInside: vehInside,
       exitOpen: !!EX, exitPlate: EX ? EX.plate : '', exitNeedDoc: !!EX && EX.kind === 'تحميل منتج تام', exitNeedLoad: !!EX && EX.kind === 'توريد خامة',

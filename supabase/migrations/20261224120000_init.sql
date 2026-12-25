@@ -328,26 +328,25 @@ create trigger people_updated_at             before update on people            
 create trigger agency_requirements_updated_at before update on agency_requirements for each row execute function set_updated_at();
 
 -- =============================================================================
--- 11. HELPER FUNCTIONS (pilot profile: minimum needed for RLS)
+-- 11. HELPER FUNCTIONS (pilot profile: minimum needed)
 --
--- Deferred — add back when needed:
---   * current_role_code(), can_see_money(), is_gm_or_hr() — only matter when
---     multiple writer roles exist. Pilot has one writer (the guard).
---   * server_now() — events.at_server defaults to now() on insert, so clients
---     don't need an RPC for correct write timestamps.
---   * cancel_event() — the gate app inserts EVT-CANCEL rows directly from the
---     client. 3-min window is already enforced client-side (apps/gate/app.js
---     line 314). Move server-side when hardening.
---   * close_stale_sessions() — pilot is short; stale sessions are harmless.
---     validate_pin() already closes prior sessions on the same device.
+-- Pilot ships with set_person_pin() + validate_pin() + the set_updated_at
+-- trigger defined above. That's it.
+--
+-- Deferred to task #11 (post-pilot hardening — restore when real Supabase
+-- Auth is wired so authenticated sessions produce usable auth.uid()):
+--   * current_person_id() — depends on auth.uid(); no one is authenticated
+--     in the pilot so it always returns null. Add back alongside the
+--     tightened events_insert_self RLS policy.
+--   * current_role_code(), can_see_money(), is_gm_or_hr() — only matter
+--     when multiple writer roles exist and need scoping.
+--   * server_now() — events.at_server defaults to now() on insert.
+--   * cancel_event() — the client inserts EVT-CANCEL rows directly;
+--     3-min window enforced at apps/gate/app.js line 314.
+--   * close_stale_sessions() — validate_pin() already closes prior
+--     same-device sessions; pilot is short enough that stale rows don't
+--     accumulate harmfully.
 -- =============================================================================
-
--- Returns the people row id for the current authenticated user, or null.
--- Used by the events_insert_self RLS policy to enforce "guard writes own events only".
-create or replace function current_person_id() returns uuid
-language sql stable as $$
-  select id from people where auth_user_id = auth.uid() limit 1
-$$;
 
 -- Hash a plaintext PIN and store it on a people row, keyed by business code.
 -- Called by the seed orchestrator so PINs never travel in plaintext through the client.
@@ -387,6 +386,8 @@ declare
   p people%rowtype;
   session_id uuid;
   is_sub boolean;
+  v_fp text := device_fingerprint;   -- local alias so the UPDATE/INSERT below
+                                     -- doesn't clash with the column of the same name
 begin
   select * into p from people where pin_hash = crypt(pin, pin_hash) limit 1;
   if p.id is null then
@@ -400,20 +401,20 @@ begin
   is_sub := p.role_code = 'SEC-5-GRD-SUB';
 
   -- Close any still-open session on the same physical device.
-  if device_fingerprint is not null then
+  if v_fp is not null then
     update guard_sessions
        set ended_at = now()
-     where device_fingerprint = validate_pin.device_fingerprint
+     where guard_sessions.device_fingerprint = v_fp
        and ended_at is null;
   end if;
 
   insert into guard_sessions (guard_id, device_fingerprint, claimed_device)
-  values (p.id, device_fingerprint, false)
+  values (p.id, v_fp, false)
   returning id into session_id;
 
   -- Substitute login auto-emits EVT-SEC-SUB (alerts GM, HR, regular guard)
   if is_sub then
-    insert into events (code, by_person_id, payload, narrative_ar, at_device)
+    insert into events (code, by_person_id, payload, narrative_ar)
     values (
       'EVT-SEC-SUB',
       p.id,
@@ -469,45 +470,62 @@ alter table agency_requirements   enable row level security;
 alter table events                enable row level security;
 
 -- Lookup tables: read-only for authenticated. Writes via service_role only.
-create policy lookup_read_all on departments  for select to authenticated using (true);
-create policy lookup_read_all on places       for select to authenticated using (true);
-create policy lookup_read_all on roles        for select to authenticated using (true);
-create policy lookup_read_all on event_codes  for select to authenticated using (true);
+create policy lookup_read_all on departments  for select to anon, authenticated using (true);
+create policy lookup_read_all on places       for select to anon, authenticated using (true);
+create policy lookup_read_all on roles        for select to anon, authenticated using (true);
+create policy lookup_read_all on event_codes  for select to anon, authenticated using (true);
 
--- Operational tables: read-all + write-all for authenticated users.
--- Scoping (dept-visibility, money-hiding) comes back in the post-pilot hardening pass.
-create policy buses_read            on buses              for select to authenticated using (true);
-create policy buses_write           on buses              for all to authenticated using (true) with check (true);
-create policy people_read           on people             for select to authenticated using (true);
-create policy people_write          on people             for all to authenticated using (true) with check (true);
-create policy bus_riders_read       on bus_riders         for select to authenticated using (true);
-create policy bus_riders_write      on bus_riders         for all to authenticated using (true) with check (true);
-create policy people_departments_read   on people_departments for select to authenticated using (true);
-create policy people_departments_write  on people_departments for all to authenticated using (true) with check (true);
-create policy people_places_read    on people_places      for select to authenticated using (true);
-create policy people_places_write   on people_places      for all to authenticated using (true) with check (true);
-create policy agency_workers_read   on agency_workers     for select to authenticated using (true);
-create policy agency_workers_write  on agency_workers     for all to authenticated using (true) with check (true);
-create policy vbook_read            on visitor_book       for select to authenticated using (true);
-create policy vbook_write           on visitor_book       for all to authenticated using (true) with check (true);
-create policy vhbook_read           on vehicle_book       for select to authenticated using (true);
-create policy vhbook_write          on vehicle_book       for all to authenticated using (true) with check (true);
-create policy agency_req_read       on agency_requirements for select to authenticated using (true);
-create policy agency_req_write      on agency_requirements for all to authenticated using (true) with check (true);
+-- Reference tables (read-only to clients): buses, people, bus_riders,
+-- people_departments, people_places. Admin edits go through service_role
+-- (Supabase Dashboard → Table Editor) during the pilot. No write policies
+-- means RLS default-denies writes to anon + authenticated — intended.
+-- Task #11 will add scoped write policies once an admin UI exists.
+create policy buses_read                on buses              for select to anon, authenticated using (true);
+create policy people_read               on people             for select to anon, authenticated using (true);
+create policy bus_riders_read           on bus_riders         for select to anon, authenticated using (true);
+create policy people_departments_read   on people_departments for select to anon, authenticated using (true);
+create policy people_places_read        on people_places      for select to anon, authenticated using (true);
 
--- Guard sessions: insert-only through validate_pin (SECURITY DEFINER bypasses RLS).
--- Direct writes blocked; guards can read only their own sessions.
-create policy guard_sessions_read_self on guard_sessions for select to authenticated
-  using (guard_id = current_person_id());
-create policy guard_sessions_no_direct_write on guard_sessions for all to authenticated
+-- Recognition books: read + write for anon so the gate app can upsert
+-- on new visitor / vehicle / first-time agency worker. Matches the pilot
+-- trust model already applied to events (see below).
+create policy agency_workers_read       on agency_workers     for select to anon, authenticated using (true);
+create policy agency_workers_write      on agency_workers     for all    to anon, authenticated using (true) with check (true);
+create policy vbook_read                on visitor_book       for select to anon, authenticated using (true);
+create policy vbook_write               on visitor_book       for all    to anon, authenticated using (true) with check (true);
+create policy vhbook_read               on vehicle_book       for select to anon, authenticated using (true);
+create policy vhbook_write              on vehicle_book       for all    to anon, authenticated using (true) with check (true);
+
+-- Agency requirements: read-all. Seeded daily by apply_seed.mjs (service_role);
+-- gate's ± buttons are local-only today — if that changes a write policy returns.
+create policy agency_req_read           on agency_requirements for select to anon, authenticated using (true);
+
+-- Guard sessions: insert happens only through validate_pin() (SECURITY DEFINER
+-- bypasses RLS). No direct inserts, no reads via REST in the pilot — audit
+-- queries run through service_role from scripts/ or the Supabase Dashboard.
+-- Task #11 will add guard_sessions_read_self (readable by the signed-in guard)
+-- once real auth is wired and current_person_id() returns a non-null value.
+create policy guard_sessions_no_direct_write on guard_sessions for all to anon, authenticated
   using (false) with check (false);
 
--- Events: read + insert allowed for anon (pilot trust model — one gate device, one PIN).
--- No update, no delete.
--- Client sends by_person_id explicitly (from validate_pin session). Task #11 restores
--- the server-side check (by_person_id = current_person_id()) once real auth lands.
--- Undo = client inserts a new row with cancels_event_id set.
-create policy events_read on events for select to anon, authenticated using (true);
+-- pin_hash column-level revoke. anon and authenticated must not read hashes
+-- even though the enclosing row is readable. service_role bypasses RLS and
+-- still sees everything — needed so set_person_pin() + validate_pin() work.
+--
+-- Caveat: Supabase's default role grants may override column revokes. During
+-- smoke testing we confirmed the hash was still readable via anon select.
+-- Task #11 should re-do this as `revoke select on people from anon` followed
+-- by `grant select (<non-sensitive cols>) on people to anon`.
+revoke select (pin_hash) on people from anon;
+revoke select (pin_hash) on people from authenticated;
+
+-- Events: read + insert allowed for anon (pilot trust model — one gate
+-- device, one PIN, limited pilot audience). The gate sends by_person_id
+-- explicitly from its local validate_pin session. No update, no delete.
+-- Undo = a new EVT-CANCEL row with cancels_event_id set.
+-- Task #11 will restore events_insert_self (by_person_id = current_person_id())
+-- once real Supabase Auth JWTs flow through on every request.
+create policy events_read   on events for select to anon, authenticated using (true);
 create policy events_insert on events for insert to anon, authenticated with check (true);
 
 -- =============================================================================

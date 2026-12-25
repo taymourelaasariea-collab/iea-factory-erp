@@ -198,6 +198,30 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Public: upsert into a reference table (visitor_book, vehicle_book, agency_workers).
+  // Fire-and-forget; errors logged to console but not thrown.
+  // onConflict: comma-separated column names matching a unique constraint on the table.
+  // ---------------------------------------------------------------------------
+  function upsert(table, row, onConflict) {
+    var path = '/rest/v1/' + table + (onConflict ? '?on_conflict=' + encodeURIComponent(onConflict) : '');
+    if (!CFG.url || !CFG.anonKey) return Promise.reject(new Error('Sink not configured'));
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, CFG.timeoutMs);
+    return fetch(CFG.url + path, {
+      method: 'POST',
+      headers: Object.assign(headers(), { 'Prefer': 'return=representation,resolution=merge-duplicates' }),
+      body: JSON.stringify(row),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (resp) {
+      clearTimeout(timer);
+      if (!resp.ok) {
+        return resp.text().then(function (t) { throw new Error('upsert ' + table + ' → ' + resp.status + ': ' + t.slice(0, 200)); });
+      }
+      return resp.json().catch(function () { return null; });
+    }, function (e) { clearTimeout(timer); throw e; });
+  }
+
+  // ---------------------------------------------------------------------------
   // Public: log an event
   // code: EVT-* code (must exist in event_codes seed)
   // payload: JSON-serializable object (person_id, bus_id, reason, ...)
@@ -257,6 +281,7 @@
     clearSession: clearSession,
     currentSession: currentSession,
     log: log,
+    upsert: upsert,
     cancel: cancel,
     onStatus: onStatus,
     isOnline: isOnline,

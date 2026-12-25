@@ -266,28 +266,34 @@ The pilot schema ships with **2 Postgres functions + 1 trigger**, not the 7 orig
 | Function | Reason it's load-bearing |
 |---|---|
 | `set_updated_at()` (trigger) | Needed on tables with `updated_at` columns. Cheap. Keep. |
-| `current_person_id()` | RLS policy `events_insert_self` uses it to enforce "guard writes own events only." Can't drop without weakening the one guardrail we care about during pilot. |
+| `set_person_pin(code, pin_plain)` | Called by `scripts/apply_seed.mjs` to bcrypt-hash guard PINs at seed time. Granted to `service_role`, revoked from `anon`. |
 | `validate_pin(pin, device_fingerprint)` | Guards don't have email, so Supabase magic-link doesn't fit. This custom RPC is the only way to log a guard in safely (PIN hash never leaves the DB). Also handles substitute-login detection + prior-session close + `EVT-SEC-SUB` emission. |
 
-### Deferred — reasons
+### Deferred — all to task #11
 
 | Function | Why it's safe to skip in the pilot | Add back when |
 |---|---|---|
+| `current_person_id()` | Depends on `auth.uid()`. In the pilot nobody is `authenticated` from Supabase's perspective (we use custom PIN-RPC, not Supabase Auth), so the function always returns null. Removed entirely — zero usages. | Alongside `events_insert_self` restoration, when real Supabase Auth JWTs flow through on every request. |
 | `current_role_code()` | Only called by `is_gm_or_hr()` and `can_see_money()` — both deferred. | Either of those comes back. |
 | `is_gm_or_hr()` | In the pilot, nobody writes to lookup tables from the UI. Seeds go through service_role. No "GM/HR only" write gate needed. | The management apps start writing (Manager dashboard adds a department, HR edits a role). |
-| `can_see_money()` | Money columns leak today anyway (see `docs/attendance-audit-2026-12-24.md` §7.1). Fixing the leak + locking it behind this helper is one hardening pass; doing it pre-pilot pre-empties the fix. | Attendance dashboard wiring (task #8). |
-| `server_now()` | `events.at_server` defaults to DB `now()` on insert — writes stamp correctly without a client RPC. The only use case was "UI displays server-authoritative clock," which phones mostly handle via NTP. | Clock drift becomes an observed problem. |
-| `cancel_event()` | The gate app will insert `EVT-CANCEL` rows directly: `supabase.from('events').insert({ code: 'EVT-CANCEL', cancels_event_id: id, ... })`. The 3-minute check stays client-side (already enforced at `apps/gate/app.js:314`). | A malicious client is a realistic threat (not yet). |
-| `close_stale_sessions()` | Sessions outliving the shift do no harm — nothing reads "is this session still open" as a correctness constraint. `validate_pin()` already closes same-device prior sessions on each new login. | Audit reports surface "ghost" open sessions, or when cross-shift handover gets tested. |
+| `can_see_money()` | Money columns leak today anyway (see `docs/attendance-audit-2026-12-24.md` §7.1). Fixing the leak + locking it behind this helper is one hardening pass. | Attendance dashboard wiring (task #8). |
+| `server_now()` | `events.at_server` defaults to DB `now()` on insert — writes stamp correctly without a client RPC. | Clock drift becomes an observed problem. |
+| `cancel_event()` | The gate app inserts `EVT-CANCEL` rows directly. The 3-minute check stays client-side (already enforced at `apps/gate/app.js:314`). | A malicious client is a realistic threat (not yet). |
+| `close_stale_sessions()` | Sessions outliving the shift do no harm. `validate_pin()` already closes same-device prior sessions on each new login. | Audit reports surface "ghost" open sessions, or when cross-shift handover gets tested. |
 
-### Policy consequence — what RLS looks like in the pilot
+### RLS what-exists-today
 
-- **Lookup tables** (`departments`, `places`, `roles`, `event_codes`): SELECT for authenticated. No INSERT/UPDATE/DELETE policies → writes blocked except via `service_role`.
-- **Operational tables** (`people`, `buses`, `bus_riders`, `people_departments`, `people_places`, `agency_workers`, `visitor_book`, `vehicle_book`, `agency_requirements`): SELECT and write for authenticated (`using (true) with check (true)`). Intentionally wide.
-- **Events**: SELECT + INSERT for anon + authenticated (no server-side `by_person_id = current_person_id()` check). No UPDATE, no DELETE. Client sends `by_person_id` from the validate_pin session.
-- **Guard sessions**: SELECT for own sessions only. Direct writes blocked; only `validate_pin()` (SECURITY DEFINER) can insert.
+**Reads (anon + authenticated):** `departments`, `places`, `roles`, `event_codes`, `buses`, `people`, `bus_riders`, `people_departments`, `people_places`, `agency_workers`, `visitor_book`, `vehicle_book`, `agency_requirements`, `events`.
 
-**Trust model for events in the pilot.** The gate device uses the anon key for all writes. The guard's identity comes from `validate_pin` (PIN-protected, SECURITY DEFINER), which returns a `session_id` + `person_id`. The client echoes that `person_id` as `by_person_id` on every insert. If someone exfiltrates the anon key, they can insert events pretending to be any guard — this is the risk we accept to ship. Mitigations: pilot URL is not public, PINs are not in client JS, pilot is time-limited, and task #11 restores the server-side check once real auth lands.
+**Writes:**
+- `events` — insert allowed for anon + authenticated (no `by_person_id` check — pilot trust model).
+- `agency_workers`, `visitor_book`, `vehicle_book` — all operations allowed for anon + authenticated (gate upserts on new names/plates).
+- `guard_sessions` — explicit `using (false) with check (false)` deny on all direct ops. `validate_pin()` runs as SECURITY DEFINER and bypasses.
+- Everything else (`people`, `buses`, `bus_riders`, `people_departments`, `people_places`, `agency_requirements`) — **no write policies defined → RLS default-denies** anon + authenticated. Admin edits go through `service_role` (Supabase Dashboard → Table Editor or `scripts/apply_seed.mjs`).
+
+**Column revokes:** `people.pin_hash` revoked from anon + authenticated. **Known-partial** — Supabase's default role grants may override; smoke testing confirmed anon could still read hashes. Task #11 should rework as `revoke select on people` then `grant select (<non-sensitive-cols>)`.
+
+**Trust model for events.** The gate device uses the anon key for all writes. The guard's identity comes from `validate_pin` (PIN-protected, SECURITY DEFINER), which returns a `person_id`. The client echoes that as `by_person_id` on every insert. If someone exfiltrates the anon key they can forge events pretending to be any guard. Mitigations: pilot URL not public, PINs stored as bcrypt hashes in DB, pilot time-limited. Task #11 adds the server-side check once real auth lands.
 
 ### Client side — the event sink
 

@@ -195,6 +195,21 @@ async function main() {
   await upsert('bus_riders', riders, 'bus_id,person_id,since');
   log(`  ${riders.length} rows upserted` + (skipped.length ? ` (${skipped.length} skipped: ${skipped.slice(0, 3).join(', ')}...)` : ''));
 
+  log(`→ agency_workers`);
+  const agencyWorkers = readJson('agency_workers.json');
+  await upsert('agency_workers', agencyWorkers, 'name_ar');
+  log(`  ${agencyWorkers.length} rows upserted`);
+
+  log(`→ visitor_book`);
+  const visitorBook = readJson('visitor_book.json');
+  await upsert('visitor_book', visitorBook, 'name_ar,company');
+  log(`  ${visitorBook.length} rows upserted`);
+
+  log(`→ vehicle_book`);
+  const vehicleBook = readJson('vehicle_book.json');
+  await upsert('vehicle_book', vehicleBook, 'plate');
+  log(`  ${vehicleBook.length} rows upserted`);
+
   log(`→ agency_requirements (today = ${today()})`);
   const agencyToday = [
     { date: today(), role: 'إنتاج', required_count: 8, source: 'manual' },
