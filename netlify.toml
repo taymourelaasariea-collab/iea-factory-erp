@@ -1,0 +1,44 @@
+# Netlify deploy configuration
+# https://docs.netlify.com/configure-builds/file-based-configuration/
+
+[build]
+  # Generates apps/shared/env.js from SUPABASE_URL + SUPABASE_ANON_KEY env vars,
+  # then publishes the apps/ directory as a static site.
+  command = "node scripts/make-env-js.mjs"
+  publish = "apps"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# ---------------------------------------------------------------------------
+# Security headers on every response
+# ---------------------------------------------------------------------------
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# Long-lived cache for fonts and vendor JS (content-addressed by filename)
+[[headers]]
+  for = "/shared/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/shared/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# No cache for env.js — it may be redeployed with new keys
+[[headers]]
+  for = "/shared/env.js"
+  [headers.values]
+    Cache-Control = "no-store"
+
+# ---------------------------------------------------------------------------
+# Redirect context — preview deploys vs. production
+# ---------------------------------------------------------------------------
+# No SPA routing needed: every app is a real .html file at a stable path.

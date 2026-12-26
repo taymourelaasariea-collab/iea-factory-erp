@@ -2,30 +2,42 @@
 
 A mobile-first ERP for a biscuit and wafer factory in 6th of October City, Egypt. Staff record events on their phones where they happen; managers get dashboards, approvals and alerts.
 
-**These are clickable prototypes, not a production system.** There is no backend, database, real authentication or saved data. State lives in memory and disappears on reload. The project does have a tested design for four apps, a detailed rule set, a code system and real master data.
+**Gate, attendance and admin are live-wired to Supabase.** Mixer and production-manager are still clickable prototypes with no saved data. The project has a tested schema, a PIN-based auth layer, and real master data for the pilot.
 
 > **Contains real business data:** employee names, pay and deduction rules, recipes and stock balances. Keep the repository private wherever possible, and do not paste its contents into public tools.
 
-## Run it
+## Run it locally
 
-Needs [Node.js](https://nodejs.org) 20 or later. No install or internet connection is needed to run the apps.
+Needs [Node.js](https://nodejs.org) 20 or later.
 
 ```sh
+cp .env.example .env          # fill in SUPABASE_URL + SUPABASE_ANON_KEY
+node --env-file=.env scripts/make-env-js.mjs   # writes apps/shared/env.js
 npm start
 ```
 
-Open http://localhost:8000. You can also open `apps/index.html` directly from disk.
+Open http://localhost:8000. Use a phone-sized window (390 × 844).
 
-| App | Folder | Demo PIN |
+| App | Folder | Auth |
 | --- | --- | --- |
-| Security gate (`SEC-5-GRD`) | [`apps/gate/`](apps/gate/) | 45678, substitute 56789 |
-| Mixer (`PRD-5-MIX`) | [`apps/mixer/`](apps/mixer/) | 12345 |
-| Mixer dashboard, wide screen | [`apps/mixer/dashboard/`](apps/mixer/dashboard/) | none |
-| Production manager (`PRD-2-MGR`) | [`apps/production-manager/`](apps/production-manager/) | 22222, deputy 33333 |
-| Attendance, factory view | [`apps/attendance/`](apps/attendance/) | none |
-| Attendance, department manager view | [`apps/attendance/manager/`](apps/attendance/manager/) | none |
+| Security gate | [`apps/gate/`](apps/gate/) | PIN from manager |
+| Attendance dashboard | [`apps/attendance/`](apps/attendance/) | PIN from manager |
+| Attendance — manager view | [`apps/attendance/manager/`](apps/attendance/manager/) | PIN from manager |
+| Admin | [`apps/admin/`](apps/admin/) | Manager PIN |
+| Mixer (prototype) | [`apps/mixer/`](apps/mixer/) | demo PIN 12345 |
+| Mixer dashboard (prototype) | [`apps/mixer/dashboard/`](apps/mixer/dashboard/) | none |
+| Production manager (prototype) | [`apps/production-manager/`](apps/production-manager/) | demo PIN 22222 |
 
-Use a phone-sized window (390 × 844).
+## Deploy to Netlify
+
+The repo ships a [`netlify.toml`](netlify.toml) — connect the GitHub repo in the Netlify dashboard and set two environment variables:
+
+| Variable | Where to find it |
+| --- | --- |
+| `SUPABASE_URL` | Supabase Dashboard → Settings → API |
+| `SUPABASE_ANON_KEY` | Supabase Dashboard → Settings → API → Publishable key |
+
+Netlify runs `node scripts/make-env-js.mjs`, which writes `apps/shared/env.js` from those vars, then publishes the `apps/` directory. No build tools or npm install needed.
 
 ## Test it
 
@@ -66,4 +78,4 @@ React 18.3.1 (MIT) and IBM Plex Sans Arabic (SIL Open Font License). Their licen
 
 ## ملخص بالعربية
 
-يضم هذا المستودع كل ما يلزم لمطوّر جديد كي يستلم المشروع ويشغّله دون الحاجة إلى Claude: التطبيقات، وشرح بناء كل تطبيق، وإجراءات التشغيل، ودورات العمل بين الأقسام، والسياسات، والأدلة، والبيانات. التطبيقات نماذج تجريبية بلا قاعدة بيانات ولا حفظ. ابدأ بملف [`docs/handover.md`](docs/handover.md).
+يضم هذا المستودع كل ما يلزم لمطوّر جديد كي يستلم المشروع ويشغّله دون الحاجة إلى Claude: التطبيقات، وشرح بناء كل تطبيق، وإجراءات التشغيل، ودورات العمل بين الأقسام، والسياسات، والأدلة، والبيانات. شاشة الأمن والحضور والإدارة متصلة بقاعدة Supabase؛ باقي التطبيقات نماذج تجريبية. ابدأ بملف [`docs/handover.md`](docs/handover.md).

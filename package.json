@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/smoke.test.mjs",
+    "env:gen": "node scripts/make-env-js.mjs",
     "data:check": "python3 scripts/embed_master_data.py --check",
     "data:embed": "python3 scripts/embed_master_data.py"
   },
