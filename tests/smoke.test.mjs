@@ -88,7 +88,7 @@ for (const spec of PAGES) {
 const NAV = [
   { path: '/mixer/', pin: '12345', enter: 'سادة 1', open: 'الحضور والإجازات', login: true },
   { path: '/mixer/', pin: '12345', enter: 'سادة 1', open: 'توقف', login: true },
-  { path: '/gate/', pin: '45678', open: 'موظف لوحده', login: true },
+  { path: '/gate/', pin: '45678', open: 'مكتب البراء', login: true },
   { path: '/gate/', pin: '45678', open: 'اطلب إجازة لنفسك', login: true },
   { path: '/production-manager/', pin: '22222', open: 'فريقي', login: true },
   { path: '/attendance/', open: 'الشهر' },
