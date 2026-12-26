@@ -1314,7 +1314,7 @@ class GateApp extends AppRuntime.View {
           });
         }
       },
-      hasFile: !!W && !s.wMode, fCode: W ? wCode(W.k) : '', fHasTiles: fTiles.length > 0, fTiles: fTiles, fGroups: fGroups,
+      hasFile: !!W && !s.wMode && !isManagerKind(W), fCode: W ? wCode(W.k) : '', fHasTiles: fTiles.length > 0, fTiles: fTiles, fGroups: fGroups,
       fTabs: tabs([{ k: 'now', n: 'الحضور' }, { k: 'leave', n: 'الإجازات' }, { k: 'pen', n: 'الجزاءات' }, { k: 'info', n: 'بياناته' }], fTab, 'fTab'),
       hasBack: !!backStep, backAria: backStep ? 'رجوع لـ ' + backStep.to : '', goBack: function () { if (backStep) self.setState(Object.assign({ toast: '' }, backStep.patch)); },
       goHome: function () { self.setState({ screen: 'home', wK: -1, wBus: -1, wMode: '', busMode: '', exitIdx: -1, vErr: '', vhErr: '', agErr: '', toast: '' }); },
