@@ -454,7 +454,7 @@ class GateApp extends AppRuntime.View {
       screen: 'login', user: 0, pin: '', pinErr: '', devices: GUARDS.map(function (u) { return u.device; }), online: true,
       log: log, toast: '', askOut: '', lastId: null,
       P: P, B: B, busSel: 0, busMode: '', draftAbs: {}, stay: {},
-      wBus: -1, wK: -1, wMode: '',
+      wBus: -1, wK: -1, wMode: '', q: '',
       permits: (function () {
         // تأشيرات تجريبية لحد ما تطبيقات المشرفين والعجانين ومدير الإنتاج تبعتها (EVT-ATT-XOK)
         var byName = function (n) { var w = WORKERS.filter(function (x) { return x.name === n; })[0]; return w ? w.k : -1; };
@@ -836,6 +836,17 @@ class GateApp extends AppRuntime.View {
         open: function () { self.setState({ screen: 'worker', wBus: -2, wAg: a.name, wK: -1, wMode: '', wFrom: 'agency', toast: '' }); },
         act: function () { var ag = s.agToday.slice(); ag[o.i] = Object.assign({}, a, { yard: null }); self.commit({ agToday: ag }, 'رجع من الساحة الخارجية · ' + a.name + ' (مكتب البراء) · فضل برة ' + fmtDur(now - a.yard)); } };
     }));
+    // ===== البحث بالاسم من الرئيسية (المالك، 26 ديسمبر) =====
+    var normA = function (t) { return String(t || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652ـ]/g, '').replace(/^(م|أ)\.\s*/, '').replace(/\s+/g, ' ').trim(); };
+    var qN = normA(s.q), qAll = [];
+    if (qN.length >= 2) {
+      var qHit = function (n) { var x = normA(n); return x.indexOf(qN) === 0 || x.indexOf(' ' + qN) >= 0 || (qN.length >= 3 && x.indexOf(qN) >= 0); };
+      WORKERS.forEach(function (w) { if (qHit(w.name)) qAll.push({ name: w.name, sub: (BUSES[w.bus].self ? BUSES[w.bus].name : 'عربية ' + BUSES[w.bus].name) + ' · ' + w.job + ' · ' + stOf(w.k).t, open: function () { self.setState({ q: '', screen: 'worker', wBus: w.bus, wK: w.k, wAg: '', wMode: '', wFrom: 'bus', busSel: w.bus, toast: '' }); } }); });
+      var agSeen = {};
+      s.agToday.forEach(function (a) { agSeen[a.name] = 1; if (qHit(a.name)) qAll.push({ name: a.name, sub: 'مكتب البراء · ' + a.role + (a.out != null ? ' · انصرف ' + hm(a.out) : a.tout != null ? ' · برة بإذن' : a.yard != null ? ' · في الساحة' : ' · جوه من ' + hm(a.arr)), open: function () { self.setState({ q: '', screen: 'worker', wBus: -2, wAg: a.name, wK: -1, wMode: '', wFrom: 'agency', toast: '' }); } }); });
+      (s.agKnown || []).forEach(function (n) { var nm = typeof n === 'string' ? n : Array.isArray(n) ? n[0] : n.name; if (!nm || agSeen[nm] || !qHit(nm)) return; qAll.push({ name: nm, sub: 'مكتب البراء · لسه ما جاش النهارده', open: function () { self.setState({ q: '', screen: 'worker', wBus: -2, wAg: nm, wK: -1, wMode: '', wFrom: 'agency', toast: '' }); } }); });
+      s.visitors.forEach(function (v) { if (v.out == null && qHit(v.name)) qAll.push({ name: v.name, sub: 'زائر · ' + v.org + ' · جوه من ' + hm(v.at), open: function () { self.setState({ q: '', screen: 'visitor', toast: '' }); } }); });
+    }
     var noteGroups = [];
     if (noteOut.length) noteGroups.push({ title: 'برة بإذن ولسه ما رجعوش (' + noteOut.length + ')', rows: noteOut });
     if (noteYard.length) noteGroups.push({ title: 'في الساحة الخارجية (' + noteYard.length + ')', rows: noteYard });
@@ -1162,6 +1173,7 @@ class GateApp extends AppRuntime.View {
       wStText: wSt.t, wStBg: wSt.bg, wStFg: wSt.fg, wWarn: wWarn, wActs: wActs, wToutMode: (!!W || !!(isAgBus && s.wAg)) && ['tout', 'brk', 'rest'].indexOf(s.wMode) >= 0, toutTitle: s.wMode === 'brk' ? 'بريك ولا صلاة؟' : s.wMode === 'rest' ? 'سبب الراحة الاستثنائية' : 'خارج ليه؟', toutNote: s.wMode === 'brk' ? 'البريك ساعة في اليوم في أي وقت، والمهم المجموع. والصلاة مرتين كل مرة ' + PRAY_MIN + ' دقايق. اللي يزيد بيتحسب تأخير.' : s.wMode === 'rest' ? 'الراحة الاستثنائية ما بتتخصمش من ساعة البريك، بس لازم سبب وبتتبلّغ للمشرف.' : 'الإذن لازم يكون من رئيسه المباشر. هيتسجل وقت الخروج ووقت الرجوع.', wModeBack: function () { self.setState({ wMode: s.wMode === 'rest' ? 'brk' : '' }); }, toutReasons: toutReasons, wChgMode: !!W && (s.wMode === 'chg' || s.wMode === 'why'), wChgTitle: s.wMode === 'chg' ? 'ورديته النهارده إيه؟' : 'جه لوحده ليه؟', chgOpts: chgOpts, wChgBack: function () { self.setState({ wMode: s.wMode === 'chg' ? 'why' : '' }); },
 
       hasNotes: noteGroups.length > 0, noteGroups: noteGroups,
+      q: s.q || '', setQ: function (e) { self.setState({ q: e.target.value }); }, hasQ: qN.length >= 2, qRows: qAll.slice(0, 8), qNone: qN.length >= 2 && !qAll.length, qMore: qAll.length > 8,
       hasVisInside: visInside.length > 0, visInside: visInside,
       vName: s.vName, setVName: function (e) { self.setState({ vName: toDig(e.target.value), vKnown: false, vErr: '' }); }, vNameBd: vMiss(!!s.vName.trim()),
       vOrgOpts: chipList(V_ORGS, s.vOrg, 'vOrg'), vHostOpts: chipList(V_HOSTS, s.vHost, 'vHost'),

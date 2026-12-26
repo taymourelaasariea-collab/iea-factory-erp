@@ -9,7 +9,7 @@ Demo PINs: 45678 for the guard, 56789 for his substitute. Add `?nightShift=true`
 | `state.screen` | Purpose |
 | --- | --- |
 | `login`, `register` | PIN and phone binding |
-| `home` | Counts inside, expected visit, tiles, and the «محتاج تسجيل» notes box (`noteGroups`: out with permission, in the yard, approved exit visas, visitors inside, each with a one-tap action). There is no «موظف لوحده» tile any more: a person's card opens from their bus page, the agency page, or the notes box |
+| `home` | Counts inside, expected visit, tiles, and the «محتاج تسجيل» notes box (`noteGroups`: out with permission, in the yard, approved exit visas, visitors inside, each with a one-tap action) and a name search (`state.q`, `qRows`, Arabic letters normalised by `normA`). There is no «موظف لوحده» tile any more: a person's card opens from their bus page, the agency page, or the notes box |
 | `bus` | Bus list, arrival, absentees, force majeure with proof, departure, overtime |
 | `worker` | One person: arrival alone, permission out and back, outer yard and back, leaving, shift change, file. `wFrom` is `bus`, `agency` or empty and decides where back goes |
 | `newW` | Register a new worker or employee |
