@@ -324,7 +324,7 @@ class AttendanceManagerBoard extends AppRuntime.View {
     const groups = [{ name: 'لنفسي', list: [lvPerson(me)] }].concat(team.length ? [{ name: 'لحد من إدارتي', list: team }] : []);
     return {
       meName: LV_STAFF[me].name, meJob: LV_STAFF[me].job + ' · ' + LV_MGRS[me], isXp: s.xp && !s.person, goXp: () => this.go({ xp: true }), xpShow: true, xpLine: xIn.length ? xIn.length + ' مستني موافقتك' : xSee.length ? xSee.length + ' النهارده' : 'مفيش طلبات',
-      xpTip: me === 'HR' ? 'للعلم: القرار عند مدير الإدارة، والتأشيرة بتظهر عند الأمن.' : 'أي حد عايز يمشي قبل آخر الوردية. العجان والمشرف والمهندس بيطلبوا لنفسهم، والعامل بيطلب له مشرفه أو مهندسه. موافقتك نهائية، وبعدها التأشيرة بتظهر عند الأمن.',
+      xpTip: me === 'HR' ? 'للعلم: القرار عند مدير الإدارة، والتأشيرة بتظهر عند الأمن.' : 'أي حد عايز يمشي قبل آخر الوردية. العجان والمشرف والمهندس بيطلبوا لنفسهم، وعامل الإنتاج بيطلب له مشرفه أو مهندسه. موافقتك نهائية، وبعدها التأشيرة بتظهر عند الأمن. عمال المخازن والصيانة والجودة: الأمن بيسألهم دلوقتي وبيسجل إجابتهم.',
       xpIn: xIn.map((r) => xpCard(this, r, true, LV_STAFF[me].name, s.xps, xSend)), xpHasIn: xIn.length > 0, xpList: xRest.map((r) => xpCard(this, r, false, '', s.xps, null)), xpHas: xRest.length > 0, xpEmpty: !xSee.length,
       isLeave: s.lv && !s.person, goLv: () => this.go({ lv: true, lf: LF0 }),
       lvIn: wait.map((r) => lvCard(this, r, lvP(r.who), others(r), me, null, (n, text, ev) => save(L.map((r2) => r2.id === n.id ? n : r2), text, ev))), lvHasIn: wait.length > 0,
