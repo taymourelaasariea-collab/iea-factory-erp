@@ -9,9 +9,9 @@ Demo PINs: 45678 for the guard, 56789 for his substitute. Add `?nightShift=true`
 | `state.screen` | Purpose |
 | --- | --- |
 | `login`, `register` | PIN and phone binding |
-| `home` | Counts inside, expected visit, tiles |
+| `home` | Counts inside, expected visit, tiles, and the «محتاج تسجيل» notes box (`noteGroups`: out with permission, in the yard, approved exit visas, visitors inside, each with a one-tap action). There is no «موظف لوحده» tile any more: a person's card opens from their bus page, the agency page, or the notes box |
 | `bus` | Bus list, arrival, absentees, force majeure with proof, departure, overtime |
-| `worker` | One person: arrival alone, permission out and back, leaving, shift change, file |
+| `worker` | One person: arrival alone, permission out and back, outer yard and back, leaving, shift change, file. `wFrom` is `bus`, `agency` or empty and decides where back goes |
 | `newW` | Register a new worker or employee |
 | `agency` | El Baraa agency: required, arrived, lateness |
 | `visitor`, `vehicle` | Entry and exit, with companies and vehicles remembered |
@@ -35,7 +35,7 @@ Demo PINs: 45678 for the guard, 56789 for his substitute. Add `?nightShift=true`
 | `DEPT_MGR`, `PLACE_SUP`, `supOf()` | Who is told about a person |
 | `wFile()` | Builds the worker file shown on the card (demo history) |
 
-`state.P` holds the status of each person (`out`, `in`, `tout` for out with permission, and so on) and `state.B` the status of each bus. Both are indexed like `WORKERS` and `BUSES`.
+`state.P` holds the status of each person (`out`, `in`, `tout` for out with permission, and so on; `yard` holds the time a person who is `in` went to the outer yard, and `yards` the finished yard trips) and `state.B` the status of each bus. Both are indexed like `WORKERS` and `BUSES`.
 
 ## Undo
 

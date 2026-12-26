@@ -545,6 +545,7 @@ class GateApp extends AppRuntime.View {
     var setB = function (bi, patch) { var nb = s.B.slice(); nb[bi] = Object.assign({}, nb[bi], patch); return nb; };
     var stOf = function (k) {
       var w = WORKERS[k], p = P[k];
+      if (p.st === 'in' && p.yard != null) return { t: 'في الساحة الخارجية من ' + hm(p.yard) + ' · بقاله ' + fmtDur(now - p.yard), bg: '#EAF1FB', fg: '#1D4E89' };
       if (p.st === 'in') return { t: 'جوه من ' + hm(p.arr) + (p.via === 'self' && !BUSES[w.bus].self ? ' · جه لوحده' + (p.chg ? ' · ' + p.chg : '') : ''), bg: '#E8F3EC', fg: '#1F6A34' };
       if (p.st === 'tout') return { t: (p.reason === 'بريك' ? 'في البريك من ' : p.reason === 'صلاة' ? 'في الصلاة من ' : p.reason === 'راحة استثنائية' ? 'راحة استثنائية من ' : 'برة بإذن من ') + hm(p.toutAt), bg: '#FDF0DC', fg: '#8A4500' };
       if (p.outAt != null) return { t: 'انصرف ' + hm(p.outAt), bg: '#F4F3EF', fg: '#5F5E58' };
@@ -646,6 +647,9 @@ class GateApp extends AppRuntime.View {
       if (p.stopped) {
         wWarn = 'متعلّم إنه متوقف عن الحضور من ' + p.stopped + '. لو رجع يشتغل دوس «رجع للشغل» وبعدين سجّل حضوره.';
         wActs.push(act('رجع للشغل', 'هيرجع لكشف عربيته وهيتبلّغ الـ HR', 'main', function () { self.commit({ P: one({ stopped: null }) }, 'رجع للشغل · ' + nm + bn + ' · اتبلّغ الـ HR'); }));
+      } else if (p.st === 'in' && p.yard != null && !mgrW(W)) {
+        // في الساحة الخارجية (المالك، 26 ديسمبر): لسه جوه أرض المصنع، بس برة صالة الإنتاج
+        wActs.push(act('رجع جوه المصنع', 'كان في الساحة ' + fmtDur(now - p.yard), 'main', function () { self.commit({ P: one({ yard: null, yards: (p.yards || []).concat([{ from: p.yard, to: now, dur: now - p.yard }]) }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'رجع من الساحة الخارجية · ' + nm + bn + ' · فضل برة ' + fmtDur(now - p.yard)); }));
       } else if (p.st === 'in' && permW(W) && now < E - 5 && !s.wMode) {
         var pm = (s.permits || {})[W.k], ok = pm && pm.st === 'اعتمد' && pm.outAt == null;
         var goOutP = function (txt, used) { var pp = Object.assign({}, s.permits); if (used) { pp[W.k] = Object.assign({}, pm, { outAt: now }); } self.commit({ P: one({ st: 'out', outAt: now }), permits: pp, wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, txt, true); };
@@ -658,6 +662,7 @@ class GateApp extends AppRuntime.View {
           wActs.push(act('انصراف', 'هيتسجل بدون إذن رئيسه · ' + why, 'bad', function () { goOutP('انصراف بدون إذن رئيسه · ' + nm + bn + ' · قبل الميعاد بـ ' + fmtDur(E - now) + ' · السبب: ' + why + ' · EVT-ATT-NOP → رئيسه، مدير الإدارة، الـ HR'); }));
         }
         wActs.push(act('خروج مؤقت بإذن', 'مشوار وراجع', 'warn', function () { self.setState({ wMode: 'tout' }); }));
+        wActs.push(act('في الساحة الخارجية', 'جوه أرض المصنع · برة الصالة', 'alt', function () { self.commit({ P: one({ yard: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'في الساحة الخارجية · ' + nm + bn + ' · من ' + hm(now)); }));
       } else if (p.st === 'in' && mgrW(W)) {
         // المديرين ورؤساء الأقسام: حضور وانصراف بس (المالك، 25 ديسمبر)
         if (!s.wMode) wActs.push(act('انصراف', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف · ' + nm + bn); }));
@@ -674,6 +679,7 @@ class GateApp extends AppRuntime.View {
           // البريك والصلاة بيتسجلوا من شاشة المشرفين والمهندسين (مش من الأمن)
           if (false) wActs.splice(0, 0, act('بريك أو صلاة', 'باقي من ساعة البريك ' + brkLeft + ' د · صلاة ' + prN + ' من ' + PRAY_N, 'alt', function () { self.setState({ wMode: 'brk' }); }));
           wActs.push(act('خروج مؤقت بإذن', 'مشوار وراجع', 'warn', function () { self.setState({ wMode: 'tout' }); }));
+          wActs.push(act('في الساحة الخارجية', 'جوه أرض المصنع · برة الصالة', 'alt', function () { self.commit({ P: one({ yard: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'في الساحة الخارجية · ' + nm + bn + ' · من ' + hm(now)); }));
         }
         var goOut = function (r, extra, txt) { self.commit({ P: one(Object.assign({ st: 'tout', toutAt: now, reason: r }, extra || {})), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, txt); };
         if (s.wMode === 'brk') toutReasons = [
@@ -744,7 +750,7 @@ class GateApp extends AppRuntime.View {
       s.agToday.forEach(function (a, i) { if (a.name === s.wAg) agIdx = i; });
       AGW = agIdx >= 0 ? s.agToday[agIdx] : null;
       agKnownRole = AGW ? AGW.role : (agRoleOf(s.agKnown, s.wAg) || 'إنتاج');
-      var agBack = { wAg: '', wMode: '' };
+      var agBack = s.wFrom === 'agency' ? { screen: 'agency', wBus: -1, wAg: '', wMode: '', wFrom: '' } : { wAg: '', wMode: '' };
       var agSet = function (patch) { var ag = s.agToday.slice(); ag[agIdx] = Object.assign({}, AGW, patch); return ag; };
       var an = s.wAg + ' (مكتب البراء · ' + agKnownRole + ')';
       wActs = []; wWarn = ''; toutReasons = [];
@@ -753,6 +759,9 @@ class GateApp extends AppRuntime.View {
         wActs.push(act('حضور', 'الساعة ' + hm(now), 'main', function () { self.commit(Object.assign({ agToday: s.agToday.concat([{ name: s.wAg, role: agKnownRole, arr: now, out: null }]) }, agBack), 'مكتب البراء · حضور ' + an + agLateTxt(now, now)); }));
       } else if (AGW.out != null) {
         wSt = { t: 'انصرف ' + hm(AGW.out), bg: '#F4F3EF', fg: '#5F5E58' };
+      } else if (AGW.yard != null) {
+        wSt = { t: 'في الساحة الخارجية من ' + hm(AGW.yard) + ' · بقاله ' + fmtDur(now - AGW.yard), bg: '#EAF1FB', fg: '#1D4E89' };
+        wActs.push(act('رجع جوه المصنع', 'كان في الساحة ' + fmtDur(now - AGW.yard), 'main', function () { self.commit(Object.assign({ agToday: agSet({ yard: null }) }, agBack), 'رجع من الساحة الخارجية · ' + an + ' · فضل برة ' + fmtDur(now - AGW.yard)); }));
       } else if (AGW.tout != null) {
         wSt = { t: 'برة بإذن من ' + hm(AGW.tout) + ' · بقاله ' + fmtDur(now - AGW.tout), bg: '#FDF0DC', fg: '#8A4500' };
         wActs.push(act('رجع من الإذن', 'الساعة ' + hm(now), 'main', function () { self.commit(Object.assign({ agToday: agSet({ tout: null }) }, agBack), 'رجوع من الإذن · ' + an + ' · كان برة ' + fmtDur(now - AGW.tout)); }));
@@ -761,6 +770,7 @@ class GateApp extends AppRuntime.View {
         if (s.wMode !== 'tout') {
           wActs.push(act('انصراف', 'الساعة ' + hm(now), 'main', function () { self.commit(Object.assign({ agToday: agSet({ out: now }) }, agBack), 'مكتب البراء · انصراف ' + an); }));
           wActs.push(act('خروج مؤقت بإذن', 'مشوار وراجع', 'warn', function () { self.setState({ wMode: 'tout' }); }));
+          wActs.push(act('في الساحة الخارجية', 'جوه أرض المصنع · برة الصالة', 'alt', function () { self.commit(Object.assign({ agToday: agSet({ yard: now }) }, agBack), 'في الساحة الخارجية · ' + an + ' · من ' + hm(now)); }));
         }
         toutReasons = TOUT_REASONS.map(function (r) { return { name: r, pick: function () { self.commit(Object.assign({ agToday: agSet({ tout: now, reason: r }) }, agBack), 'خروج بإذن · ' + an + ' · ' + r); } }; });
       }
@@ -782,9 +792,42 @@ class GateApp extends AppRuntime.View {
     });
     var agLateList = s.agToday.filter(function (a) { return agLateMin(a.arr, now) > 0; }), agLateSum = agLateList.reduce(function (t, a) { return t + agLateMin(a.arr, now); }, 0);
     var agRows = s.agToday.map(function (a, i) {
-      return { name: a.name, sub: a.role + ' · حضور ' + hm(a.arr) + (agLateMin(a.arr, now) > 0 ? ' · متأخر ' + fmtDur(agLateMin(a.arr, now)) : '') + (a.tout != null && a.out == null ? ' · برة بإذن من ' + hm(a.tout) : '') + (a.out != null ? ' · انصرف ' + hm(a.out) : '') + (a.isNew ? ' · أول مرة' : ''), canOut: a.out == null,
-        out: function () { var ag = s.agToday.slice(); ag[i] = Object.assign({}, a, { out: now }); self.commit({ agToday: ag }, 'مكتب البراء · انصراف ' + a.name, true); } };
+      return { name: a.name, sub: a.role + ' · حضور ' + hm(a.arr) + (agLateMin(a.arr, now) > 0 ? ' · متأخر ' + fmtDur(agLateMin(a.arr, now)) : '') + (a.tout != null && a.out == null ? ' · برة بإذن من ' + hm(a.tout) : '') + (a.yard != null && a.out == null ? ' · في الساحة من ' + hm(a.yard) : '') + (a.out != null ? ' · انصرف ' + hm(a.out) : '') + (a.isNew ? ' · أول مرة' : ''), canOut: a.out == null,
+        out: function () { var ag = s.agToday.slice(); ag[i] = Object.assign({}, a, { out: now }); self.commit({ agToday: ag }, 'مكتب البراء · انصراف ' + a.name, true); },
+        open: function () { self.setState({ screen: 'worker', wBus: -2, wAg: a.name, wK: -1, wMode: '', wFrom: 'agency', toast: '' }); } };
     });
+
+    // ===== «محتاج تسجيل» في الرئيسية (المالك، 26 ديسمبر): اللي برة بإذن، تأشيرات الانصراف، والزوار اللي جوه =====
+    var openW = function (w) { return function () { self.setState({ screen: 'worker', wBus: w.bus, wK: w.k, wAg: '', wMode: '', wFrom: 'bus', busSel: w.bus, toast: '' }); }; };
+    var noteOut = toutW.map(function (w) {
+      var p = P[w.k], dur = now - p.toutAt, bn = BUSES[w.bus].self ? '' : ' (عربية ' + BUSES[w.bus].name + ')';
+      return { name: w.name, sub: (BUSES[w.bus].self ? BUSES[w.bus].name : 'عربية ' + BUSES[w.bus].name) + ' · ' + p.reason + ' · من ' + hm(p.toutAt) + ' · بقاله ' + fmtDur(dur), label: 'رجع', bd: '#0E6B63', open: openW(w),
+        act: function () { var o = {}; o[w.k] = { st: 'in', toutAt: null, breaks: (p.breaks || []).concat([{ r: p.reason, why: '', from: p.toutAt, to: now, dur: dur, late: 0 }]) }; self.commit({ P: setPk(o) }, 'رجع من الإذن · ' + w.name + bn + ' · ' + fmtDur(dur)); } };
+    }).concat(s.agToday.map(function (a, i) { return { a: a, i: i }; }).filter(function (o) { return o.a.tout != null && o.a.out == null; }).map(function (o) {
+      var a = o.a;
+      return { name: a.name, sub: 'مكتب البراء · ' + a.reason + ' · من ' + hm(a.tout) + ' · بقاله ' + fmtDur(now - a.tout), label: 'رجع', bd: '#0E6B63',
+        open: function () { self.setState({ screen: 'worker', wBus: -2, wAg: a.name, wK: -1, wMode: '', wFrom: 'agency', toast: '' }); },
+        act: function () { var ag = s.agToday.slice(); ag[o.i] = Object.assign({}, a, { tout: null }); self.commit({ agToday: ag }, 'رجوع من الإذن · ' + a.name + ' (مكتب البراء) · ' + fmtDur(now - a.tout)); } };
+    }));
+    var noteVisa = Object.keys(s.permits || {}).map(function (k) { return s.permits[k]; }).filter(function (x) { return x.st === 'اعتمد' && x.outAt == null && P[x.k] && P[x.k].st === 'in'; }).map(function (x) {
+      var w = WORKERS[x.k];
+      return { name: w.name, sub: 'تأشيرة انصراف من ' + hm(x.from) + ' · ' + x.reason + ' · وافق ' + x.approver, label: 'انصرف', bd: '#1F6A34', open: openW(w),
+        act: function () { var o = {}; o[w.k] = { st: 'out', outAt: now }; var pp = Object.assign({}, s.permits); pp[w.k] = Object.assign({}, x, { outAt: now }); self.commit({ P: setPk(o), permits: pp }, 'انصراف بتأشيرة · ' + w.name + ' · ' + x.reason + ' · وافق ' + x.approver + ' · المعاد ' + hm(x.from) + ' · خرج ' + hm(now) + ' · EVT-ATT-XOUT → رئيسه، مدير الإدارة، الـ HR', true); } };
+    });
+    var noteYard = WORKERS.filter(function (w) { return P[w.k].st === 'in' && P[w.k].yard != null; }).map(function (w) {
+      var p = P[w.k];
+      return { name: w.name, sub: (BUSES[w.bus].self ? BUSES[w.bus].name : 'عربية ' + BUSES[w.bus].name) + ' · من ' + hm(p.yard) + ' · بقاله ' + fmtDur(now - p.yard), label: 'رجع جوه', bd: '#1D4E89', open: openW(w),
+        act: function () { var o = {}; o[w.k] = { yard: null, yards: (p.yards || []).concat([{ from: p.yard, to: now, dur: now - p.yard }]) }; self.commit({ P: setPk(o) }, 'رجع من الساحة الخارجية · ' + w.name + ' · فضل برة ' + fmtDur(now - p.yard)); } };
+    }).concat(s.agToday.map(function (a, i) { return { a: a, i: i }; }).filter(function (o) { return o.a.yard != null && o.a.out == null; }).map(function (o) {
+      var a = o.a;
+      return { name: a.name, sub: 'مكتب البراء · من ' + hm(a.yard) + ' · بقاله ' + fmtDur(now - a.yard), label: 'رجع جوه', bd: '#1D4E89',
+        open: function () { self.setState({ screen: 'worker', wBus: -2, wAg: a.name, wK: -1, wMode: '', wFrom: 'agency', toast: '' }); },
+        act: function () { var ag = s.agToday.slice(); ag[o.i] = Object.assign({}, a, { yard: null }); self.commit({ agToday: ag }, 'رجع من الساحة الخارجية · ' + a.name + ' (مكتب البراء) · فضل برة ' + fmtDur(now - a.yard)); } };
+    }));
+    var noteGroups = [];
+    if (noteOut.length) noteGroups.push({ title: 'برة بإذن ولسه ما رجعوش (' + noteOut.length + ')', rows: noteOut });
+    if (noteYard.length) noteGroups.push({ title: 'في الساحة الخارجية (' + noteYard.length + ')', rows: noteYard });
+    if (noteVisa.length) noteGroups.push({ title: 'معاهم تأشيرة انصراف (' + noteVisa.length + ')', rows: noteVisa });
 
     // ===== الزوار =====
     var visIn = s.visitors.filter(function (v) { return v.out == null; });
@@ -796,6 +839,7 @@ class GateApp extends AppRuntime.View {
         self.commit({ visitors: vs }, 'زائر خرج · ' + v.name + ' · فضل جوه ' + fmtDur(now - v.at));
       } };
     });
+    if (visInside.length) noteGroups.push({ title: 'زوار جوه المصنع (' + visInside.length + ')', rows: visInside.map(function (v) { return { name: v.name, sub: v.sub, label: 'خرج', bd: '#0E6B63', act: v.out, open: function () { self.setState({ screen: 'visitor', toast: '' }); } }; }) });
     var chipList = function (arr, curV, key) { return arr.map(function (x) { return Object.assign({ name: x, pick: function () { var o = { vErr: '' }; o[key] = x; self.setState(o); } }, sel(curV === x)); }); };
     var vMiss = function (ok) { return s.vErr && !ok ? '#B42318' : '#D9D7D0'; };
     var visPeople = visIn.reduce(function (a, v) { return a + v.n; }, 0);
@@ -936,6 +980,7 @@ class GateApp extends AppRuntime.View {
       if (s.wMode === 'chg') backStep = { to: 'السبب', patch: { wMode: 'why' } };
       else if (s.wMode === 'rest') backStep = { to: 'بريك ولا صلاة', patch: { wMode: 'brk' } };
       else if (s.wMode) backStep = { to: 'بيانات الموظف', patch: { wMode: '' } };
+      else if ((s.wK >= 0 || s.wAg) && s.wFrom === 'agency') backStep = { to: 'مكتب البراء', patch: { screen: 'agency', wBus: -1, wAg: '', wFrom: '' } };
       else if (s.wK >= 0 || s.wAg) backStep = s.wFrom === 'bus' ? { to: 'صفحة العربية', patch: { screen: 'bus', wK: -1, wAg: '', wFrom: '' } } : { to: 'قايمة الأسامي', patch: { wK: -1, wAg: '' } };
       else if (s.wBus !== -1) backStep = { to: 'العربيات', patch: { wBus: -1 } };
       else backStep = { to: 'الرئيسية', patch: homeP };
@@ -1104,6 +1149,7 @@ class GateApp extends AppRuntime.View {
       wShift: isAgBus && s.wAg ? 'وردية السادة: ' + hm(shiftStart('s', now)) + ' – ' + hm(shiftStart('s', now) + SHIFT_LEN) : W ? 'الوردية: ' + hm(shiftStart(W.g, now)) + ' – ' + hm(shiftStart(W.g, now) + SHIFT_LEN) : '',
       wStText: wSt.t, wStBg: wSt.bg, wStFg: wSt.fg, wWarn: wWarn, wActs: wActs, wToutMode: (!!W || !!(isAgBus && s.wAg)) && ['tout', 'brk', 'rest'].indexOf(s.wMode) >= 0, toutTitle: s.wMode === 'brk' ? 'بريك ولا صلاة؟' : s.wMode === 'rest' ? 'سبب الراحة الاستثنائية' : 'خارج ليه؟', toutNote: s.wMode === 'brk' ? 'البريك ساعة في اليوم في أي وقت، والمهم المجموع. والصلاة مرتين كل مرة ' + PRAY_MIN + ' دقايق. اللي يزيد بيتحسب تأخير.' : s.wMode === 'rest' ? 'الراحة الاستثنائية ما بتتخصمش من ساعة البريك، بس لازم سبب وبتتبلّغ للمشرف.' : 'الإذن لازم يكون من رئيسه المباشر. هيتسجل وقت الخروج ووقت الرجوع.', wModeBack: function () { self.setState({ wMode: s.wMode === 'rest' ? 'brk' : '' }); }, toutReasons: toutReasons, wChgMode: !!W && (s.wMode === 'chg' || s.wMode === 'why'), wChgTitle: s.wMode === 'chg' ? 'ورديته النهارده إيه؟' : 'جه لوحده ليه؟', chgOpts: chgOpts, wChgBack: function () { self.setState({ wMode: s.wMode === 'chg' ? 'why' : '' }); },
 
+      hasNotes: noteGroups.length > 0, noteGroups: noteGroups,
       hasVisInside: visInside.length > 0, visInside: visInside,
       vName: s.vName, setVName: function (e) { self.setState({ vName: toDig(e.target.value), vKnown: false, vErr: '' }); }, vNameBd: vMiss(!!s.vName.trim()),
       vOrgOpts: chipList(V_ORGS, s.vOrg, 'vOrg'), vHostOpts: chipList(V_HOSTS, s.vHost, 'vHost'),

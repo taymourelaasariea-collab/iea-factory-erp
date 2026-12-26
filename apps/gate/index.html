@@ -126,6 +126,24 @@
     </div>
   </sc-for>
 
+  <sc-if value="{{hasNotes}}" hint-placeholder-val="{{ false }}">
+    <div style="background: #FFFBF4; border: 2px solid #C26A00; border-radius: 22px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 17px; font-weight: 700; color: #8A4500; text-align: center">محتاج تسجيل</div>
+      <sc-for list="{{noteGroups}}" as="g" hint-placeholder-count="1">
+        <div style="font-size: 14px; font-weight: 700; color: #5F5E58; text-align: center">{{g.title}}</div>
+        <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
+          <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 14px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+            <button type="button" onClick="{{r.open}}" style="background: transparent; border: none; padding: 0; display: flex; flex-direction: column; gap: 1px; color: #1B1B18; flex: 1 1 auto">
+              <span style="font-size: 16px; font-weight: 700">{{r.name}}</span>
+              <span style="font-size: 12px; color: #5F5E58">{{r.sub}}</span>
+            </button>
+            <button type="button" onClick="{{r.act}}" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 2px solid {{r.bd}}; background: #FFFFFF; color: {{r.bd}}; font-size: 15px; font-weight: 700; white-space: nowrap">{{r.label}}</button>
+          </div>
+        </sc-for>
+      </sc-for>
+    </div>
+  </sc-if>
+
   <button type="button" onClick="{{goInside}}" style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; text-align: center; color: #1B1B18">
     <span style="font-size: 15px; color: #5F5E58; font-weight: 600; text-align: center">جوه المصنع دلوقتي</span>
     <span style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%">
@@ -160,11 +178,6 @@
       </button>
     </sc-for>
   </div>
-
-  <button type="button" onClick="{{goWorker}}" style="width: 100%; min-height: 72px; border-radius: 18px; border: 2px solid #0E6B63; background: #FFFFFF; color: #0E6B63; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
-    <span style="font-size: 20px; font-weight: 700">موظف لوحده</span>
-    <span style="font-size: 13px; font-weight: 500">جه من غير العربية · خروج بإذن · انصراف بدري</span>
-  </button>
 
   <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
     <button type="button" class="tile" onClick="{{goLate}}" style="border-color: {{lateTileBd}}">
@@ -369,10 +382,10 @@
   </sc-if>
   <sc-for list="{{agRows}}" as="r" hint-placeholder-count="3">
     <div style="background: #FFFFFF; border: 1px solid #E3E1DA; border-radius: 14px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px">
-      <div style="display: flex; flex-direction: column; gap: 1px">
+      <button type="button" onClick="{{r.open}}" style="background: transparent; border: none; padding: 0; display: flex; flex-direction: column; gap: 1px; color: #1B1B18; flex: 1 1 auto">
         <span style="font-size: 17px; font-weight: 700">{{r.name}}</span>
         <span style="font-size: 12px; color: #5F5E58">{{r.sub}}</span>
-      </div>
+      </button>
       <sc-if value="{{r.canOut}}" hint-placeholder-val="{{ true }}">
         <button type="button" onClick="{{r.out}}" style="height: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid #0E6B63; background: #FFFFFF; color: #0E6B63; font-size: 14px; font-weight: 700">انصرف</button>
       </sc-if>
