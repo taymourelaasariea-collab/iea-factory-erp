@@ -47,6 +47,7 @@ Seven buses. Ibrahim (Baltan) and El Roby serve the wafer shift and are due at 6
 - The person who files a request never approves it.
 - **Leave** (owner, 24 December 2026): everyone with an app requests their own leave in it; workers' leave is filed by their supervisor or engineer. Requests climb from the direct manager. The department manager is final for a worker's paid leave of up to one week. The general manager is final for everything else: unpaid or longer leave for workers, and all leave for mixers, supervisors, engineers, office staff and managers. No request may exceed the annual balance. See [leave](../processes/leave-and-penalties.md).
 - Early exit: mixers, supervisors and engineers must request a permit in their app before leaving ahead of the end of the shift. The department manager's approval is final and shows at the gate. Without it the gate records an exit without the boss's permission. Department managers are exempt.
+- Department heads and managers (the «إدارة ومهندسين» group except engineers, plus HR): the gate records only their arrival and departure. It offers them no temporary exit, no early-leave choices, and does not show their file (owner, 25 December 2026).
 
 ## Production
 

@@ -172,6 +172,14 @@ var DEPT_MGR = { 'الصيانة': 'متولي أبو رجب', 'الجودة': '
 var PLACE_SUP = { 'سادة 1': 'محمود عبد الحليم (مشرف المعاجن)', 'سادة 2': 'محمود عبد الحليم (مشرف المعاجن)', 'الويفر': 'محمود عبد الحليم (مشرف المعاجن)', 'غرفة التحضير': 'محمود عبد الحليم (مشرف المعاجن)', 'صالة التعبئة': 'فاطمة ناصر (مشرفة إنتاج وتعبئة الدور التاني)', 'تعبئة الويفر': 'سهام عبد العاطي «أم أحمد»', 'الإنتاج': 'م. إكرامي', 'الصيانة': 'متولي أبو رجب', 'المخازن': 'محمد عبد اللطيف', 'الدور الأرضي': 'هدير خالد', 'الجودة': 'هدير خالد', 'الأمن': 'ياسمين أشرف (الموارد البشرية)', 'النظافة': 'هدير خالد (مديرة الجودة · النضافة العامة)' };
 // «متوقف عن الحضور» للعمال بس: مش للمديرين والمهندسين والمشرفين والإداريين (المالك، 20 ديسمبر)
 function mgrGrp(bi) { return !!BUSES[bi].self && !BUSES[bi].stay; }
+// المديرين ورؤساء الأقسام (مجموعة «إدارة ومهندسين» وأي وظيفة مدير): الأمن بيسجل حضورهم وانصرافهم بس، من غير خروج بإذن ولا انصراف من غير إذن (المالك، 25 ديسمبر)
+// تأشيرة الانصراف (المالك، 25 ديسمبر): المهندسين والمشرفين ورؤساء الورديات والعجانين (ما عدا قطب وهدير وعطية)
+// بيطلبوا إذن انصراف من تطبيقهم، ولما مدير الإدارة يوافق بتظهر للأمن «تأشيرة انصراف» ويأكد بيها الانصراف.
+// من غير تأشيرة: الأمن يدوس «انصراف» ويتسجل انصراف بدون إذن رئيسه (مفيش طلب، أو الطلب ما اتوافقش من مدير الإدارة).
+var PERMIT_EXEMPT = ['م. أحمد قطب', 'هدير خالد', 'م. محمد عطية'];
+function permW(W) { return !!W && PERMIT_EXEMPT.indexOf(W.name) < 0 && !/^مساعد/.test(W.job) && /مهندس|نائب مدير الإنتاج|مشرف|رئيس وردية|عجان/.test(W.job); }
+function mgrW(W) { return !!W && !permW(W) && (mgrGrp(W.bus) || /^(مدير|مديرة)|الموارد البشرية/.test(W.job)); }
+function permApprover(W) { return /الجودة/.test(W.job) ? 'هدير خالد (مديرة الجودة)' : 'م. أحمد قطب (مدير الإنتاج)'; }
 function canStopW(W) { return !!W && !mgrGrp(W.bus) && !/مشرف|رئيس|أمين|مهندس|مدير|مسؤول|مسئول|محاسب/.test(W.job); }
 function supOf(W) { if (W.name === 'تيمور الأعصر') return '—'; if (/^(مدير|مديرة|مسؤولة)/.test(W.job)) return 'المدير العام (تيمور الأعصر)'; if (W.name === 'م. إكرامي') return 'م. أحمد قطب'; if (/^فني صيانة/.test(W.job)) return 'متولي أبو رجب (مدير الصيانة)'; if (/^مهندس/.test(W.job)) return 'م. إكرامي'; if (mgrGrp(W.bus)) return DEPT_MGR[W.place] || 'المدير العام'; if (W.name === 'رجب حامد') return 'ياسمين أشرف (الموارد البشرية)'; if (W.name === 'محمود سلومة' || W.name === 'محمود عبد الحليم') return 'م. إكرامي'; if (W.name === 'فاطمة ناصر' || /^سهام/.test(W.name)) return 'محمود سلومة (رئيس الوردية)'; if (W.name === 'رجب خليفة') return 'محمد نصر (أمين المخزن)'; return PLACE_SUP[W.place] || 'محمود سلومة (رئيس الوردية)'; }
 var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -438,6 +446,18 @@ class GateApp extends AppRuntime.View {
       log: log, toast: '', askOut: '', lastId: null,
       P: P, B: B, busSel: 0, busMode: '', draftAbs: {}, stay: {},
       wBus: -1, wK: -1, wMode: '',
+      permits: (function () {
+        // تأشيرات تجريبية لحد ما تطبيقات المشرفين والعجانين ومدير الإنتاج تبعتها (EVT-ATT-XOK)
+        var byName = function (n) { var w = WORKERS.filter(function (x) { return x.name === n; })[0]; return w ? w.k : -1; };
+        var L = [
+          { id: 'XP-1', name: 'م. أحمد خالد', from: 15 * 60, reason: 'ميعاد دكتور', st: 'اعتمد' },
+          { id: 'XP-2', name: 'محمود عبد الحليم', from: 16 * 60, reason: 'ظرف عائلي', st: 'مستني الموافقة' },
+          { id: 'XP-3', name: 'أدهم محمد عبد التواب', from: 13 * 60, reason: 'ظرف شخصي', st: 'اترفض', rej: 'ضغط شغل' }
+        ];
+        var o = {};
+        L.forEach(function (x) { var k = byName(x.name); if (k < 0) return; x.k = k; x.reqBy = WORKERS[k].name; x.approver = permApprover(WORKERS[k]); o[k] = x; });
+        return o;
+      })(),
       agToday: agToday, agReq: { 'إنتاج': 8, 'نظافة': 3, 'مخازن': 0 }, agKnown: AG_KNOWN.slice(), agRole: 'إنتاج', agName: '', agShot: false, agErr: '', wAg: '',
       visitors: [], expected: [{ name: 'مندوب مورد السكر', company: 'شركة السكر والتقطير', org: 'مورد', host: 'أحمد فاروق (المشتريات)', at: now + 80, done: false }],
       vName: '', vOrg: '', vHost: '', vN: 1, vShot: false, vErr: '',
@@ -626,6 +646,21 @@ class GateApp extends AppRuntime.View {
       if (p.stopped) {
         wWarn = 'متعلّم إنه متوقف عن الحضور من ' + p.stopped + '. لو رجع يشتغل دوس «رجع للشغل» وبعدين سجّل حضوره.';
         wActs.push(act('رجع للشغل', 'هيرجع لكشف عربيته وهيتبلّغ الـ HR', 'main', function () { self.commit({ P: one({ stopped: null }) }, 'رجع للشغل · ' + nm + bn + ' · اتبلّغ الـ HR'); }));
+      } else if (p.st === 'in' && permW(W) && now < E - 5 && !s.wMode) {
+        var pm = (s.permits || {})[W.k], ok = pm && pm.st === 'اعتمد' && pm.outAt == null;
+        var goOutP = function (txt, used) { var pp = Object.assign({}, s.permits); if (used) { pp[W.k] = Object.assign({}, pm, { outAt: now }); } self.commit({ P: one({ st: 'out', outAt: now }), permits: pp, wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, txt, true); };
+        if (ok) {
+          wWarn = '✓ معاه تأشيرة انصراف من ' + hm(pm.from) + ' · ' + pm.reason + ' · وافق عليها ' + pm.approver;
+          wActs.push(act('تأكيد الانصراف بالتأشيرة', 'الساعة ' + hm(now) + ' · قبل الميعاد بـ ' + fmtDur(E - now), 'main', function () { goOutP('انصراف بتأشيرة · ' + nm + bn + ' · ' + pm.reason + ' · وافق ' + pm.approver + ' · المعاد ' + hm(pm.from) + ' · خرج ' + hm(now) + ' · EVT-ATT-XOUT → رئيسه، مدير الإدارة، الـ HR', true); }));
+        } else {
+          var why = !pm || pm.st === 'اتلغى' || pm.outAt != null ? 'مفيش طلب إذن انصراف' : pm.st === 'اترفض' ? 'طلب الإذن اترفض من مدير الإدارة' + (pm.rej ? ' (' + pm.rej + ')' : '') : 'طلب الإذن لسه ما اتوافقش من مدير الإدارة';
+          wWarn = 'مفيش تأشيرة انصراف · ' + why + '. لو مشي هيتسجل انصراف بدون إذن رئيسه.';
+          wActs.push(act('انصراف', 'هيتسجل بدون إذن رئيسه · ' + why, 'bad', function () { goOutP('انصراف بدون إذن رئيسه · ' + nm + bn + ' · قبل الميعاد بـ ' + fmtDur(E - now) + ' · السبب: ' + why + ' · EVT-ATT-NOP → رئيسه، مدير الإدارة، الـ HR'); }));
+        }
+        wActs.push(act('خروج مؤقت بإذن', 'مشوار وراجع', 'warn', function () { self.setState({ wMode: 'tout' }); }));
+      } else if (p.st === 'in' && mgrW(W)) {
+        // المديرين ورؤساء الأقسام: حضور وانصراف بس (المالك، 25 ديسمبر)
+        if (!s.wMode) wActs.push(act('انصراف', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف · ' + nm + bn); }));
       } else if (p.st === 'in') {
         if (!s.wMode) {
           if (now < E - 5) {
@@ -956,7 +991,7 @@ class GateApp extends AppRuntime.View {
         self.commit({ P: np, screen: s.nwFrom, wBus: s.nwFrom === 'worker' ? nb : s.wBus, wK: -1, busSel: s.nwFrom === 'bus' ? nb : s.busSel, nwName: '', nwJob: -1, nwShot: false, nwErr: '' },
           (mgrGrp(nb) ? 'موظف جديد في المصنع · ' : 'عامل جديد · ') + n + ' · ' + j[0] + ' · ' + (BUSES[nb].self ? BUSES[nb].name : 'عربية ' + BUSES[nb].name) + ' · اتبعت للـ HR يأكد بياناته', false, { newK: k, bus: nb });
       },
-      hasFile: !!W && !s.wMode, fCode: W ? wCode(W.k) : '', fHasTiles: fTiles.length > 0, fTiles: fTiles, fGroups: fGroups,
+      hasFile: !!W && !s.wMode && !mgrW(W), // المديرين ورؤساء الأقسام: من غير ملف (المالك، 25 ديسمبر) fCode: W ? wCode(W.k) : '', fHasTiles: fTiles.length > 0, fTiles: fTiles, fGroups: fGroups,
       fTabs: tabs([{ k: 'now', n: 'الحضور' }, { k: 'leave', n: 'الإجازات' }, { k: 'pen', n: 'الجزاءات' }, { k: 'info', n: 'بياناته' }], fTab, 'fTab'),
       showNav: s.screen !== 'login', backTo: backTxt, backAria: ('رجوع ' + backTxt).trim(),
       goBack: function () { if (backStep) self.setState(Object.assign({ toast: '', askOut: '' }, backStep.patch)); },
@@ -1058,6 +1093,8 @@ class GateApp extends AppRuntime.View {
       agAllOut: function () { self.commit({ agToday: s.agToday.map(function (a) { return a.out == null ? Object.assign({}, a, { out: now }) : a; }) }, 'مكتب البراء · انصراف الكل (' + agIn.length + ')'); },
 
       wPickBus: s.wBus === -1 && !W, wPickName: (s.wBus >= 0 || (isAgBus && !s.wAg)) && !W, wHas: !!W || !!(isAgBus && s.wAg), wAgNew: isAgBus && !s.wAg, goAgNew: function () { self.setState({ screen: 'agency', agErr: '', toast: '' }); },
+      visaChips: Object.keys(s.permits || {}).map(function (k) { return s.permits[k]; }).filter(function (x) { return x.st === 'اعتمد' && x.outAt == null && P[x.k] && P[x.k].st === 'in'; }).map(function (x) { var w = WORKERS[x.k]; return { name: w.name + ' · من ' + hm(x.from), pick: function () { self.setState({ wBus: w.bus, wK: w.k, wAg: '', wMode: '' }); } }; }),
+      hasVisaChips: Object.keys(s.permits || {}).some(function (k) { var x = s.permits[k]; return x.st === 'اعتمد' && x.outAt == null && P[x.k] && P[x.k].st === 'in'; }),
       hasToutChips: toutW.length + agToutChips.length > 0, toutChips: toutW.map(function (w) { return { name: w.name, pick: function () { self.setState({ wBus: w.bus, wK: w.k, wAg: '', wMode: '' }); } }; }).concat(agToutChips),
       wBusOpts: BUSES.map(function (bs, i) { return { name: bs.name, pick: function () { self.setState({ wBus: i }); } }; }).concat([{ name: 'مكتب البراء', pick: function () { self.setState({ wBus: -2, wAg: '', wK: -1, wMode: '' }); } }]),
       wBusName: s.wBus >= 0 ? 'عربية ' + BUSES[s.wBus].name : isAgBus ? 'مكتب البراء' : '',

@@ -410,6 +410,14 @@
 <div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
   <h1 style="margin: 0; font-size: 26px; font-weight: 700">موظف لوحده</h1>
   <sc-if value="{{wPickBus}}" hint-placeholder-val="{{ true }}">
+    <sc-if value="{{hasVisaChips}}" hint-placeholder-val="{{ false }}">
+      <div class="lbl">تأشيرات انصراف النهارده</div>
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px">
+        <sc-for list="{{visaChips}}" as="m" hint-placeholder-count="1">
+          <button type="button" class="chip" onClick="{{m.pick}}" style="background: #E8F3EC; color: #1F6A34; border-color: #1F6A34">{{m.name}}</button>
+        </sc-for>
+      </div>
+    </sc-if>
     <sc-if value="{{hasToutChips}}" hint-placeholder-val="{{ false }}">
       <div class="lbl">برة بإذن ولسه ما رجعوش</div>
       <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px">

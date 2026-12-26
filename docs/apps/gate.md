@@ -54,5 +54,5 @@ Riders of three buses, worker history, known visitors and vehicles, and `prevLat
 1. Use server time and sign each event with the guard's account.
 2. Take and store photos; they are the evidence for charges. Decide how long to keep them.
 3. Send attendance to the mixer, HR and dashboard.
-4. Receive line and bus schedules from the production manager.
+4. Receive line and bus schedules from the production manager, and approved early-exit permits (`EVT-ATT-XOK`) from the department managers. The demo permits live in `state.permits`, keyed by worker; the gate sets `outAt` when it confirms the exit.
 5. Compute money on the server only.
