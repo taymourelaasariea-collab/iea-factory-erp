@@ -504,44 +504,60 @@ function lvOf(p) {
 }
 // ===== إذن الانصراف (المالك 25 ديسمبر 2026) · الجزء ده نفسه بالحرف في تطبيق العجان وتطبيق مدير الإنتاج ولوحة مدير الإدارة =====
 // العجانين والمشرفين والمهندسين لازم يطلبوا إذن قبل ما يمشوا بدري. الموافقة بتقف عند مدير الإدارة، وبعدها التأشيرة بتظهر عند الأمن.
-// مديرين الإدارات (م. أحمد قطب، هدير خالد، م. محمد عطية وباقي المديرين) مش محتاجين إذن. العمال ليهم نظامهم: إذن من رئيسهم
-// الطلب: { id, k: كود الشخص, name, job, from: ساعة الانصراف بالدقايق, reason, reqBy, approver, st, at, rej }
+// العامل كمان لازم له تأشيرة (المالك 26 ديسمبر): المشرف أو المهندس بيطلبها له من تطبيقه، ومدير إدارته بيوافق
+// مديرين الإدارات (م. أحمد قطب، هدير خالد، م. محمد عطية وباقي المديرين) مش محتاجين إذن
+// الطلب: { id, k: كود الشخص أو اسم العامل, up: [رؤساء العامل بالكود، آخرهم مدير الإدارة], name, job, from: ساعة الانصراف بالدقايق, reason, reqBy, approver, st, at, rej }
 var XP_WAIT = 'مستني الموافقة', XP_OK = 'اعتمد', XP_NO = 'اترفض', XP_OFF = 'اتلغى';
 var XP_WF = ['AK', 'AD', 'SH', 'EM', 'HM']; // ورديتهم ويفر 7 لـ 7، والباقي 7:30 لـ 7:30
 var XP_WHY = ['ظرف عائلي', 'ميعاد دكتور', 'تعبان', 'مصلحة حكومية', 'سبب تاني'], XP_REJ = ['ضغط شغل', 'مفيش بديل', 'يمشي في ميعاد تاني', 'يمشي آخر الوردية'];
-var XF0 = { from: -1, reason: '', note: '', err: '' };
+var XF0 = { g: 0, part: -1, who: '', from: -1, reason: '', note: '', err: '' };
 function xpNeeds(c) { var p = LV_STAFF[c]; return !!p && (p.k === 'mix' || (p.k === 'stf' && /مهندس|مشرف|رئيس وردية|نائب مدير/.test(p.job))); }
-function xpMgr(c) { var u = LV_STAFF[c].up; return u[u.length - 1]; }
+function xpUp(r) { return r.up || LV_STAFF[r.k].up; }
+function xpMgr(r) { var u = xpUp(typeof r === 'string' ? { k: r } : r); return u[u.length - 1]; }
+function xpClr(f) { return Object.assign({}, XF0, { g: f.g, part: f.part, who: f.who }); }
 function xpShift(c) { return XP_WF.indexOf(c) >= 0 ? [420, 1140] : [450, 1170]; }
 function xpHm(m) { var h = Math.floor(m / 60), x = m % 60; return (h % 12 || 12) + ':' + (x < 10 ? '0' : '') + x + (h < 12 ? ' ص' : ' م'); }
 // برة الوردية (تجربة بالليل مثلاً) بنعتبر الساعة 10:40 الصبح، زي خطة النهارده
 function xpNow(sh) { var d = new Date(), n = d.getHours() * 60 + d.getMinutes(); return n >= sh[0] && n < sh[1] ? n : 640; }
 function xpLive(r) { return r.st === XP_WAIT || r.st === XP_OK; }
 function xpEv(r) {
-  var boss = LV_STAFF[r.k].up[0], mgr = xpMgr(r.k);
-  return r.st === XP_OK ? { code: 'EVT-ATT-XOK', to: r.name + '، الأمن (رجب حامد)، الموارد البشرية (ياسمين أشرف)' }
-    : r.st === XP_NO ? { code: 'EVT-ATT-XNO', to: r.name } : { code: 'EVT-ATT-XRQ', to: (boss === mgr ? '' : lvMan(boss) + '، ') + lvMan(mgr) };
+  // العامل مالوش تطبيق، فالرد بيرجع للي طلب له
+  var boss = xpUp(r)[0], mgr = xpMgr(r), back = r.up ? r.reqBy + ' (يبلّغ ' + r.name + ')' : r.name;
+  return r.st === XP_OK ? { code: 'EVT-ATT-XOK', to: back + '، الأمن (رجب حامد)، الموارد البشرية (ياسمين أشرف)' }
+    : r.st === XP_NO ? { code: 'EVT-ATT-XNO', to: back } : { code: 'EVT-ATT-XRQ', to: (boss === mgr || LV_STAFF[boss].name === r.reqBy ? '' : lvMan(boss) + '، ') + lvMan(mgr) };
 }
 function xpDemo() {
-  return [['AK', 900, 'ميعاد دكتور', XP_OK, '9:20'], ['MH', 960, 'ظرف عائلي', XP_WAIT, '10:05'], ['AD', 780, 'ظرف شخصي', XP_NO, '9:40', 'ضغط شغل']].map(function (x, i) {
-    var p = LV_STAFF[x[0]]; return { id: i + 1, k: x[0], name: p.name, job: p.job, from: x[1], reason: x[2], reqBy: p.name, approver: LV_STAFF[xpMgr(x[0])].name, st: x[3], at: x[4], rej: x[5] || '' };
+  return [[{ name: 'زياد رضا كمال', job: 'عامل معجن' }, 1020, 'ظرف عائلي', XP_WAIT, '10:15'], [{ name: 'أمير تامر كمال', job: 'عامل معجن' }, 840, 'علاج', XP_OK, '9:55'],
+    ['AK', 900, 'ميعاد دكتور', XP_OK, '9:20'], ['MH', 960, 'ظرف عائلي', XP_WAIT, '10:05'], ['AD', 780, 'ظرف شخصي', XP_NO, '9:40', 'ضغط شغل']].map(function (x, i) {
+    var w = typeof x[0] !== 'string', p = w ? x[0] : LV_STAFF[x[0]], r = { id: i + 1, k: w ? p.name : x[0], name: p.name, job: p.job, from: x[1], reason: x[2], reqBy: w ? LV_STAFF.MH.name : p.name, approver: LV_STAFF.QT.name, st: x[3], at: x[4], rej: x[5] || '' };
+    if (w) r.up = ['MH', 'QT'];
+    return r;
   });
 }
-// شاشة الطلب: o = { me, list, shift, send(الطلبات الجديدة, النص, الحدث, مسح النموذج) }
+// العامل جاهز للاختيار: sh = ورديته، no = ليه مينفعش يتطلب له دلوقتي
+function xpWorker(p, sh, no) { return { k: p.name, name: p.name, job: p.job, up: p.up, sh: sh, no: no }; }
+// شاشة الطلب: o = { me, list, shift, workers: [عمال] أو [{ name, list }] متقسمين على مواقع، send(الطلبات الجديدة, النص, الحدث) }
 function xpForm(self, o) {
-  var f = self.state.xf, need = xpNeeds(o.me), sh = o.shift || xpShift(o.me), now = xpNow(sh), set = function (x) { self.setState({ xf: Object.assign({}, self.state.xf, { err: '' }, x) }); };
-  var mine = o.list.filter(function (r) { return r.k === o.me; }), live = mine.filter(xpLive)[0], last = mine[mine.length - 1];
-  var other = f.reason === 'سبب تاني', bad = f.from < 0 ? '' : f.from < now - 5 ? 'الساعة دي عدّت' : f.from >= sh[1] ? 'ده ميعاد انصرافك العادي (' + xpHm(sh[1]) + ')، مش محتاج إذن' : '';
+  var f = self.state.xf, me = LV_STAFF[o.me], ws = o.workers || [], split = !!ws[0] && !!ws[0].list, wk = f.g === 1 && ws.length > 0, wl = !wk ? [] : split ? (ws[f.part] || { list: [] }).list : ws;
+  var p = wk ? wl.filter(function (x) { return x.k === f.who; })[0] : { k: o.me, name: me.name, job: me.job, sh: o.shift || xpShift(o.me) };
+  var need = xpNeeds(o.me), sh = p ? p.sh : [450, 1170], now = xpNow(sh), set = function (x) { self.setState({ xf: Object.assign({}, self.state.xf, { err: '' }, x) }); };
+  var mine = o.list.filter(function (r) { return p && r.k === p.k; }), live = mine.filter(xpLive)[0], last = mine[mine.length - 1];
+  var other = f.reason === 'سبب تاني', bad = p && p.no ? p.no : f.from < 0 ? '' : f.from < now - 5 ? 'الساعة دي عدّت' : f.from >= sh[1] ? 'ده ميعاد ' + (wk ? 'انصرافه' : 'انصرافك') + ' العادي (' + xpHm(sh[1]) + ')، مش محتاج إذن' : '';
   var step = function (d) { return function () { var b = f.from < 0 ? now : f.from, n = d > 0 ? Math.floor(b / 15) * 15 + 15 : Math.ceil(b / 15) * 15 - 15; set({ from: Math.max(now, Math.min(sh[1], n)) }); }; };
   var miss = [f.from < 0 && 'الساعة', !f.reason && 'السبب', other && !f.note.trim() && 'تفاصيل السبب'].filter(Boolean), card = live || (last && last.st === XP_NO ? last : null);
-  var mgr = need ? LV_STAFF[xpMgr(o.me)].name : '';
+  var mgr = need && p ? LV_STAFF[xpMgr(p)].name : '';
   return {
-    need: need, open: need && !live, has: !!card,
-    title: !card ? '' : card.st === XP_OK ? 'تأشيرة انصراف' : 'طلبك النهارده', what: card ? 'الساعة ' + xpHm(card.from) + ' · ' + card.reason : '',
+    need: need, many: need && ws.length > 0, open: need && !!p && !live, has: !!card,
+    groups: ['لنفسي', 'لعامل'].map(function (n, i) { return Object.assign({ name: n, pick: function () { set(Object.assign({}, XF0, { g: i })); } }, sel(f.g === i)); }),
+    split: wk && split, parts: split ? ws.map(function (x, i) { return Object.assign({ name: x.name, pick: function () { set(Object.assign({}, XF0, { g: 1, part: i })); } }, sel(f.part === i)); }) : [],
+    pickW: wl.length > 0, people: wl.map(function (x) { return Object.assign({ name: x.name + ' · ' + x.job, pick: function () { set(Object.assign({}, XF0, { g: 1, part: f.part, who: x.k })); } }, sel(f.who === x.k)); }),
+    q: wk ? 'هيمشي الساعة كام؟' : 'هتمشي الساعة كام؟',
+    intro: wk ? 'العامل اللي محتاج يمشي قبل آخر الوردية بتطلب له الإذن من هنا الأول. من غيره الأمن بيسجلها «انصراف بدون إذن رئيسه».' : 'لو محتاج تمشي قبل آخر الوردية لازم تطلب إذن من هنا الأول. من غيره الأمن بيسجلها «انصراف بدون إذن رئيسه».',
+    title: !card ? '' : card.st === XP_OK ? 'تأشيرة انصراف' : wk ? 'طلب النهارده' : 'طلبك النهارده', what: card ? (wk ? card.name + ' · ' : '') + 'الساعة ' + xpHm(card.from) + ' · ' + card.reason : '',
     state: !card ? '' : card.st === XP_OK ? 'اعتمد · ' + card.approver : card.st === XP_NO ? 'اترفض · ' + card.rej : 'مستني موافقة ' + card.approver,
-    tip: !card ? '' : card.st === XP_OK ? 'التأشيرة ظهرت عند الأمن. عدّي على البوابة، والأمن هيأكد انصرافك.' : 'لو مشيت دلوقتي الأمن هيسجلها «انصراف بدون إذن رئيسه».',
+    tip: !card ? '' : card.st === XP_OK ? wk ? 'التأشيرة ظهرت عند الأمن. بلّغ العامل يعدّي على البوابة، والأمن هيأكد انصرافه.' : 'التأشيرة ظهرت عند الأمن. عدّي على البوابة، والأمن هيأكد انصرافك.' : (wk ? 'لو مشي' : 'لو مشيت') + ' دلوقتي الأمن هيسجلها «انصراف بدون إذن رئيسه».',
     bg: !card ? '' : card.st === XP_OK ? '#E8F3EC' : card.st === XP_NO ? '#FBE6E3' : '#FDF0DC', fg: !card ? '' : card.st === XP_OK ? '#1F6A34' : card.st === XP_NO ? '#A11E14' : '#8A4500',
-    canOff: !!live, off: function () { var n = Object.assign({}, live, { st: XP_OFF }); o.send(o.list.map(function (r) { return r.id === n.id ? n : r; }), 'إذن الانصراف الساعة ' + xpHm(n.from) + ' اتلغى · ' + n.name, { code: 'EVT-ATT-XRQ', to: xpEv(n).to + (live.st === XP_OK ? '، الأمن (رجب حامد)' : '') }); },
+    canOff: !!live && (!wk || live.reqBy === me.name), offName: wk ? 'الغي الطلب، مش هيمشي بدري' : 'الغي الطلب، مش همشي بدري', off: function () { var n = Object.assign({}, live, { st: XP_OFF }); o.send(o.list.map(function (r) { return r.id === n.id ? n : r; }), 'إذن الانصراف الساعة ' + xpHm(n.from) + ' اتلغى · ' + n.name, { code: 'EVT-ATT-XRQ', to: xpEv(n).to + (live.st === XP_OK ? '، الأمن (رجب حامد)' : '') }); },
     times: [['دلوقتي', 0], ['بعد ساعة', 60], ['بعد ساعتين', 120]].map(function (t) { var v = now + t[1]; return Object.assign({ name: t[0], pick: function () { set({ from: v }); } }, sel(f.from === v)); }),
     at: f.from < 0 ? 'اختار الساعة' : xpHm(f.from), plus: step(1), minus: step(-1),
     whys: XP_WHY.map(function (w) { return Object.assign({ name: w, pick: function () { set({ reason: w }); } }, sel(f.reason === w)); }),
@@ -551,7 +567,8 @@ function xpForm(self, o) {
     send: function () {
       if (bad) { set({ err: 'مايتبعتش: ' + bad }); return; }
       if (miss.length) { set({ err: 'ناقص: ' + miss.join(' و') }); return; }
-      var p = LV_STAFF[o.me], r = { id: Date.now(), k: o.me, name: p.name, job: p.job, from: f.from, reason: other ? f.note.trim() : f.reason, reqBy: p.name, approver: mgr, st: XP_WAIT, at: clock(), rej: '' };
+      var r = { id: Date.now(), k: p.k, name: p.name, job: p.job, from: f.from, reason: other ? f.note.trim() : f.reason, reqBy: me.name, approver: mgr, st: XP_WAIT, at: xpHm(new Date().getHours() * 60 + new Date().getMinutes()), rej: '' };
+      if (wk) r.up = p.up;
       o.send(o.list.concat([r]), 'طلب إذن انصراف الساعة ' + xpHm(r.from) + ' · ' + r.name + ' · ' + r.reason, xpEv(r));
     }
   };
@@ -561,7 +578,7 @@ function xpCard(self, r, act, by, list, send) {
   var c = r.st === XP_OK ? ['#E8F3EC', '#1F6A34'] : r.st === XP_NO ? ['#FBE6E3', '#A11E14'] : r.st === XP_OFF ? ['#EFEDE7', '#5F5E58'] : ['#FDF0DC', '#8A4500'];
   var put = function (x, t) { var n = Object.assign({}, r, x, { approver: by }); send(list.map(function (y) { return y.id === r.id ? n : y; }), t + ' انصراف ' + r.name + ' الساعة ' + xpHm(r.from), xpEv(n)); };
   return {
-    who: r.name, job: r.job, what: 'عايز يمشي الساعة ' + xpHm(r.from), why: 'السبب: ' + r.reason + ' · اتطلب ' + r.at,
+    who: r.name, job: r.job, what: 'عايز يمشي الساعة ' + xpHm(r.from), why: 'السبب: ' + r.reason + ' · ' + (r.up ? 'طلبه له ' + r.reqBy + ' ' : 'اتطلب ') + r.at,
     state: act ? 'مستني موافقتك' : r.st === XP_WAIT ? 'مستني موافقة ' + r.approver : r.st === XP_OK ? 'اعتمد · ' + r.approver + ' · التأشيرة عند الأمن' : r.st === XP_NO ? 'اترفض · ' + r.rej : r.st,
     sbg: c[0], sfg: c[1], bd: act ? '#C26A00' : '#E3E1DA', open: act,
     ok: function () { put({ st: XP_OK }, 'اعتمد إذن'); }, no: function () { self.setState({ xpRej: self.state.xpRej === r.id ? 0 : r.id }); }, rejecting: act && self.state.xpRej === r.id,
@@ -734,8 +751,9 @@ class ProductionManagerApp extends AppRuntime.View {
     };
     var newLv = s.lvReqs.filter(lvAct).length;
     // ===== إذن الانصراف: القرار عند م. أحمد قطب، وم. إكرامي بداله لو مش موجود، بس مش على طلب نفسه =====
-    var xpAct = function (r) { return r.st === XP_WAIT && r.k !== lvMe; };
-    var xpSend = function (l, text, ev) { self.commit({ xps: l, xf: XF0, xpRej: 0 }, text, ev); };
+    var xpAct = function (r) { return r.st === XP_WAIT && r.k !== lvMe && (lvMe === 'QT' || r.reqBy !== LV_STAFF[lvMe].name); };
+    var xpSend = function (l, text, ev) { self.commit({ xps: l, xf: xpClr(s.xf), xpRej: 0 }, text, ev); };
+    var xpWf = function (st) { return /^(WF|PK-W)/.test(st) ? [420, 1140] : [450, 1170]; };
     var xpBy = lvMe === 'EK' ? 'م. إكرامي (بدل م. أحمد قطب)' : LV_STAFF.QT.name, newXp = s.xps.filter(xpAct).length;
     var newPn = s.pens.filter(function (r) { return r.kind !== 'done' && r.state === 'new'; }).length;
     var newBrk = s.brkProps.filter(function (r) { return r.state === 'new'; }).length;
@@ -1542,7 +1560,9 @@ class ProductionManagerApp extends AppRuntime.View {
       // الإجازات
       isXp: s.screen === 'xp', xpN: String(newXp), xpNone: !newXp, xpIn: s.xps.filter(xpAct).map(function (r) { return xpCard(self, r, true, xpBy, s.xps, xpSend); }),
       xpHas: s.xps.some(function (r) { return !xpAct(r) && r.k !== lvMe; }), xpList: s.xps.filter(function (r) { return !xpAct(r) && r.k !== lvMe; }).reverse().map(function (r) { return xpCard(self, r, false, '', s.xps, null); }),
-      xf: xpForm(self, { me: lvMe, list: s.xps, send: xpSend }),
+      xf: xpForm(self, { me: lvMe, list: s.xps, send: xpSend, workers: lvMe !== 'EK' ? [] : ST_ORDER.map(function (st) {
+        return { name: stName(st), list: inSt(st).filter(function (x) { return !x.temp; }).map(function (x) { var q = lvOf(x); return q.k !== 'wrk' ? null : xpWorker(q, xpWf(st), x.att === 'غايب' ? 'غايب النهارده' : x.att === 'إجازة' ? 'في إجازة النهارده' : ''); }).filter(Boolean) };
+      }).filter(function (g) { return g.list.length; }) }),
       isLv: s.screen === 'lv', lvTabs: tab([['in', 'مستنية موافقتك · ' + lvIn.length], ['new', 'اطلب إجازة'], ['all', 'متابعة الطلبات']], s.lvTab, 'lvTab'),
       lvTabIn: s.lvTab === 'in', lvTabNew: s.lvTab === 'new', lvTabAll: s.lvTab === 'all', lvIn: lvIn, lvNone: lvIn.length === 0, lvAll: lvAll,
       lf: lvForm(self, { me: lvMe, groups: lvGroups, leaves: s.lvReqs, crowd: lvCrowd, send: function (r, p, text, ev) {

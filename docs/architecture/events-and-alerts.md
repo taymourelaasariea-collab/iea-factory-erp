@@ -14,8 +14,8 @@ New → seen → in progress → closed. The first specialist to open it is show
 | --- | --- | --- | --- |
 | `EVT-ATT-ABS` | Absence or lateness | Gate, mixer | Mixer. The gate describes it in words, without the code |
 | `EVT-ATT-BRK` | Break or prayer over the limit | Mixer, supervisor | Mixer |
-| `EVT-ATT-NOP` | Worker left the station without permission (sent again on return with the time out), or a mixer, supervisor or engineer left the factory early without an approved exit permit | Mixer, any hall supervisor, gate | Mixer, gate |
-| `EVT-ATT-XRQ` | Early-exit permit requested; direct boss is informed, department manager decides | Mixer, supervisor, engineer | Mixer, production manager |
+| `EVT-ATT-NOP` | Worker left the station without permission (sent again on return with the time out), or anyone below department manager (workers included) left the factory early without an approved exit permit | Mixer, any hall supervisor, gate | Mixer, gate |
+| `EVT-ATT-XRQ` | Early-exit permit requested; direct boss is informed, department manager decides | Mixer, supervisor, engineer; for a worker, their supervisor or engineer | Mixer, production manager |
 | `EVT-ATT-XOK` | Exit permit approved; shown at the gate as a visa, copied to HR | Department manager | Production manager, manager board |
 | `EVT-ATT-XNO` | Exit permit refused, with the reason | Department manager | Production manager, manager board |
 | `EVT-ATT-XOUT` | Gate confirmed an exit with an approved permit | Gate | Gate |

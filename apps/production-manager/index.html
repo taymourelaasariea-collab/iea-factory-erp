@@ -363,7 +363,7 @@
 <sc-if value="{{isXp}}" hint-placeholder-val="{{ false }}">
 <div style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
   <div style="font-size: 24px; font-weight: 700">إذن الانصراف</div>
-  <div style="font-size: 13px; color: #5F5E58">العجان أو المشرف أو المهندس اللي عايز يمشي قبل آخر الوردية. موافقتك نهائية، وبعدها التأشيرة بتظهر عند الأمن. من غيرها الأمن بيسجلها «انصراف بدون إذن رئيسه».</div>
+  <div style="font-size: 13px; color: #5F5E58">أي حد عايز يمشي قبل آخر الوردية. العجان والمشرف والمهندس بيطلبوا لنفسهم، والعامل بيطلب له مشرفه أو مهندسه. موافقتك نهائية، وبعدها التأشيرة بتظهر عند الأمن. من غيرها الأمن بيسجلها «انصراف بدون إذن رئيسه».</div>
     <div style="font-size: 17px; font-weight: 700; color: #8A4500">مستنية موافقتك · {{xpN}}</div>
   <sc-if value="{{xpNone}}" hint-placeholder-val="{{ false }}"><div style="font-size: 15px; font-weight: 600; color: #1F6A34">مفيش طلبات مستنية موافقتك</div></sc-if>
     <sc-for list="{{xpIn}}" as="r" hint-placeholder-count="1">
@@ -391,7 +391,31 @@
     </sc-for>
   <sc-if value="{{xf.need}}" hint-placeholder-val="{{ false }}">
     <div style="border-top: 1px solid #D9D7D0"></div>
-    <div style="font-size: 17px; font-weight: 700; color: #1B1B18">إذن انصراف لنفسك</div>
+    <div style="font-size: 17px; font-weight: 700; color: #1B1B18">اطلب إذن انصراف</div>
+    <sc-if value="{{xf.many}}" hint-placeholder-val="{{ false }}">
+      <div style="font-size: 17px; font-weight: 700">الإذن لمين؟</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{xf.groups}}" as="o" hint-placeholder-count="3">
+          <button type="button" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="min-height: 48px; border-radius: 14px; border: 2px solid {{o.bd}}; padding: 4px 6px; font-size: 15px; font-weight: 600; font-family: inherit; background: {{o.bg}}; color: {{o.fg}}">{{o.name}}</button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{xf.split}}" hint-placeholder-val="{{ false }}">
+      <div style="font-size: 17px; font-weight: 700">في أنهي موقع؟</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{xf.parts}}" as="o" hint-placeholder-count="3">
+          <button type="button" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="min-height: 48px; border-radius: 14px; border: 2px solid {{o.bd}}; padding: 4px 6px; font-size: 15px; font-weight: 600; font-family: inherit; background: {{o.bg}}; color: {{o.fg}}">{{o.name}}</button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{xf.pickW}}" hint-placeholder-val="{{ false }}">
+      <div style="font-size: 17px; font-weight: 700">مين العامل؟</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{xf.people}}" as="o" hint-placeholder-count="3">
+          <button type="button" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="min-height: 48px; border-radius: 14px; border: 2px solid {{o.bd}}; padding: 4px 6px; font-size: 15px; font-weight: 600; font-family: inherit; background: {{o.bg}}; color: {{o.fg}}">{{o.name}}</button>
+        </sc-for>
+      </div>
+    </sc-if>
     <sc-if value="{{xf.has}}" hint-placeholder-val="{{ false }}">
       <div role="status" style="background: {{xf.bg}}; color: {{xf.fg}}; border: 2px solid {{xf.fg}}; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
         <div style="font-size: 20px; font-weight: 700">{{xf.title}}</div>
@@ -399,11 +423,11 @@
         <div style="font-size: 15px; font-weight: 700">{{xf.state}}</div>
         <div style="font-size: 14px">{{xf.tip}}</div>
       </div>
-      <sc-if value="{{xf.canOff}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{xf.off}}" style="min-height: 52px; border-radius: 14px; border: 2px solid #E7B4AE; background: #FFFFFF; color: #A11E14; font-size: 16px; font-weight: 700; font-family: inherit">الغي الطلب، مش همشي بدري</button></sc-if>
+      <sc-if value="{{xf.canOff}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{xf.off}}" style="min-height: 52px; border-radius: 14px; border: 2px solid #E7B4AE; background: #FFFFFF; color: #A11E14; font-size: 16px; font-weight: 700; font-family: inherit">{{xf.offName}}</button></sc-if>
     </sc-if>
     <sc-if value="{{xf.open}}" hint-placeholder-val="{{ true }}">
-      <div style="background: #E6F2F0; color: #0E6B63; border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600">لو محتاج تمشي قبل آخر الوردية لازم تطلب إذن من هنا الأول. من غيره الأمن بيسجلها «انصراف بدون إذن رئيسه».</div>
-      <div style="font-size: 17px; font-weight: 700">هتمشي الساعة كام؟</div>
+      <div style="background: #E6F2F0; color: #0E6B63; border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600">{{xf.intro}}</div>
+      <div style="font-size: 17px; font-weight: 700">{{xf.q}}</div>
       <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
         <sc-for list="{{xf.times}}" as="o" hint-placeholder-count="3">
           <button type="button" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="min-height: 48px; border-radius: 14px; border: 2px solid {{o.bd}}; padding: 4px 6px; font-size: 15px; font-weight: 600; font-family: inherit; background: {{o.bg}}; color: {{o.fg}}">{{o.name}}</button>
