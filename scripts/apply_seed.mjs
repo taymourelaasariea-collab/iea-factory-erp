@@ -185,8 +185,16 @@ async function main() {
   const personRows = await select('people', 'id,code');
   const personMap = Object.fromEntries(personRows.map((r) => [r.code, r.id]));
   const since = today();
+
+  // Fetch existing active assignments to avoid creating duplicates.
+  // The DB now enforces one active row per (bus_id, person_id) via a unique
+  // partial index (until IS NULL), so inserting a duplicate would fail.
+  const existingActive = await select('bus_riders', 'bus_id,person_id', { until: 'is.null' });
+  const activeSet = new Set(existingActive.map((r) => `${r.bus_id}|${r.person_id}`));
+
   const riders = [];
   const skipped = [];
+  const alreadyActive = [];
   for (const r of ridersRaw) {
     const bus_id = busMap[r.bus_code];
     const person_id = personMap[r.person_code];
@@ -194,10 +202,15 @@ async function main() {
       skipped.push(`${r.person_code}@${r.bus_code}`);
       continue;
     }
+    if (activeSet.has(`${bus_id}|${person_id}`)) {
+      alreadyActive.push(`${r.person_code}@${r.bus_code}`);
+      continue;
+    }
     riders.push({ bus_id, person_id, since, admin_note: r.admin_note ?? null });
   }
-  await upsert('bus_riders', riders, 'bus_id,person_id,since');
-  log(`  ${riders.length} rows upserted` + (skipped.length ? ` (${skipped.length} skipped: ${skipped.slice(0, 3).join(', ')}...)` : ''));
+  if (riders.length) await upsert('bus_riders', riders, 'bus_id,person_id,since');
+  log(`  ${riders.length} inserted, ${alreadyActive.length} already active (skipped)` +
+      (skipped.length ? `, ${skipped.length} unresolved: ${skipped.slice(0, 3).join(', ')}...` : ''));
 
   log(`→ agency_workers`);
   const agencyWorkers = readJson('agency_workers.json');

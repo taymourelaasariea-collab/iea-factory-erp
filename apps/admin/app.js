@@ -307,7 +307,7 @@ class AdminApp extends AppRuntime.View {
       Sink.update('people', 'id=eq.' + pd.row.id, clean).then(function () {
         // PIN change if the manager typed a new PIN
         if (pd.showPinField && pd.pinInput && pd.pinInput.length === 5) {
-          return Sink.rpc('set_person_pin', { person_code: pd.row.code, pin_plain: pd.pinInput });
+          return Sink.rpc('manager_set_person_pin', { person_code: pd.row.code, pin_plain: pd.pinInput });
         }
       }).then(function () {
         // Sync bus_riders if the bus_id changed
@@ -320,7 +320,7 @@ class AdminApp extends AppRuntime.View {
       Sink.insert('people', clean).then(function (row) {
         createdId = row && row.id;
         if (pd.pinInput && pd.pinInput.length === 5) {
-          return Sink.rpc('set_person_pin', { person_code: clean.code, pin_plain: pd.pinInput });
+          return Sink.rpc('manager_set_person_pin', { person_code: clean.code, pin_plain: pd.pinInput });
         }
       }).then(function () {
         // On create, seed a bus_riders row if a bus was picked
