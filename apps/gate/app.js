@@ -970,14 +970,14 @@ class GateApp extends AppRuntime.View {
           if (now < E - 5) {
             wWarn = 'لسه بدري على ميعاد الانصراف (' + hm(E) + ') · فاضل ' + fmtDur(E - now) + '. معاه تأشيرة خروج؟';
             if (isManagerKind(W) || !needsVisa(W)) {
-              wActs.push(act('انصراف بإذن من رئيسه', 'هيتسجل انصراف بدري بإذن', 'alt', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري بإذن · ' + nm + bn + ' · قبل الميعاد بـ ' + fmtDur(E - now), false, { code: 'EVT-ATT-OUT', payload: Object.assign(payloadPerson(W.k), { out_min: now, permission: true, early_by_min: E - now }) }); }));
-              wActs.push(act('انصراف من غير إذن', 'هيتبلّغ رئيسه والـ HR', 'bad', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري من غير إذن · ' + nm + bn + ' · اتبلّغ رئيسه والـ HR', false, { code: 'EVT-ATT-OUT', payload: Object.assign(payloadPerson(W.k), { out_min: now, permission: false, early_by_min: E - now }) }); }));
+              wActs.push(act('انصراف بإذن من رئيسه', 'هيتسجل انصراف بدري بإذن', 'alt', function () { self.commit({ P: one({ st: 'out', outAt: now }), wMode: '' }, 'انصراف بدري بإذن · ' + nm + bn + ' · قبل الميعاد بـ ' + fmtDur(E - now), false, { code: 'EVT-ATT-OUT', payload: Object.assign(payloadPerson(W.k), { out_min: now, permission: true, early_by_min: E - now }) }); }));
+              wActs.push(act('انصراف من غير إذن', 'هيتبلّغ رئيسه والـ HR', 'bad', function () { self.commit({ P: one({ st: 'out', outAt: now }), wMode: '' }, 'انصراف بدري من غير إذن · ' + nm + bn + ' · اتبلّغ رئيسه والـ HR', false, { code: 'EVT-ATT-OUT', payload: Object.assign(payloadPerson(W.k), { out_min: now, permission: false, early_by_min: E - now }) }); }));
             } else {
-              wActs.push(act('معاه تأشيرة', 'انصراف بدري بتأشيرة خروج', 'alt', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري معاه تأشيرة · ' + nm + bn + ' · قبل الميعاد بـ ' + fmtDur(E - now), false, { code: 'EVT-ATT-OUT-VISA', payload: Object.assign(payloadPerson(W.k), { out_min: now, early_by_min: E - now }) }); }));
-              wActs.push(act('من غير تأشيرة', 'هيتبلّغ رئيسه والـ HR', 'bad', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري من غير تأشيرة · ' + nm + bn + ' · اتبلّغ رئيسه والـ HR', false, { code: 'EVT-ATT-OUT-NOVISA', payload: Object.assign(payloadPerson(W.k), { out_min: now, early_by_min: E - now }) }); }));
+              wActs.push(act('معاه تأشيرة', 'انصراف بدري بتأشيرة خروج', 'alt', function () { self.commit({ P: one({ st: 'out', outAt: now }), wMode: '' }, 'انصراف بدري معاه تأشيرة · ' + nm + bn + ' · قبل الميعاد بـ ' + fmtDur(E - now), false, { code: 'EVT-ATT-OUT-VISA', payload: Object.assign(payloadPerson(W.k), { out_min: now, early_by_min: E - now }) }); }));
+              wActs.push(act('من غير تأشيرة', 'هيتبلّغ رئيسه والـ HR', 'bad', function () { self.commit({ P: one({ st: 'out', outAt: now }), wMode: '' }, 'انصراف بدري من غير تأشيرة · ' + nm + bn + ' · اتبلّغ رئيسه والـ HR', false, { code: 'EVT-ATT-OUT-NOVISA', payload: Object.assign(payloadPerson(W.k), { out_min: now, early_by_min: E - now }) }); }));
             }
           } else {
-            wActs.push(act('انصراف', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف لوحده · ' + nm + bn, false, { code: 'EVT-ATT-OUT', payload: Object.assign(payloadPerson(W.k), { out_min: now, permission: true }) }); }));
+            wActs.push(act('انصراف', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'out', outAt: now }), wMode: '' }, 'انصراف لوحده · ' + nm + bn, false, { code: 'EVT-ATT-OUT', payload: Object.assign(payloadPerson(W.k), { out_min: now, permission: true }) }); }));
           }
           var brkLeft = Math.max(0, BRK_TOTAL - (p.brk || 0)), prN = p.pray || 0;
           // البريك والصلاة بيتسجلوا من شاشة المشرفين والمهندسين (مش من الأمن)
@@ -985,14 +985,14 @@ class GateApp extends AppRuntime.View {
           wActs.push(act('خروج مؤقت بإذن', 'مشوار وراجع', 'warn', function () { self.setState({ wMode: 'tout' }); }));
           wActs.push(act('نقل للساحة الخارجية', 'جوه المصنع بس في الساحة', 'alt', function () { self.commit({ P: one({ st: 'yard', yardAt: now }) }, 'نقل للساحة الخارجية · ' + nm + bn, false, { code: 'EVT-ATT-YARD-OUT', payload: Object.assign(payloadPerson(W.k), { out_min: now }) }); }));
         }
-        var goOut = function (r, extra, txt) { self.commit({ P: one(Object.assign({ st: 'tout', toutAt: now, reason: r }, extra || {})), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, txt, false, { code: 'EVT-ATT-BRK', payload: Object.assign(payloadPerson(W.k), { kind: r === 'بريك' ? 'break' : r === 'صلاة' ? 'prayer' : r === 'راحة استثنائية' ? 'rest' : 'permission', reason: r, out_min: now, rest_why: (extra && extra.restWhy) || null }) }); };
+        var goOut = function (r, extra, txt) { self.commit({ P: one(Object.assign({ st: 'tout', toutAt: now, reason: r }, extra || {})), wMode: '' }, txt, false, { code: 'EVT-ATT-BRK', payload: Object.assign(payloadPerson(W.k), { kind: r === 'بريك' ? 'break' : r === 'صلاة' ? 'prayer' : r === 'راحة استثنائية' ? 'rest' : 'permission', reason: r, out_min: now, rest_why: (extra && extra.restWhy) || null }) }); };
         if (s.wMode === 'brk') toutReasons = [
           { name: 'بريك · باقي ' + Math.max(0, BRK_TOTAL - (p.brk || 0)) + ' د', pick: function () { goOut('بريك', null, 'بريك · ' + nm + bn + ' · باقيله ' + Math.max(0, BRK_TOTAL - (p.brk || 0)) + ' د من الساعة'); } },
           { name: 'صلاة · ' + PRAY_MIN + ' د', pick: function () { goOut('صلاة', null, 'صلاة · ' + nm + bn + ' · رقم ' + ((p.pray || 0) + 1) + ' النهارده'); } },
           { name: 'راحة استثنائية (بسبب)', pick: function () { self.setState({ wMode: 'rest' }); } }
         ];
         else if (s.wMode === 'rest') toutReasons = REST_REASONS.map(function (r) { return { name: r, pick: function () { goOut('راحة استثنائية', { restWhy: r }, 'راحة استثنائية · ' + nm + bn + ' · السبب: ' + r + ' · اتبلّغ المشرف'); } }; });
-        else toutReasons = TOUT_REASONS.map(function (r) { return { name: r, pick: function () { self.commit({ P: one({ st: 'tout', toutAt: now, reason: r }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'خروج بإذن · ' + nm + bn + ' · ' + r, false, { code: 'EVT-ATT-BRK', payload: Object.assign(payloadPerson(W.k), { kind: 'permission', reason: r, out_min: now }) }); } }; });
+        else toutReasons = TOUT_REASONS.map(function (r) { return { name: r, pick: function () { self.commit({ P: one({ st: 'tout', toutAt: now, reason: r }), wMode: '' }, 'خروج بإذن · ' + nm + bn + ' · ' + r, false, { code: 'EVT-ATT-BRK', payload: Object.assign(payloadPerson(W.k), { kind: 'permission', reason: r, out_min: now }) }); } }; });
       } else if (p.st === 'tout') {
         var dur = now - p.toutAt, isBrk = BRK_KINDS.indexOf(p.reason) >= 0;
         var brkNow = (p.brk || 0) + (p.reason === 'بريك' ? dur : 0);
@@ -1010,14 +1010,14 @@ class GateApp extends AppRuntime.View {
           if (p.reason === 'صلاة' && !prayExtra) patch.pray = (p.pray || 0) + 1;
           if (p.reason === 'راحة استثنائية') patch.rest = (p.rest || 0) + dur;
           if (addLate) patch.brkLate = (p.brkLate || 0) + addLate;
-          self.commit({ P: one(patch), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' },
+          self.commit({ P: one(patch), wMode: '' },
             'رجع من ' + (isBrk ? p.reason : 'الإذن') + ' · ' + nm + bn + ' · ' + fmtDur(dur) + (addLate ? ' · متأخر ' + fmtDur(addLate) + ' هيتخصموا' : '') + (p.reason === 'راحة استثنائية' ? ' · السبب: ' + p.restWhy : ''),
             false, { code: 'EVT-ATT-BRK-END', payload: Object.assign(payloadPerson(W.k), { reason: p.reason, duration_min: dur, overrun_min: addLate, back_min: now }) });
         }));
       } else if (p.st === 'yard') {
         var yDur = now - p.yardAt;
         wSt = { t: 'في الساحة من ' + hm(p.yardAt) + ' · بقاله ' + fmtDur(yDur), bg: '#E0F2FE', fg: '#0369A1' };
-        wActs.push(act('رجع من الساحة', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'in', yardAt: null }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'رجع من الساحة الخارجية · ' + nm + bn, false, { code: 'EVT-ATT-YARD-IN', payload: Object.assign(payloadPerson(W.k), { back_min: now, duration_min: yDur }) }); }));
+        wActs.push(act('رجع من الساحة', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'in', yardAt: null }), wMode: '' }, 'رجع من الساحة الخارجية · ' + nm + bn, false, { code: 'EVT-ATT-YARD-IN', payload: Object.assign(payloadPerson(W.k), { back_min: now, duration_min: yDur }) }); }));
       } else {
         var late = now - S, isLate = p.outAt == null && late > GRACE;
         var nth = prevLates(W.k) + 1, penTxt = isLate ? ' · هيتخصم ' + fmtDur(late) + ' من ساعات الشغل · ده تأخير رقم ' + nth + ' ورا بعض' + (nth >= 3 ? ' · وهيتطبق خصم حسب لايحة الجزاءات' : '') : '';
@@ -1025,7 +1025,7 @@ class GateApp extends AppRuntime.View {
         else if (p.absent) wWarn = 'اتسجل غايب مع العربية. لما يدخل هيتسجل إنه جه لوحده' + (isLate ? ' ومتأخر ' + fmtDur(late) + penTxt + '. هيتبلّغ للمشرف والـ HR.' : '.');
         if (!(W.leave && p.outAt == null) && !p.absent && isLate) wWarn = 'متأخر ' + fmtDur(late) + ' عن ميعاد الوردية (' + hm(S) + ')' + penTxt + '. هيتبلّغ للمشرف والـ HR لوحده.';
         var selfIn = function (extra, why) {
-          self.commit({ P: one(Object.assign({ st: 'in', arr: now, outAt: null, absent: false, via: 'self', lateBy: isLate ? late : 0 }, extra || {})), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' },
+          self.commit({ P: one(Object.assign({ st: 'in', arr: now, outAt: null, absent: false, via: 'self', lateBy: isLate ? late : 0 }, extra || {})), wMode: '' },
             'حضور لوحده · ' + nm + bn + (why ? ' · السبب: ' + why : '') + (why === MISSED_BUS ? ' · مفيش خصم كرسي' : '') + (p.absent ? ' · اتشال الغياب' : '') + (isLate ? ' · متأخر ' + fmtDur(late) + ' (تأخير رقم ' + nth + ' ورا بعض' + (nth >= 3 ? ' · خصم حسب اللايحة' : '') + ')' : '') + (W.leave && p.outAt == null ? ' · كان عنده ' + W.leave : ''),
             false, { code: 'EVT-ATT-ARR', payload: Object.assign(payloadPerson(W.k), { via: 'self', arr_min: now, reason: why || null, lateness_min: isLate ? late : 0, seat_fare_waived: why === MISSED_BUS }) });
         };
@@ -1038,7 +1038,7 @@ class GateApp extends AppRuntime.View {
           });
         }
         if (!s.wMode && p.arr == null && canStopW(W)) wActs.push(act('متوقف عن الحضور', 'بطّل ييجي · مش هيتحسب غايب كل يوم لحد ما يرجع', 'bad', function () {
-          var d0 = new Date(); self.commit({ P: one({ stopped: d0.getDate() + '/' + (d0.getMonth() + 1), absent: false }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'متوقف عن الحضور · ' + nm + bn + ' · اتبلّغ الـ HR', false, { code: 'EVT-ATT-STOP', payload: payloadPerson(W.k) });
+          var d0 = new Date(); self.commit({ P: one({ stopped: d0.getDate() + '/' + (d0.getMonth() + 1), absent: false }), wMode: '' }, 'متوقف عن الحضور · ' + nm + bn + ' · اتبلّغ الـ HR', false, { code: 'EVT-ATT-STOP', payload: payloadPerson(W.k) });
         }));
         if (s.wMode === 'chg') {
           wWarn = '';
@@ -1046,7 +1046,7 @@ class GateApp extends AppRuntime.View {
             var cs = o.night ? BASE[o.g] + SHIFT_LEN : BASE[o.g], cl = now - cs, cLate = cl > GRACE && cl < SHIFT_LEN;
             var cn = prevLates(W.k) + 1;
             return { name: o.name + (o.g === W.g && !o.night ? ' (ورديته العادية)' : ''), sub: hm(cs) + ' – ' + hm(cs + SHIFT_LEN) + (cLate ? ' · هيتسجل متأخر ' + fmtDur(cl) : ''), pick: function () {
-              self.commit({ P: one({ st: 'in', arr: now, outAt: null, absent: false, via: 'self', why: 'تغيير وردية', chg: o.name, chgStart: cs, lateBy: cLate ? cl : 0 }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' },
+              self.commit({ P: one({ st: 'in', arr: now, outAt: null, absent: false, via: 'self', why: 'تغيير وردية', chg: o.name, chgStart: cs, lateBy: cLate ? cl : 0 }), wMode: '' },
                 'حضور لوحده · ' + nm + bn + ' · السبب: تغيير وردية · ' + o.name + ' (' + hm(cs) + ')' + (p.absent ? ' · اتشال الغياب' : '') + (cLate ? ' · متأخر ' + fmtDur(cl) + ' عن الوردية الجديدة (تأخير رقم ' + cn + ' ورا بعض)' : '') + ' · اتبعت للمشرف يأكد التغيير',
                 false, { code: 'EVT-ATT-CHG', payload: Object.assign(payloadPerson(W.k), { arr_min: now, new_shift: o.name, new_start_min: cs, lateness_min: cLate ? cl : 0 }) });
             } };
@@ -1084,6 +1084,45 @@ class GateApp extends AppRuntime.View {
     }
     var insideW = WORKERS.filter(function (w) { return P[w.k].st === 'in' || P[w.k].st === 'yard'; });
     var yardW = WORKERS.filter(function (w) { return P[w.k].st === 'yard'; });
+
+    // ===== محتاج تسجيل =====
+    var pendingCards = toutW.map(function (w) {
+      var p = P[w.k], dur = now - p.toutAt, isBrk = BRK_KINDS.indexOf(p.reason) >= 0;
+      var brkNow = (p.brk || 0) + (p.reason === 'بريك' ? dur : 0);
+      var prayOver = p.reason === 'صلاة' ? Math.max(0, dur - PRAY_MIN) : 0, prayExtra = p.reason === 'صلاة' && (p.pray || 0) >= PRAY_N;
+      if (prayExtra) brkNow += dur, prayOver = 0;
+      var brkOver = Math.max(0, brkNow - BRK_TOTAL) - Math.max(0, (p.brk || 0) - BRK_TOTAL);
+      var addLate = brkOver + prayOver;
+      var patch = { st: 'in', toutAt: null, breaks: (p.breaks || []).concat([{ r: p.reason, why: p.restWhy || '', from: p.toutAt, to: now, dur: dur, late: addLate }]) };
+      if (p.reason === 'بريك' || prayExtra) patch.brk = brkNow;
+      if (p.reason === 'صلاة' && !prayExtra) patch.pray = (p.pray || 0) + 1;
+      if (p.reason === 'راحة استثنائية') patch.rest = (p.rest || 0) + dur;
+      if (addLate) patch.brkLate = (p.brkLate || 0) + addLate;
+      var nm = w.name, bn = BUSES[w.bus].self ? ' (جاي لوحده)' : ' (عربية ' + BUSES[w.bus].name + ')';
+      var setPkW = function (pp) { var o = {}; o[w.k] = pp; return setPk(o); };
+      return {
+        name: w.name, bus: BUSES[w.bus].self ? BUSES[w.bus].name : 'عربية ' + BUSES[w.bus].name,
+        status: (isBrk ? (p.reason === 'بريك' ? 'في البريك' : 'في الصلاة') : 'برة بإذن · ' + p.reason) + ' · بقاله ' + fmtDur(dur),
+        statusFg: addLate ? '#A11E14' : '#8A4500',
+        actionLabel: isBrk ? 'رجع' : 'رجع من الإذن',
+        action: (function (_patch, _nm, _bn, _dur, _addLate, _isBrk, _reason, _wk) {
+          return function () { self.commit({ P: setPkW(_patch) }, 'رجع من ' + (_isBrk ? _reason : 'الإذن') + ' · ' + _nm + _bn + ' · ' + fmtDur(_dur) + (_addLate ? ' · متأخر ' + fmtDur(_addLate) + ' هيتخصموا' : ''), false, { code: 'EVT-ATT-BRK-END', payload: Object.assign(payloadPerson(_wk), { reason: _reason, duration_min: _dur, overrun_min: _addLate, back_min: now }) }); };
+        })(patch, nm, bn, dur, addLate, isBrk, p.reason, w.k)
+      };
+    }).concat(yardW.map(function (w) {
+      var p = P[w.k], yDur = now - p.yardAt;
+      var nm = w.name, bn = BUSES[w.bus].self ? ' (جاي لوحده)' : ' (عربية ' + BUSES[w.bus].name + ')';
+      var setPkW = function (pp) { var o = {}; o[w.k] = pp; return setPk(o); };
+      return {
+        name: w.name, bus: BUSES[w.bus].self ? BUSES[w.bus].name : 'عربية ' + BUSES[w.bus].name,
+        status: 'في الساحة من ' + hm(p.yardAt) + ' · بقاله ' + fmtDur(yDur),
+        statusFg: '#0369A1',
+        actionLabel: 'رجع جوه',
+        action: (function (_nm, _bn, _yDur, _wk) {
+          return function () { self.commit({ P: setPkW({ st: 'in', yardAt: null }) }, 'رجع من الساحة الخارجية · ' + _nm + _bn, false, { code: 'EVT-ATT-YARD-IN', payload: Object.assign(payloadPerson(_wk), { back_min: now, duration_min: _yDur }) }); };
+        })(nm, bn, yDur, w.k)
+      };
+    }));
 
     // ===== مكتب البراء =====
     var agNames = s.agToday.map(function (a) { return a.name; });
@@ -1343,6 +1382,7 @@ class GateApp extends AppRuntime.View {
       cntWorkers: workersIn, cntVisitors: visPeople, cntVehicles: vehIn.length,
       toutLine: [toutW.length ? toutW.length + ' برة بإذن' : '', yardW.length ? yardW.length + ' في الساحة' : ''].filter(Boolean).join(' · ') || 'مفيش حد برة بإذن', toutFg: (toutW.length || yardW.length) ? '#8A4500' : '#5F5E58',
       busesLine: 'وصل ' + arrivedBuses + ' من ' + BUSES.filter(function (b) { return !b.self; }).length, busTiles: busTiles,
+      hasPending: pendingCards.length > 0, pendingCards: pendingCards,
       visTileSub: 'جوه: ' + visPeople + (pendExp.length ? ' · مستنيين: ' + pendExp.length : ''), visTileFg: pendExp.length ? '#8A4500' : '#5F5E58',
       vehTileSub: 'جوه: ' + vehIn.length + ' · توريد وتحميل',
       lateTileSub: (lateBuses.length ? lateBuses.length + ' عربية متأخرة · ' : '') + absCount + ' غايب · ' + lateRows.length + ' متأخر',
