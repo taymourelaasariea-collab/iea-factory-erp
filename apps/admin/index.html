@@ -99,8 +99,13 @@
             <button onClick="{{ r.open }}" style="width: 100%; text-align: right; background: transparent; border: none; border-top: 1px solid #EFEDE7; padding: 8px 0; display: flex; gap: 10px; align-items: flex-start; color: inherit; font: inherit; cursor: pointer">
               <div style="font-size: 14px; font-weight: 700; min-width: 42px; color: #3D3C38">{{ r.time }}</div>
               <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto">
-                <div style="font-size: 13px; font-weight: 700">{{ r.code }}</div>
-                <div style="font-size: 12px; color: #5F5E58">{{ r.narrative }}</div>
+                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+                  <span style="font-size: 13px; font-weight: 700; opacity: {{ r.fade }}">{{ r.code }}</span>
+                  <sc-if value="{{ r.cancelled }}" hint-placeholder-val="{{ false }}">
+                    <span style="border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; background: #FBE9E7; color: #A11E14">ملغية</span>
+                  </sc-if>
+                </div>
+                <div style="font-size: 12px; color: #5F5E58; text-decoration: {{ r.deco }}">{{ r.narrative }}</div>
                 <div style="font-size: 11px; color: #9A9890">{{ r.payloadPreview }}</div>
               </div>
             </button>
@@ -263,10 +268,13 @@
               <span>الملاحظة</span>
               <input value="{{ drawerNarr }}" onChange="{{ drawerNarrChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px" placeholder="ملاحظة اختيارية (مثلاً: الأمن سجل غلط)">
             </label>
-            <sc-if value="{{ drawerError }}" hint-placeholder-val="{{ false }}">
-              <div style="background: #FBE9E7; color: #A11E14; padding: 8px 12px; border-radius: 8px; font-size: 13px">{{ drawerError }}</div>
+            <sc-if value="{{ drawerCancelled }}" hint-placeholder-val="{{ false }}">
+              <div style="background: #FBE9E7; color: #A11E14; padding: 8px 12px; border-radius: 8px; font-size: 13px">الحركة دي ملغية ومش محسوبة في الأرقام.</div>
             </sc-if>
           </div>
+          <sc-if value="{{ drawerError }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="margin: 0 16px 10px; background: #FBE9E7; color: #A11E14; padding: 8px 12px; border-radius: 8px; font-size: 13px">{{ drawerError }}</div>
+          </sc-if>
           <div style="padding: 10px 16px 14px; border-top: 1px solid #EFEDE7; display: flex; justify-content: space-between; gap: 8px">
             <sc-if value="{{ drawerConfirmingDelete }}" hint-placeholder-val="{{ false }}">
               <div style="display: flex; gap: 8px; width: 100%; align-items: center">
@@ -276,7 +284,9 @@
               </div>
             </sc-if>
             <sc-if value="{{ drawerNotConfirmingDelete }}" hint-placeholder-val="{{ true }}">
-              <button onClick="{{ drawerAskDelete }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #A11E14; background: #FFFFFF; color: #A11E14; border-radius: 10px; font-size: 13px; font-weight: 700">امسح الحركة</button>
+              <sc-if value="{{ drawerCanDelete }}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{ drawerAskDelete }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #A11E14; background: #FFFFFF; color: #A11E14; border-radius: 10px; font-size: 13px; font-weight: 700">امسح الحركة</button>
+              </sc-if>
               <button onClick="{{ drawerSave }}" style="min-height: 44px; padding: 0 20px; border: none; background: #0E6B63; color: #FFFFFF; border-radius: 10px; font-size: 14px; font-weight: 700">{{ drawerSaveLabel }}</button>
             </sc-if>
           </div>
@@ -384,10 +394,6 @@
               </div>
             </sc-if>
 
-            <sc-if value="{{ personError }}" hint-placeholder-val="{{ false }}">
-              <div style="background: #FBE9E7; color: #A11E14; padding: 8px 12px; border-radius: 8px; font-size: 13px">{{ personError }}</div>
-            </sc-if>
-
             <!-- Edit-only: stop/resume + soft delete -->
             <sc-if value="{{ personIsEdit }}" hint-placeholder-val="{{ false }}">
               <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px">
@@ -405,6 +411,9 @@
               </sc-if>
             </sc-if>
           </div>
+          <sc-if value="{{ personError }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="margin: 0 16px 10px; background: #FBE9E7; color: #A11E14; padding: 8px 12px; border-radius: 8px; font-size: 13px">{{ personError }}</div>
+          </sc-if>
           <div style="padding: 10px 16px 14px; border-top: 1px solid #EFEDE7; display: flex; justify-content: flex-end; gap: 8px">
             <button onClick="{{ personClose }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">إلغاء</button>
             <button onClick="{{ personSave }}" style="min-height: 44px; padding: 0 20px; border: none; background: #0E6B63; color: #FFFFFF; border-radius: 10px; font-size: 14px; font-weight: 700">حفظ</button>
@@ -496,10 +505,7 @@
               </label>
             </div>
 
-            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
-              <span>غرامة التأخير (ج/ساعة)</span>
-              <input value="{{ busFine }}" onChange="{{ busFineChange }}" type="number" dir="ltr" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
-            </label>
+            <div style="font-size: 12px; color: #5F5E58">غرامة التأخير واحدة لكل العربيات، وبتتغيّر من تبويب إعدادات.</div>
 
             <div style="display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px dashed #D9D7D0; border-radius: 10px">
               <label style="display: flex; align-items: center; gap: 8px; font-size: 13px">
@@ -517,10 +523,6 @@
               <input value="{{ busNote }}" onChange="{{ busNoteChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
             </label>
 
-            <sc-if value="{{ busError }}" hint-placeholder-val="{{ false }}">
-              <div style="background: #FBE9E7; color: #A11E14; padding: 8px 12px; border-radius: 8px; font-size: 13px">{{ busError }}</div>
-            </sc-if>
-
             <sc-if value="{{ busIsEdit }}" hint-placeholder-val="{{ false }}">
               <sc-if value="{{ busNotConfirmingDelete }}" hint-placeholder-val="{{ true }}">
                 <button onClick="{{ busAskDelete }}" style="min-height: 40px; padding: 0 14px; border: 1px solid #A11E14; background: #FFFFFF; color: #A11E14; border-radius: 10px; font-size: 13px; font-weight: 700; align-self: flex-start">امسح العربية</button>
@@ -534,6 +536,9 @@
               </sc-if>
             </sc-if>
           </div>
+          <sc-if value="{{ busError }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="margin: 0 16px 10px; background: #FBE9E7; color: #A11E14; padding: 8px 12px; border-radius: 8px; font-size: 13px">{{ busError }}</div>
+          </sc-if>
           <div style="padding: 10px 16px 14px; border-top: 1px solid #EFEDE7; display: flex; justify-content: flex-end; gap: 8px">
             <button onClick="{{ busClose }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">إلغاء</button>
             <button onClick="{{ busSave }}" style="min-height: 44px; padding: 0 20px; border: none; background: #0E6B63; color: #FFFFFF; border-radius: 10px; font-size: 14px; font-weight: 700">حفظ</button>
@@ -608,10 +613,6 @@
               </label>
             </sc-if>
 
-            <sc-if value="{{ settingsError_ }}" hint-placeholder-val="{{ false }}">
-              <div style="background: #FBE9E7; color: #A11E14; padding: 8px 12px; border-radius: 8px; font-size: 13px">{{ settingsError_ }}</div>
-            </sc-if>
-
             <sc-if value="{{ settingsCanDelete }}" hint-placeholder-val="{{ false }}">
               <sc-if value="{{ settingsNotConfirmingDelete }}" hint-placeholder-val="{{ true }}">
                 <button onClick="{{ settingsAskDelete }}" style="min-height: 40px; padding: 0 14px; border: 1px solid #A11E14; background: #FFFFFF; color: #A11E14; border-radius: 10px; font-size: 13px; font-weight: 700; align-self: flex-start">امسح</button>
@@ -625,6 +626,9 @@
               </sc-if>
             </sc-if>
           </div>
+          <sc-if value="{{ settingsError_ }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="margin: 0 16px 10px; background: #FBE9E7; color: #A11E14; padding: 8px 12px; border-radius: 8px; font-size: 13px">{{ settingsError_ }}</div>
+          </sc-if>
           <div style="padding: 10px 16px 14px; border-top: 1px solid #EFEDE7; display: flex; justify-content: flex-end; gap: 8px">
             <button onClick="{{ settingsClose }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #D9D7D0; background: #FFFFFF; border-radius: 10px; font-size: 13px; font-weight: 700">إلغاء</button>
             <button onClick="{{ settingsSave }}" style="min-height: 44px; padding: 0 20px; border: none; background: #0E6B63; color: #FFFFFF; border-radius: 10px; font-size: 14px; font-weight: 700">حفظ</button>

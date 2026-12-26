@@ -234,6 +234,21 @@
     }, function (e) { clearTimeout(timer); emit('offline'); throw e; });
   }
 
+  // A 4xx means the server answered and refused, so the network is fine. Only
+  // 5xx / 408 / 429 count as 'offline'. Otherwise the offline overlay would hide
+  // the real error (same rule as withRetry).
+  function emitForStatus(status) {
+    emit(status >= 500 || status === 408 || status === 429 ? 'offline' : 'online');
+  }
+
+  // RLS filters rows out silently: once the session has expired, PATCH / DELETE
+  // answer 200 with zero rows. Treat that as a failure, not as a save.
+  function noRowsError(action, table) {
+    var err = new Error(action + ' ' + table + ': no rows matched');
+    err.noRows = true;
+    return err;
+  }
+
   // ---------------------------------------------------------------------------
   // Public: invoke a Postgres function via Supabase RPC. For person_card etc.
   // Returns whatever the function returns (jsonb → js object, scalar → scalar).
@@ -252,7 +267,7 @@
       clearTimeout(timer);
       if (!resp.ok) {
         return resp.text().then(function (t) {
-          emit('offline');
+          emitForStatus(resp.status);
           throw new Error('RPC ' + name + ' → ' + resp.status + ': ' + t.slice(0, 200));
         });
       }
@@ -352,7 +367,7 @@
     }).then(function (resp) {
       clearTimeout(timer);
       if (!resp.ok) {
-        return resp.text().then(function (t) { emit('offline'); throw new Error('insert ' + table + ' → ' + resp.status + ': ' + t.slice(0, 200)); });
+        return resp.text().then(function (t) { emitForStatus(resp.status); throw new Error('insert ' + table + ' → ' + resp.status + ': ' + t.slice(0, 200)); });
       }
       emit('online');
       return resp.json().then(function (rows) { return Array.isArray(rows) ? rows[0] : rows; });
@@ -361,8 +376,9 @@
 
   // ---------------------------------------------------------------------------
   // Public: PATCH a row. filter is a PostgREST query string like 'id=eq.<uuid>'.
+  // Rejects with err.noRows when nothing matched, unless opts.allowEmpty is set.
   // ---------------------------------------------------------------------------
-  function update(table, filter, patch) {
+  function update(table, filter, patch, opts) {
     if (!CFG.url || !CFG.anonKey) return Promise.reject(new Error('Sink not configured'));
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, CFG.timeoutMs);
@@ -375,15 +391,19 @@
     }).then(function (resp) {
       clearTimeout(timer);
       if (!resp.ok) {
-        return resp.text().then(function (t) { emit('offline'); throw new Error('update ' + table + ' → ' + resp.status + ': ' + t.slice(0, 200)); });
+        return resp.text().then(function (t) { emitForStatus(resp.status); throw new Error('update ' + table + ' → ' + resp.status + ': ' + t.slice(0, 200)); });
       }
       emit('online');
-      return resp.json().then(function (rows) { return Array.isArray(rows) ? rows[0] : rows; });
+      return resp.json().then(function (rows) {
+        if (Array.isArray(rows) && !rows.length && !(opts && opts.allowEmpty)) throw noRowsError('update', table);
+        return Array.isArray(rows) ? rows[0] : rows;
+      });
     }, function (e) { clearTimeout(timer); emit('offline'); throw e; });
   }
 
   // ---------------------------------------------------------------------------
   // Public: DELETE rows matching the filter. filter like 'id=eq.<uuid>'.
+  // Rejects with err.noRows when nothing was deleted.
   // ---------------------------------------------------------------------------
   function remove(table, filter) {
     if (!CFG.url || !CFG.anonKey) return Promise.reject(new Error('Sink not configured'));
@@ -397,10 +417,13 @@
     }).then(function (resp) {
       clearTimeout(timer);
       if (!resp.ok) {
-        return resp.text().then(function (t) { emit('offline'); throw new Error('delete ' + table + ' → ' + resp.status + ': ' + t.slice(0, 200)); });
+        return resp.text().then(function (t) { emitForStatus(resp.status); throw new Error('delete ' + table + ' → ' + resp.status + ': ' + t.slice(0, 200)); });
       }
       emit('online');
-      return true;
+      return resp.json().then(function (rows) {
+        if (Array.isArray(rows) && !rows.length) throw noRowsError('delete', table);
+        return true;
+      });
     }, function (e) { clearTimeout(timer); emit('offline'); throw e; });
   }
 

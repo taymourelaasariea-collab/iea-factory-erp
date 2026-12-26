@@ -227,8 +227,8 @@ Sink.clearSession()
 Sink.log(code, payload, narrativeAr)   // POST /rest/v1/events, auto-fills by_person_id
 Sink.upsert(table, row, onConflict)    // POST + Prefer: resolution=merge-duplicates
 Sink.insert(table, row)                // POST (no merge semantics)
-Sink.update(table, filter, patch)      // PATCH /rest/v1/<table>?<filter>
-Sink.remove(table, filter)             // DELETE /rest/v1/<table>?<filter>
+Sink.update(table, filter, patch, opts) // PATCH /rest/v1/<table>?<filter>; rejects (err.noRows) if 0 rows, unless opts.allowEmpty
+Sink.remove(table, filter)             // DELETE /rest/v1/<table>?<filter>; rejects (err.noRows) if 0 rows
 Sink.get(path)                         // GET /rest/v1/<path>
 Sink.rpc(name, args)                   // POST /rest/v1/rpc/<name>
 Sink.onStatus(cb)                      // subscribe to 'online'|'trying'|'offline'

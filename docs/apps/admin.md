@@ -12,7 +12,7 @@ Single surface where the pilot's manager (taymour) can:
 
 - View / edit narrative / delete event rows (audit cleanup on gate mistakes).
 - Full CRUD on `people` — add workers, change PINs, reassign buses, stop/resume, soft-delete.
-- Full CRUD on `buses` — drivers, fines, grace minutes, roster status, virtual-bus flags.
+- Full CRUD on `buses` — drivers, grace minutes, roster status, virtual-bus flags.
 - CRUD on reference data — gates, agency roles, visitor organisations, vehicle kinds, material kinds, five small enum lists, fifteen business-constant settings.
 
 All writes land in Supabase with the manager's session token; RLS enforces that only a manager session can mutate these tables.
@@ -65,7 +65,7 @@ Default landing tab.
 - Search box filters client-side on `name_ar`, `code`, `job_ar` (case-insensitive, Arabic + Latin).
 - Row click → drawer with editable: `name_ar`, `job_ar`, `kind`, `role_code`, `shift`, `bus_id`, `phone`. `code` is read-only on edit, free-text on create.
 - Edit-only actions:
-  - **غيّر الـ PIN** (toggled via a button to prevent accidental resets). Calls `set_person_pin(person_code, pin_plain)` RPC which bcrypts server-side.
+  - **غيّر الـ PIN** (toggled via a button to prevent accidental resets). Calls `manager_set_person_pin(person_code, pin_plain)` RPC which bcrypts server-side.
   - **وقّف الحضور** / **رجّع للعمل** — toggles `stopped_at`.
   - **امسح الشخص** — soft-delete via `deleted_at = now()`. Two-tap confirm.
 - FAB **+ ضيف شخص** opens empty drawer. Required: `code`, `name_ar`.
@@ -75,7 +75,7 @@ Default landing tab.
 
 - Fetches `/rest/v1/buses?deleted_at=is.null`.
 - Search by `name_ar`, `code`, `origin`, `driver_name`.
-- Drawer fields: `code` (immutable on edit), `name_ar`, `origin`, `shift`, `driver_name`, `driver_phone`, `daily_fare_egp`, `roster_status`, `due_offset_min`, `grace_min`, `fine_egp_per_hour`, `is_self_transport`, `is_stay_at_factory`, `admin_note`.
+- Drawer fields: `code` (immutable on edit), `name_ar`, `origin`, `shift`, `driver_name`, `driver_phone`, `daily_fare_egp`, `roster_status`, `due_offset_min`, `grace_min`, `is_self_transport`, `is_stay_at_factory`, `admin_note`. The late fine is not here: the gate uses the single `app_settings.bus_fine_egp_per_hour` rate, so `buses.fine_egp_per_hour` is not editable.
 - Soft-delete only. Setting `deleted_at` cascades through FK: `bus_riders.bus_id` is `on delete set null`, so riders become bus-less. Manager reassigns them from the People tab.
 
 ### الحركات · Events
@@ -83,7 +83,8 @@ Default landing tab.
 - Date picker at top (defaults to today Cairo). Prev/next day buttons + `النهاردة` quick-reset.
 - Kind-chip filter (`الكل` / `حضور` / `عربيات` / `زوار` / `نقل` / `البراء` / `أمن`) — filters client-side on code prefix (`EVT-ATT-`, `EVT-BUS-`, etc.).
 - Row click → drawer. Fields are read-only EXCEPT `narrative_ar`. Rationale: hard-editing payloads/timestamps breaks event-driven analytics; manager either leaves a correction note or deletes the row and lets the guard re-log.
-- Delete = hard `DELETE events` with two-tap confirm.
+- Delete = hard `DELETE events` with two-tap confirm. Hidden on cancelled events (the `EVT-CANCEL` row references them).
+- Cancelled events are struck through with a `ملغية` badge. Cancellations are looked up by event-id range, because the cancel row can fall on a later day.
 - 60 s poll while on this tab to catch new gate activity; polling skips when the drawer is open.
 
 ### إعدادات · Settings

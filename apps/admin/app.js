@@ -85,6 +85,18 @@ function previewPayload(p) {
   return keys[0] + ': ' + String(p[keys[0]]).slice(0, 30);
 }
 
+// Turns a failed save / delete into something the manager can act on.
+function saveErrText(e) {
+  var m = (e && e.message) || String(e);
+  if ((e && e.noRows) || /manager_required|row-level security|42501/.test(m)) {
+    return 'مفيش حاجة اتحفظت. غالباً الجلسة انتهت: اعمل خروج وادخل بالـ PIN تاني. لو اتكررت، يبقى البيان نفسه اتمسح.';
+  }
+  if (/^delete events .*23503/.test(m)) {
+    return 'الحركة دي ملغية ومربوطة بسجل الإلغاء بتاعها، فمينفعش تتمسح. هي أصلاً مش محسوبة.';
+  }
+  return m;
+}
+
 const TABS = [
   { id: 'people',   label: 'الناس',     phase: 1 },
   { id: 'buses',    label: 'العربيات', phase: 2 },
@@ -298,7 +310,7 @@ class AdminApp extends AppRuntime.View {
       self.loadPeople();
     };
     var fail = function (e) {
-      self.patchPersonDrawer({ saving: false, formError: 'فشل الحفظ: ' + ((e && e.message) || e) });
+      self.patchPersonDrawer({ saving: false, formError: 'فشل الحفظ: ' + saveErrText(e) });
     };
 
     if (pd.mode === 'edit') {
@@ -342,7 +354,7 @@ class AdminApp extends AppRuntime.View {
     // Step 1: close the current active row, whatever its bus.
     var closeOp = Sink.update('bus_riders', 'person_id=eq.' + personId + '&until=is.null', {
       until: new Date().toISOString().slice(0, 10),
-    });
+    }, { allowEmpty: true }); // no active row is fine: the person had no bus
     if (!newBusId) return closeOp;
     // Step 2: insert the new active row.
     return closeOp.then(function () {
@@ -367,7 +379,7 @@ class AdminApp extends AppRuntime.View {
       self.closePersonDrawer();
       self.loadPeople();
     }).catch(function (e) {
-      self.patchPersonDrawer({ saving: false, formError: 'فشل: ' + ((e && e.message) || e) });
+      self.patchPersonDrawer({ saving: false, formError: 'فشل: ' + saveErrText(e) });
     });
   }
 
@@ -401,7 +413,6 @@ class AdminApp extends AppRuntime.View {
           roster_status:      row.roster_status || 'pending',
           due_offset_min:     row.due_offset_min != null ? String(row.due_offset_min) : '-15',
           grace_min:          row.grace_min != null ? String(row.grace_min) : '5',
-          fine_egp_per_hour:  row.fine_egp_per_hour != null ? String(row.fine_egp_per_hour) : '1500',
           is_self_transport:  !!row.is_self_transport,
           is_stay_at_factory: !!row.is_stay_at_factory,
           admin_note:         row.admin_note || '',
@@ -420,7 +431,7 @@ class AdminApp extends AppRuntime.View {
           code: '', name_ar: '', origin: '', shift: '',
           driver_name: '', driver_phone: '',
           daily_fare_egp: '', roster_status: 'pending',
-          due_offset_min: '-15', grace_min: '5', fine_egp_per_hour: '1500',
+          due_offset_min: '-15', grace_min: '5',
           is_self_transport: false, is_stay_at_factory: false,
           admin_note: '',
         },
@@ -460,14 +471,13 @@ class AdminApp extends AppRuntime.View {
       roster_status:      i.roster_status || 'pending',
       due_offset_min:     numOrNull(i.due_offset_min) || 0,
       grace_min:          numOrNull(i.grace_min) || 0,
-      fine_egp_per_hour:  numOrNull(i.fine_egp_per_hour) || 0,
       is_self_transport:  !!i.is_self_transport,
       is_stay_at_factory: !!i.is_stay_at_factory,
       admin_note:         i.admin_note ? i.admin_note.trim() : null,
     };
     this.patchBusDrawer({ saving: true, formError: '' });
     var done = function () { self.extendSession(); self.closeBusDrawer(); self.loadBuses(); self.loadRefData(); };
-    var fail = function (e) { self.patchBusDrawer({ saving: false, formError: 'فشل الحفظ: ' + ((e && e.message) || e) }); };
+    var fail = function (e) { self.patchBusDrawer({ saving: false, formError: 'فشل الحفظ: ' + saveErrText(e) }); };
 
     if (bd.mode === 'edit') {
       Sink.update('buses', 'id=eq.' + bd.row.id, clean).then(done).catch(fail);
@@ -486,7 +496,7 @@ class AdminApp extends AppRuntime.View {
     Sink.update('buses', 'id=eq.' + bd.row.id, { deleted_at: new Date().toISOString() }).then(function () {
       self.extendSession(); self.closeBusDrawer(); self.loadBuses(); self.loadRefData();
     }).catch(function (e) {
-      self.patchBusDrawer({ saving: false, formError: 'فشل المسح: ' + ((e && e.message) || e) });
+      self.patchBusDrawer({ saving: false, formError: 'فشل المسح: ' + saveErrText(e) });
     });
   }
 
@@ -561,7 +571,7 @@ class AdminApp extends AppRuntime.View {
     this.patchSettingsDrawer({ saving: true, error: '' });
 
     var done = function () { self.extendSession(); self.closeSettingsDrawer(); self.loadSettings(); };
-    var fail = function (e) { self.patchSettingsDrawer({ saving: false, error: 'فشل الحفظ: ' + ((e && e.message) || e) }); };
+    var fail = function (e) { self.patchSettingsDrawer({ saving: false, error: 'فشل الحفظ: ' + saveErrText(e) }); };
 
     if (sd.kind === 'simple') {
       var clean = { code: i.code.trim(), name_ar: i.name_ar.trim() };
@@ -584,7 +594,7 @@ class AdminApp extends AppRuntime.View {
     if (!sd || !sd.row) return;
     this.patchSettingsDrawer({ saving: true, error: '' });
     var done = function () { self.extendSession(); self.closeSettingsDrawer(); self.loadSettings(); };
-    var fail = function (e) { self.patchSettingsDrawer({ saving: false, error: 'فشل المسح: ' + ((e && e.message) || e) }); };
+    var fail = function (e) { self.patchSettingsDrawer({ saving: false, error: 'فشل المسح: ' + saveErrText(e) }); };
     var patch = { deleted_at: new Date().toISOString() };
     if (sd.kind === 'simple') {
       Sink.update(sd.table, 'code=eq.' + encodeURIComponent(sd.row.code), patch).then(done).catch(fail);
@@ -603,7 +613,7 @@ class AdminApp extends AppRuntime.View {
       self.closePersonDrawer();
       self.loadPeople();
     }).catch(function (e) {
-      self.patchPersonDrawer({ saving: false, formError: 'فشل المسح: ' + ((e && e.message) || e) });
+      self.patchPersonDrawer({ saving: false, formError: 'فشل المسح: ' + saveErrText(e) });
     });
   }
 
@@ -620,7 +630,20 @@ class AdminApp extends AppRuntime.View {
             + '&at_server=lt.'  + encodeURIComponent(b.endISO)
             + '&order=at_server.desc';
     Sink.get(url).then(function (rows) {
-      self.setState({ events: rows || [], eventsLoading: false });
+      rows = rows || [];
+      if (!rows.length) return rows;
+      // An event can be cancelled on a later day, so look the cancellations up by
+      // the id range of this day's events rather than by date.
+      var ids = rows.map(function (r) { return r.id; });
+      return Sink.get('/rest/v1/events?select=cancels_event_id'
+        + '&cancels_event_id=gte.' + Math.min.apply(null, ids)
+        + '&cancels_event_id=lte.' + Math.max.apply(null, ids)).then(function (cancels) {
+        var gone = {};
+        (cancels || []).forEach(function (c) { gone[c.cancels_event_id] = true; });
+        return rows.map(function (r) { return Object.assign({}, r, { is_cancelled: !!gone[r.id] }); });
+      });
+    }).then(function (rows) {
+      self.setState({ events: rows, eventsLoading: false });
     }).catch(function (e) {
       self.setState({ eventsLoading: false, eventsError: (e && e.message) || 'فشل التحميل' });
     });
@@ -668,7 +691,7 @@ class AdminApp extends AppRuntime.View {
       self.closeDrawer();
       self.loadEvents();
     }).catch(function (e) {
-      self.patchDrawer({ saving: false, formError: 'الحفظ فشل: ' + (e.message || e) });
+      self.patchDrawer({ saving: false, formError: 'الحفظ فشل: ' + saveErrText(e) });
     });
   }
 
@@ -684,7 +707,7 @@ class AdminApp extends AppRuntime.View {
       self.closeDrawer();
       self.loadEvents();
     }).catch(function (e) {
-      self.patchDrawer({ saving: false, formError: 'المسح فشل: ' + (e.message || e) });
+      self.patchDrawer({ saving: false, formError: 'المسح فشل: ' + saveErrText(e) });
     });
   }
 
@@ -897,7 +920,9 @@ class AdminApp extends AppRuntime.View {
         code: e.code,
         narrative: e.narrative_ar || '—',
         payloadPreview: previewPayload(e.payload),
-        cancelled: !!e.cancels_event_id || e.code === 'EVT-CANCEL',
+        cancelled: !!e.is_cancelled,
+        deco: e.is_cancelled ? 'line-through' : 'none',
+        fade: e.is_cancelled ? '0.6' : '1',
         open: function () { self.openDrawer(e); },
       };
     });
@@ -973,6 +998,8 @@ class AdminApp extends AppRuntime.View {
       drawerCancelDelete: function () { self.cancelDelete(); },
       drawerDoDelete: function () { self.hardDelete(); },
       drawerSaveLabel, drawerDeleteLabel,
+      drawerCancelled: !!(d && d.row.is_cancelled),
+      drawerCanDelete: !!(d && !d.row.is_cancelled),
 
       // ===== People tab bindings =====
       peopleRows,
@@ -1075,8 +1102,6 @@ class AdminApp extends AppRuntime.View {
       busDueOffsetChange: function (ev) { self.patchBusInputs({ due_offset_min: ev.target.value }); },
       busGrace:    s.busDrawer ? s.busDrawer.inputs.grace_min : '',
       busGraceChange: function (ev) { self.patchBusInputs({ grace_min: ev.target.value }); },
-      busFine:     s.busDrawer ? s.busDrawer.inputs.fine_egp_per_hour : '',
-      busFineChange: function (ev) { self.patchBusInputs({ fine_egp_per_hour: ev.target.value }); },
       busSelf:     s.busDrawer ? !!s.busDrawer.inputs.is_self_transport : false,
       busSelfChange: function (ev) { self.patchBusInputs({ is_self_transport: !!ev.target.checked }); },
       busStay:     s.busDrawer ? !!s.busDrawer.inputs.is_stay_at_factory : false,
