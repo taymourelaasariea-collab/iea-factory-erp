@@ -67,7 +67,7 @@ Default landing tab.
 - Edit-only actions:
   - **غيّر الـ PIN** (toggled via a button to prevent accidental resets). Calls `manager_set_person_pin(person_code, pin_plain)` RPC which bcrypts server-side.
   - **وقّف الحضور** / **رجّع للعمل** — toggles `stopped_at`.
-  - **امسح الشخص** — soft-delete via `deleted_at = now()`. Two-tap confirm.
+  - **امسح الشخص** — soft-delete via `deleted_at = now()`. Two-tap confirm. Also closes the active `bus_riders` row, so the bus stops counting the person in `expected_count`.
 - FAB **+ ضيف شخص** opens empty drawer. Required: `code`, `name_ar`.
 - **Bus-rider sync** (important): when `bus_id` changes, `syncBusRider(personId, newBusId)` closes the current `bus_riders` row (`until = today`) and upserts a new one (`since = today, until = null`). The upsert uses the composite PK `(bus_id, person_id, since)` with `Prefer: resolution=merge-duplicates` so same-day reassignments don't 409.
 
@@ -91,7 +91,8 @@ Default landing tab.
 
 One scrollable tab with three section types:
 
-- **Simple lookups** (5 tables: `gates`, `agency_roles`, `visit_orgs`, `vehicle_kinds`, `material_kinds`). Each row = `{code, name_ar, sort_order}`. Add / edit / soft-delete.
+- **Simple lookups** (5 tables: `gates`, `agency_roles`, `visit_orgs`, `vehicle_kinds`, `material_kinds`). Each row = `{code, name_ar, sort_order}`. Add / edit / soft-delete. New items get `sort_order = max + 1`. Adding the code of a soft-deleted item restores it with the new name (`insertOrRestore`); a live item is never overwritten. Same for `enum_options`, per category.
+- **Numeric settings** go through `parseSettingValue`: plain digits only, because the gate reads `app_settings.value` with `parseInt` / `parseFloat` and `"2,000"` would become 2.
 - **Enum options** (5 categories inside `enum_options`): `break_kind`, `rest_reason`, `tout_reason`, `fm_reason`, `self_reason`. The drawer pre-fills the category when adding from a specific section.
 - **Business constants** (`app_settings`, 15 rows). Each row is a `{key, value, kind, description_ar}`. **Edit-only** — adding new keys would require a code change elsewhere, so the create path is intentionally omitted.
 

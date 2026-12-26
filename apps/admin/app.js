@@ -94,7 +94,49 @@ function saveErrText(e) {
   if (/^delete events .*23503/.test(m)) {
     return 'الحركة دي ملغية ومربوطة بسجل الإلغاء بتاعها، فمينفعش تتمسح. هي أصلاً مش محسوبة.';
   }
+  if (isDuplicateCode(e)) {
+    return 'الكود ده مستخدم قبل كده، حتى لو صاحبه اتمسح من القايمة. اكتب كود تاني.';
+  }
   return m;
+}
+
+// Primary-key / unique clash on insert (PostgREST 409 + Postgres 23505).
+function isDuplicateCode(e) {
+  return /^insert \w+ .*409.*23505/.test((e && e.message) || '');
+}
+
+// Settings the gate divides by, so zero would break its math.
+const SETTINGS_ABOVE_ZERO = ['agency_hours', 'seat_div', 'shift_length_min'];
+// Settings stored as minutes since midnight.
+const SETTINGS_DAY_MINUTE = ['shift_plain_start_min', 'shift_wafer_start_min'];
+
+// app_settings.value is a text column and the gate reads it with parseInt /
+// parseFloat, so "2,000" would silently become 2. Only plain numbers may pass.
+// Arabic digits are converted. Returns { value } or { error }.
+function parseSettingValue(key, kind, raw) {
+  var v = String(raw == null ? '' : raw).trim();
+  if (!v) return { error: 'لازم تكتب القيمة' };
+  if (kind !== 'int' && kind !== 'numeric') return { value: v };
+  v = v.replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+       .replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); })
+       .replace(/٫/g, '.');
+  if (kind === 'int' && !/^\d{1,9}$/.test(v)) {
+    return { error: 'القيمة لازم تكون رقم صحيح من غير فواصل أو حروف (مثلاً 2000)' };
+  }
+  if (kind === 'numeric' && !/^\d{1,9}(\.\d{1,4})?$/.test(v)) {
+    return { error: 'القيمة لازم تكون رقم من غير فواصل أو حروف (مثلاً 2000 أو 12.5)' };
+  }
+  var n = Number(v);
+  if (n === 0 && SETTINGS_ABOVE_ZERO.indexOf(key) >= 0) return { error: 'القيمة دي لازم تكون أكبر من صفر' };
+  if (n > 1439 && SETTINGS_DAY_MINUTE.indexOf(key) >= 0) {
+    return { error: 'بداية الوردية بالدقايق من نص الليل، فأقصى قيمة 1439 (7:30 الصبح = 450)' };
+  }
+  return { value: String(n) };
+}
+
+// New reference items go to the bottom of their list, not the top.
+function nextSortOrder(rows) {
+  return (rows || []).reduce(function (max, r) { return Math.max(max, Number(r.sort_order) || 0); }, 0) + 1;
 }
 
 const TABS = [
@@ -155,9 +197,23 @@ class AdminApp extends AppRuntime.View {
     };
   }
 
+  // Escape backs out one step: first the delete question, then the open form.
+  // Ignored while a save is running.
+  handleEscape() {
+    var s = this.state;
+    var open = s.personDrawer || s.busDrawer || s.settingsDrawer || s.drawer;
+    if (!open || open.saving) return;
+    if (s.personDrawer)        open.confirmingDelete ? this.cancelPersonDelete()   : this.closePersonDrawer();
+    else if (s.busDrawer)      open.confirmingDelete ? this.cancelBusDelete()      : this.closeBusDrawer();
+    else if (s.settingsDrawer) open.confirmingDelete ? this.cancelSettingsDelete() : this.closeSettingsDrawer();
+    else                       open.confirmingDelete ? this.cancelDelete()         : this.closeDrawer();
+  }
+
   componentDidMount() {
     this.hydrateSession();
     var self = this;
+    this.escHandler = function (ev) { if (ev.key === 'Escape') self.handleEscape(); };
+    document.addEventListener('keydown', this.escHandler);
     // Session countdown + expiry tick
     this.sessTimer = setInterval(function () { self.tickSession(); }, 60000);
     // Sink status subscription for the offline overlay
@@ -290,6 +346,10 @@ class AdminApp extends AppRuntime.View {
     if (!i.name_ar || !i.name_ar.trim()) { this.patchPersonDrawer({ formError: 'لازم تكتب الاسم' }); return; }
     if (pd.mode === 'create') {
       if (!i.code || !i.code.trim()) { this.patchPersonDrawer({ formError: 'لازم تكتب الكود (مثلاً E-0042)' }); return; }
+    }
+    // A partial PIN used to be dropped silently while the form closed as saved.
+    if ((pd.mode === 'create' || pd.showPinField) && pd.pinInput && pd.pinInput.length !== 5) {
+      this.patchPersonDrawer({ formError: 'الـ PIN لازم يكون 5 أرقام' }); return;
     }
     // Clean empty strings → null for FK/enum fields
     var clean = {
@@ -566,7 +626,8 @@ class AdminApp extends AppRuntime.View {
       if (!i.code || !i.code.trim()) { this.patchSettingsDrawer({ error: 'لازم تكتب الكود' }); return; }
       if (!i.name_ar || !i.name_ar.trim()) { this.patchSettingsDrawer({ error: 'لازم تكتب الاسم' }); return; }
     } else { // setting
-      if (!i.value || !i.value.trim()) { this.patchSettingsDrawer({ error: 'لازم تكتب القيمة' }); return; }
+      var parsed = parseSettingValue(sd.row.key, sd.row.kind, i.value);
+      if (parsed.error) { this.patchSettingsDrawer({ error: parsed.error }); return; }
     }
     this.patchSettingsDrawer({ saving: true, error: '' });
 
@@ -576,14 +637,32 @@ class AdminApp extends AppRuntime.View {
     if (sd.kind === 'simple') {
       var clean = { code: i.code.trim(), name_ar: i.name_ar.trim() };
       if (sd.row) Sink.update(sd.table, 'code=eq.' + encodeURIComponent(sd.row.code), { name_ar: clean.name_ar }).then(done).catch(fail);
-      else        Sink.insert(sd.table, clean).then(done).catch(fail);
+      else {
+        clean.sort_order = nextSortOrder(this.state.settingsData[sd.table]);
+        this.insertOrRestore(sd.table, 'code=eq.' + encodeURIComponent(clean.code), clean).then(done).catch(fail);
+      }
     } else if (sd.kind === 'enum') {
       var cleanE = { category: i.category, code: i.code.trim(), name_ar: i.name_ar.trim() };
       if (sd.row) Sink.update('enum_options', 'category=eq.' + encodeURIComponent(sd.row.category) + '&code=eq.' + encodeURIComponent(sd.row.code), { name_ar: cleanE.name_ar }).then(done).catch(fail);
-      else        Sink.insert('enum_options', cleanE).then(done).catch(fail);
+      else {
+        cleanE.sort_order = nextSortOrder((this.state.settingsData.enum_options || []).filter(function (r) { return r.category === cleanE.category; }));
+        this.insertOrRestore('enum_options', 'category=eq.' + encodeURIComponent(cleanE.category) + '&code=eq.' + encodeURIComponent(cleanE.code), cleanE).then(done).catch(fail);
+      }
     } else { // setting — edit only, no create
-      Sink.update('app_settings', 'key=eq.' + encodeURIComponent(sd.row.key), { value: i.value.trim(), description_ar: i.description_ar || null }).then(done).catch(fail);
+      Sink.update('app_settings', 'key=eq.' + encodeURIComponent(sd.row.key), { value: parsed.value, description_ar: i.description_ar || null }).then(done).catch(fail);
     }
+  }
+
+  // Deleting a reference item is soft, so its code stays taken. Adding the same
+  // code again brings the deleted item back with the new name. A live item is
+  // never touched: the restore only matches rows with deleted_at set.
+  insertOrRestore(table, filter, row) {
+    return Sink.insert(table, row).catch(function (e) {
+      if (!isDuplicateCode(e)) throw e;
+      return Sink.update(table, filter + '&deleted_at=not.is.null', {
+        name_ar: row.name_ar, sort_order: row.sort_order, deleted_at: null,
+      }).catch(function (e2) { throw (e2 && e2.noRows) ? e : e2; });
+    });
   }
 
   confirmSettingsDelete() { this.patchSettingsDrawer({ confirmingDelete: true }); }
@@ -609,6 +688,9 @@ class AdminApp extends AppRuntime.View {
     if (!pd || pd.mode !== 'edit') return;
     this.patchPersonDrawer({ saving: true, formError: '' });
     Sink.update('people', 'id=eq.' + pd.row.id, { deleted_at: new Date().toISOString() }).then(function () {
+      // Close the bus assignment too, or the bus keeps expecting this rider.
+      return self.syncBusRider(pd.row.id, null);
+    }).then(function () {
       self.extendSession();
       self.closePersonDrawer();
       self.loadPeople();
@@ -712,6 +794,7 @@ class AdminApp extends AppRuntime.View {
   }
 
   componentWillUnmount() {
+    if (this.escHandler) document.removeEventListener('keydown', this.escHandler);
     if (this.sessTimer) clearInterval(this.sessTimer);
     if (this.statusOff) this.statusOff();
   }
@@ -971,6 +1054,7 @@ class AdminApp extends AppRuntime.View {
       eventRows,
       eventsLoading: s.eventsLoading,
       eventsEmpty,
+      eventsHasRows: filtered.length > 0,
       eventsError: s.eventsError || '',
       refreshEvents: function () { self.loadEvents(); },
       eventsDate: s.eventsDate,

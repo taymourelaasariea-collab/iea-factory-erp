@@ -94,6 +94,7 @@
             <div style="font-size: 13px; color: #5F5E58">غيّر التاريخ من فوق.</div>
           </section>
         </sc-if>
+        <sc-if value="{{ eventsHasRows }}" hint-placeholder-val="{{ true }}">
         <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 0">
           <sc-for list="{{ eventRows }}" as="r" hint-placeholder-count="8">
             <button onClick="{{ r.open }}" style="width: 100%; text-align: right; background: transparent; border: none; border-top: 1px solid #EFEDE7; padding: 8px 0; display: flex; gap: 10px; align-items: flex-start; color: inherit; font: inherit; cursor: pointer">
@@ -111,6 +112,7 @@
             </button>
           </sc-for>
         </section>
+        </sc-if>
       </sc-if>
 
       <!-- OTHER TABS: placeholder -->
