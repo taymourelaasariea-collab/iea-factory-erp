@@ -632,6 +632,12 @@ class GateApp extends AppRuntime.View {
           case 'EVT-ATT-BRK-END':
             if (k >= 0) P[k] = Object.assign({}, P[k], { st: 'in', toutAt: null });
             break;
+          case 'EVT-ATT-YARD-OUT':
+            if (k >= 0) P[k] = Object.assign({}, P[k], { st: 'yard', yardAt: p.out_min });
+            break;
+          case 'EVT-ATT-YARD-IN':
+            if (k >= 0) P[k] = Object.assign({}, P[k], { st: 'in', yardAt: null });
+            break;
           case 'EVT-ATT-OT':
             // overtime = worker stayed; keep st='in'; nothing to change beyond already-arrived state
             break;
@@ -818,6 +824,7 @@ class GateApp extends AppRuntime.View {
     var stOf = function (k) {
       var w = WORKERS[k], p = P[k];
       if (p.st === 'in') return { t: 'جوه من ' + hm(p.arr) + (p.via === 'self' && !BUSES[w.bus].self ? ' · جه لوحده' + (p.chg ? ' · ' + p.chg : '') : ''), bg: '#E8F3EC', fg: '#1F6A34' };
+      if (p.st === 'yard') return { t: 'في الساحة من ' + hm(p.yardAt), bg: '#E0F2FE', fg: '#0369A1' };
       if (p.st === 'tout') return { t: (p.reason === 'بريك' ? 'في البريك من ' : p.reason === 'صلاة' ? 'في الصلاة من ' : p.reason === 'راحة استثنائية' ? 'راحة استثنائية من ' : 'برة بإذن من ') + hm(p.toutAt), bg: '#FDF0DC', fg: '#8A4500' };
       if (p.outAt != null) return { t: 'انصرف ' + hm(p.outAt), bg: '#F4F3EF', fg: '#5F5E58' };
       if (p.stopped) return { t: 'متوقف عن الحضور', bg: '#EFEDE8', fg: '#5F5E58' };
@@ -971,6 +978,7 @@ class GateApp extends AppRuntime.View {
           // البريك والصلاة بيتسجلوا من شاشة المشرفين والمهندسين (مش من الأمن)
           if (false) wActs.splice(0, 0, act('بريك أو صلاة', 'باقي من ساعة البريك ' + brkLeft + ' د · صلاة ' + prN + ' من ' + PRAY_N, 'alt', function () { self.setState({ wMode: 'brk' }); }));
           wActs.push(act('خروج مؤقت بإذن', 'مشوار وراجع', 'warn', function () { self.setState({ wMode: 'tout' }); }));
+          wActs.push(act('نقل للساحة الخارجية', 'جوه المصنع بس في الساحة', 'alt', function () { self.commit({ P: one({ st: 'yard', yardAt: now }) }, 'نقل للساحة الخارجية · ' + nm + bn, false, { code: 'EVT-ATT-YARD-OUT', payload: Object.assign(payloadPerson(W.k), { out_min: now }) }); }));
         }
         var goOut = function (r, extra, txt) { self.commit({ P: one(Object.assign({ st: 'tout', toutAt: now, reason: r }, extra || {})), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, txt, false, { code: 'EVT-ATT-BRK', payload: Object.assign(payloadPerson(W.k), { kind: r === 'بريك' ? 'break' : r === 'صلاة' ? 'prayer' : r === 'راحة استثنائية' ? 'rest' : 'permission', reason: r, out_min: now, rest_why: (extra && extra.restWhy) || null }) }); };
         if (s.wMode === 'brk') toutReasons = [
@@ -1001,6 +1009,10 @@ class GateApp extends AppRuntime.View {
             'رجع من ' + (isBrk ? p.reason : 'الإذن') + ' · ' + nm + bn + ' · ' + fmtDur(dur) + (addLate ? ' · متأخر ' + fmtDur(addLate) + ' هيتخصموا' : '') + (p.reason === 'راحة استثنائية' ? ' · السبب: ' + p.restWhy : ''),
             false, { code: 'EVT-ATT-BRK-END', payload: Object.assign(payloadPerson(W.k), { reason: p.reason, duration_min: dur, overrun_min: addLate, back_min: now }) });
         }));
+      } else if (p.st === 'yard') {
+        var yDur = now - p.yardAt;
+        wSt = { t: 'في الساحة من ' + hm(p.yardAt) + ' · بقاله ' + fmtDur(yDur), bg: '#E0F2FE', fg: '#0369A1' };
+        wActs.push(act('رجع من الساحة', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'in', yardAt: null }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'رجع من الساحة الخارجية · ' + nm + bn, false, { code: 'EVT-ATT-YARD-IN', payload: Object.assign(payloadPerson(W.k), { back_min: now, duration_min: yDur }) }); }));
       } else {
         var late = now - S, isLate = p.outAt == null && late > GRACE;
         var nth = prevLates(W.k) + 1, penTxt = isLate ? ' · هيتخصم ' + fmtDur(late) + ' من ساعات الشغل · ده تأخير رقم ' + nth + ' ورا بعض' + (nth >= 3 ? ' · وهيتطبق خصم حسب لايحة الجزاءات' : '') : '';
@@ -1065,7 +1077,8 @@ class GateApp extends AppRuntime.View {
         toutReasons = TOUT_REASONS.map(function (r) { return { name: r, pick: function () { self.commit(Object.assign({ agToday: agSet({ tout: now, reason: r }) }, agBack), 'خروج بإذن · ' + an + ' · ' + r, false, { code: 'EVT-AG-BRK', payload: { name_ar: s.wAg, role: agKnownRole, reason: r, out_min: now } }); } }; });
       }
     }
-    var insideW = WORKERS.filter(function (w) { return P[w.k].st === 'in'; });
+    var insideW = WORKERS.filter(function (w) { return P[w.k].st === 'in' || P[w.k].st === 'yard'; });
+    var yardW = WORKERS.filter(function (w) { return P[w.k].st === 'yard'; });
 
     // ===== مكتب البراء =====
     var agNames = s.agToday.map(function (a) { return a.name; });
@@ -1135,7 +1148,7 @@ class GateApp extends AppRuntime.View {
     var inRows;
     if (s.inTab === 'w') {
       inRows = BUSES.map(function (bs) {
-        var inn = bs.riders.filter(function (k) { return P[k].st === 'in'; }).length, to = bs.riders.filter(function (k) { return P[k].st === 'tout'; }).length;
+        var inn = bs.riders.filter(function (k) { return P[k].st === 'in' || P[k].st === 'yard'; }).length, to = bs.riders.filter(function (k) { return P[k].st === 'tout'; }).length;
         return { name: bs.self ? bs.name : 'عربية ' + bs.name, sub: to ? to + ' برة بإذن' : 'من ' + bs.from, tag: 'جوه ' + inn, tagFg: inn ? '#1F6A34' : '#5F5E58' };
       }).concat([{ name: 'مكتب البراء', sub: 'عمالة مؤقتة', tag: 'جوه ' + agIn.length, tagFg: agIn.length ? '#1F6A34' : '#5F5E58' }])
         .concat(toutW.map(function (w) { return { name: w.name, sub: 'برة بإذن · ' + P[w.k].reason, tag: 'من ' + hm(P[w.k].toutAt), tagFg: '#8A4500' }; }));
@@ -1154,6 +1167,7 @@ class GateApp extends AppRuntime.View {
       var pW = P[W.k], todayRows = [];
       if (pW.arr != null) todayRows.push({ a: 'حضور ' + hm(pW.arr), b: pW.via === 'bus' ? 'مع العربية' : 'لوحده' + (pW.why ? ' · ' + pW.why : '') + (pW.chg ? ' · ' + pW.chg : ''), c: pW.lateBy > 0 ? 'متأخر ' + fmtDur(pW.lateBy) : 'في ميعاده', fg: pW.lateBy > 0 ? '#A11E14' : '#1F6A34' });
       if (pW.st === 'tout') todayRows.push({ a: (pW.reason === 'بريك' ? 'في البريك' : 'برة بإذن') + ' من ' + hm(pW.toutAt), b: pW.reason || '', c: 'بقاله ' + fmtDur(now - pW.toutAt), fg: '#8A4500' });
+      if (pW.st === 'yard') todayRows.push({ a: 'في الساحة من ' + hm(pW.yardAt), b: '', c: 'بقاله ' + fmtDur(now - pW.yardAt), fg: '#0369A1' });
       (pW.breaks || []).forEach(function (b) { todayRows.push({ a: b.r + (b.why ? ' (' + b.why + ')' : '') + ' ' + hm(b.from) + ' – ' + hm(b.to), b: fmtDur(b.dur), c: b.late ? 'زيادة ' + fmtDur(b.late) : 'في حدوده', fg: b.late ? '#A11E14' : '#1F6A34' }); });
       if (pW.outAt != null) todayRows.push({ a: 'انصراف ' + hm(pW.outAt), b: '', c: '', fg: '#5F5E58' });
       if (pW.absent && pW.arr == null) todayRows.push({ a: 'غايب النهارده', b: 'اتعلّم غايب مع العربية', c: 'اتبلّغ الـ HR', fg: '#A11E14' });
@@ -1322,7 +1336,7 @@ class GateApp extends AppRuntime.View {
         return { at: 'الساعة ' + hm(x.at), name: x.name, host: x.host, arrive: function () { self.setState({ screen: 'visitor', vName: x.name, vCompany: x.company || '', vKnown: false, vOrg: x.org, vHost: x.host, vN: 1, vShot: false, vErr: '', toast: '' }); } };
       }),
       cntWorkers: workersIn, cntVisitors: visPeople, cntVehicles: vehIn.length,
-      toutLine: toutW.length ? toutW.length + ' برة بإذن ولسه ما رجعوش' : 'مفيش حد برة بإذن', toutFg: toutW.length ? '#8A4500' : '#5F5E58',
+      toutLine: [toutW.length ? toutW.length + ' برة بإذن' : '', yardW.length ? yardW.length + ' في الساحة' : ''].filter(Boolean).join(' · ') || 'مفيش حد برة بإذن', toutFg: (toutW.length || yardW.length) ? '#8A4500' : '#5F5E58',
       busesLine: 'وصل ' + arrivedBuses + ' من ' + BUSES.filter(function (b) { return !b.self; }).length, busTiles: busTiles,
       visTileSub: 'جوه: ' + visPeople + (pendExp.length ? ' · مستنيين: ' + pendExp.length : ''), visTileFg: pendExp.length ? '#8A4500' : '#5F5E58',
       vehTileSub: 'جوه: ' + vehIn.length + ' · توريد وتحميل',
