@@ -185,6 +185,8 @@ function permApprover(W) {
   var m = DEPT_MGR[W.place];
   return m ? m + ' (مدير ' + W.place + ')' : 'م. أحمد قطب (مدير الإنتاج)';
 }
+// عمال المخازن والصيانة والجودة (المالك، 26 ديسمبر): لسه مالهمش تطبيق يتطلب منه الإذن، فالأمن بيسألهم «معاه إذن من رئيسه؟»
+function spokenW(W) { return !!W && !permW(W) && /^(المخازن|الصيانة|الجودة)$/.test(W.place); }
 // مين بيطلب الإذن: العامل مشرفه أو مهندسه بيطلبه، والمهندس والمشرف والعجان بيطلبوه لنفسهم
 function permReqBy(W) { return permW(W) ? W.name : supOf(W); }
 function canStopW(W) { return !!W && !mgrGrp(W.bus) && !/مشرف|رئيس|أمين|مهندس|مدير|مسؤول|مسئول|محاسب/.test(W.job); }
@@ -659,7 +661,7 @@ class GateApp extends AppRuntime.View {
       } else if (p.st === 'in' && p.yard != null && !mgrW(W)) {
         // في الساحة الخارجية (المالك، 26 ديسمبر): لسه جوه أرض المصنع، بس برة صالة الإنتاج
         wActs.push(act('رجع جوه المصنع', 'كان في الساحة ' + fmtDur(now - p.yard), 'main', function () { self.commit({ P: one({ yard: null, yards: (p.yards || []).concat([{ from: p.yard, to: now, dur: now - p.yard }]) }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'رجع من الساحة الخارجية · ' + nm + bn + ' · فضل برة ' + fmtDur(now - p.yard)); }));
-      } else if (p.st === 'in' && !mgrW(W) && now < E - 5 && !s.wMode) {
+      } else if (p.st === 'in' && !mgrW(W) && !spokenW(W) && now < E - 5 && !s.wMode) {
         // انصراف قبل الميعاد بالتأشيرة بس: المهندسين والمشرفين والعجانين (25 ديسمبر) والعمال كمان (المالك، 26 ديسمبر)
         var pm = (s.permits || {})[W.k], ok = pm && pm.st === 'اعتمد' && pm.outAt == null;
         var goOutP = function (txt, used) { var pp = Object.assign({}, s.permits); if (used) { pp[W.k] = Object.assign({}, pm, { outAt: now }); } self.commit({ P: one({ st: 'out', outAt: now }), permits: pp, wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, txt, true); };
@@ -678,7 +680,13 @@ class GateApp extends AppRuntime.View {
         if (!s.wMode) wActs.push(act('انصراف', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف · ' + nm + bn); }));
       } else if (p.st === 'in') {
         if (!s.wMode) {
-          wActs.push(act('انصراف', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف لوحده · ' + nm + bn); }));
+          if (now < E - 5) {
+            wWarn = 'لسه بدري على ميعاد الانصراف (' + hm(E) + ') · فاضل ' + fmtDur(E - now) + '. معاه إذن من رئيسه؟';
+            wActs.push(act('انصراف بإذن من رئيسه', 'هيتسجل انصراف بدري بإذن', 'alt', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري بإذن · ' + nm + bn + ' · قبل الميعاد بـ ' + fmtDur(E - now)); }));
+            wActs.push(act('انصراف من غير إذن', 'هيتبلّغ رئيسه والـ HR', 'bad', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري من غير إذن · ' + nm + bn + ' · اتبلّغ رئيسه والـ HR'); }));
+          } else {
+            wActs.push(act('انصراف', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف لوحده · ' + nm + bn); }));
+          }
           var brkLeft = Math.max(0, BRK_TOTAL - (p.brk || 0)), prN = p.pray || 0;
           // البريك والصلاة بيتسجلوا من شاشة المشرفين والمهندسين (مش من الأمن)
           if (false) wActs.splice(0, 0, act('بريك أو صلاة', 'باقي من ساعة البريك ' + brkLeft + ' د · صلاة ' + prN + ' من ' + PRAY_N, 'alt', function () { self.setState({ wMode: 'brk' }); }));
