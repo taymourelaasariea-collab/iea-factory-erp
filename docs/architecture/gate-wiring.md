@@ -113,7 +113,7 @@ Green pill. Toast clears. Rajab keeps working.
 | File | What it does |
 |---|---|
 | **`apps/shared/sink.js`** | The "postal service." Every event goes through here. Handles retries, status updates, session persistence. Written once; doesn't change often. |
-| **`apps/shared/env.js`** | Holds the Supabase URL and the publishable key. Gitignored. You create it locally by copying `env.example.js`. |
+| **`apps/shared/env.js`** | Holds the Supabase URL and the publishable key. Committed. Publishable key only, never a secret key. |
 | **`apps/gate/app.js`** | The gate app itself. Taps happen here. Each tap calls `Sink.log(...)` with a code + payload. |
 
 They're loaded in that order at the bottom of `apps/gate/index.html`:
@@ -123,7 +123,7 @@ sink.js  →  sets up the postal service
 app.js   →  the app, which uses the Sink
 ```
 
-If `env.js` has placeholder values (never edited from `env.example.js`), the Sink notices and the app falls back to pre-wiring mode — the PIN pad checks a local list, nothing hits the network. Convenient for UI development without a Supabase project running.
+If `env.js` has placeholder values (`REPLACE_ME`), the Sink notices and the app falls back to pre-wiring mode — the PIN pad checks a local list, nothing hits the network. Convenient for UI development without a Supabase project running.
 
 ---
 
@@ -187,11 +187,9 @@ The full list with the exact Arabic descriptions lives in `supabase/seed-data/ev
 
 ### Set up your env
 
-```bash
-cp apps/shared/env.example.js apps/shared/env.js
-```
+`apps/shared/env.js` is committed and already points at the pilot Supabase project, so a local run uses the **real pilot data**.
 
-Open `apps/shared/env.js` and paste in your project URL and the **publishable** key from Supabase's Settings → API (not the secret key — that's only for the seed script).
+To use another project, put its URL and **publishable** key from Supabase's Settings → API in that file. Never put the secret key there: that's only for the seed script.
 
 ### Run the dev server
 

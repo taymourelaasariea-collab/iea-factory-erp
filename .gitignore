@@ -5,9 +5,6 @@ node_modules/
 .env*
 !.env.example
 
-# Client env file with real Supabase keys — committed .example only
-apps/shared/env.js
-
 # MCP config with PAT + project ref — committed .example only
 .mcp.json
 __pycache__/
