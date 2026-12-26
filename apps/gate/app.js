@@ -968,9 +968,14 @@ class GateApp extends AppRuntime.View {
       } else if (p.st === 'in') {
         if (!s.wMode) {
           if (now < E - 5) {
-            wWarn = 'لسه بدري على ميعاد الانصراف (' + hm(E) + ') · فاضل ' + fmtDur(E - now) + '. معاه إذن من رئيسه؟';
-            wActs.push(act('انصراف بإذن من رئيسه', 'هيتسجل انصراف بدري بإذن', 'alt', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري بإذن · ' + nm + bn + ' · قبل الميعاد بـ ' + fmtDur(E - now), false, { code: 'EVT-ATT-OUT', payload: Object.assign(payloadPerson(W.k), { out_min: now, permission: true, early_by_min: E - now }) }); }));
-            wActs.push(act('انصراف من غير إذن', 'هيتبلّغ رئيسه والـ HR', 'bad', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري من غير إذن · ' + nm + bn + ' · اتبلّغ رئيسه والـ HR', false, { code: 'EVT-ATT-OUT', payload: Object.assign(payloadPerson(W.k), { out_min: now, permission: false, early_by_min: E - now }) }); }));
+            wWarn = 'لسه بدري على ميعاد الانصراف (' + hm(E) + ') · فاضل ' + fmtDur(E - now) + '. معاه تأشيرة خروج؟';
+            if (isManagerKind(W) || !needsVisa(W)) {
+              wActs.push(act('انصراف بإذن من رئيسه', 'هيتسجل انصراف بدري بإذن', 'alt', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري بإذن · ' + nm + bn + ' · قبل الميعاد بـ ' + fmtDur(E - now), false, { code: 'EVT-ATT-OUT', payload: Object.assign(payloadPerson(W.k), { out_min: now, permission: true, early_by_min: E - now }) }); }));
+              wActs.push(act('انصراف من غير إذن', 'هيتبلّغ رئيسه والـ HR', 'bad', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري من غير إذن · ' + nm + bn + ' · اتبلّغ رئيسه والـ HR', false, { code: 'EVT-ATT-OUT', payload: Object.assign(payloadPerson(W.k), { out_min: now, permission: false, early_by_min: E - now }) }); }));
+            } else {
+              wActs.push(act('معاه تأشيرة', 'انصراف بدري بتأشيرة خروج', 'alt', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري معاه تأشيرة · ' + nm + bn + ' · قبل الميعاد بـ ' + fmtDur(E - now), false, { code: 'EVT-ATT-OUT-VISA', payload: Object.assign(payloadPerson(W.k), { out_min: now, early_by_min: E - now }) }); }));
+              wActs.push(act('من غير تأشيرة', 'هيتبلّغ رئيسه والـ HR', 'bad', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري من غير تأشيرة · ' + nm + bn + ' · اتبلّغ رئيسه والـ HR', false, { code: 'EVT-ATT-OUT-NOVISA', payload: Object.assign(payloadPerson(W.k), { out_min: now, early_by_min: E - now }) }); }));
+            }
           } else {
             wActs.push(act('انصراف', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف لوحده · ' + nm + bn, false, { code: 'EVT-ATT-OUT', payload: Object.assign(payloadPerson(W.k), { out_min: now, permission: true }) }); }));
           }
