@@ -243,6 +243,39 @@
         </section>
       </sc-if>
 
+      <!-- VISA-EXEMPT TAB -->
+      <sc-if value="{{ isVisa }}" hint-placeholder-val="{{ false }}">
+        <sc-if value="{{ visaError_ }}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FBE9E7; color: #A11E14; padding: 10px 12px; border-radius: 10px; font-size: 13px">{{ visaError_ }}</div>
+        </sc-if>
+
+        <!-- Header card: description + search + exempt count -->
+        <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; align-items: center">
+            <h2 style="margin: 0; font-size: 15px; font-weight: 700">إعفاءات التأشيرة</h2>
+            <div style="font-size: 13px; color: #0B5A53; font-weight: 700">{{ visaExemptCount }} معفي</div>
+          </div>
+          <div style="font-size: 12px; color: #5F5E58">الموظفين اللي هنا مش هيحتاجوا تأشيرة عند الانصراف البدري. اضغط على الاسم لتغيير الحالة.</div>
+          <input value="{{ visaSearch }}" onChange="{{ visaSearchChange }}" placeholder="ابحث بالاسم أو الوظيفة…" style="min-height: 40px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
+        </section>
+
+        <!-- People list -->
+        <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+          <sc-if value="{{ visaLoading }}" hint-placeholder-val="{{ true }}">
+            <div style="text-align: center; padding: 20px; color: #9A9890; font-size: 13px">بيتحمّل…</div>
+          </sc-if>
+          <sc-for list="{{ visaRows }}" as="r" hint-placeholder-count="8">
+            <button onClick="{{ r.toggle }}" style="width: 100%; text-align: right; background: {{ r.bg }}; border: none; border-top: 1px solid #EFEDE7; padding: 8px 6px; display: flex; align-items: center; gap: 10px; color: inherit; font: inherit; cursor: pointer; border-radius: 6px">
+              <div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0">
+                <div style="font-size: 14px; font-weight: 600">{{ r.name }}</div>
+                <div style="font-size: 12px; color: #5F5E58">{{ r.job }} · {{ r.kindLabel }}</div>
+              </div>
+              <div style="font-size: 12px; font-weight: 700; color: {{ r.fgBadge }}; white-space: nowrap; padding: 3px 8px; border-radius: 6px; background: transparent">{{ r.icon }}</div>
+            </button>
+          </sc-for>
+        </section>
+      </sc-if>
+
     </main>
 
     <!-- Event drawer (bottom sheet): read-only details + narrative edit + delete -->

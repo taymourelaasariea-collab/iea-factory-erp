@@ -16,7 +16,9 @@ supabase/
 │   ├── 20261225120000_attendance_views.sql  11 views + person_card() RPC for attendance dashboard (task #8)
 │   ├── 20261226120000_pilot_auth.sql      app_sessions + app_login/logout/current/extend RPCs + rewritten RLS (task #9)
 │   ├── 20261226130000_dynamic_data.sql    7 reference tables (gates, agency_roles, enum_options, app_settings, …) + guard_add_worker RPC (task #12)
-│   └── 20261226140000_hardening.sql      bus_riders one-active index; app_sessions RLS; manager_set_person_pin with raise+revoke; pin_hash note (task #11)
+│   ├── 20261226140000_hardening.sql      bus_riders one-active index; app_sessions RLS; manager_set_person_pin with raise+revoke; pin_hash note (task #11)
+│   ├── 20261226150000_gate_batch_a_data.sql  4 new event codes (yard/visa) — gate Batch A
+│   └── 20261226160000_visa_exemptions.sql   visa_exemptions table + RLS + migrate from app_settings string
 ├── seed-data/                             JSON seed files (single source of truth for pilot data)
 │   ├── README.md
 │   ├── departments.json                   11 rows (hand-maintained)

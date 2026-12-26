@@ -31,5 +31,10 @@
 
   { "code": "EVT-HR-HIRE",     "category": "hr",         "description_ar": "موظف جديد اتضاف من الأمن (مستني تأكيد الـ HR)", "description_en": "Provisional new worker added at gate",             "routes_to": ["GM-1-GM", "HR-2-MGR"] },
 
+  { "code": "EVT-ATT-YARD-OUT", "category": "attendance", "description_ar": "موظف اتنقل للساحة الخارجية",              "description_en": "Worker moved to outer yard",                           "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-ATT-YARD-IN",  "category": "attendance", "description_ar": "موظف رجع من الساحة الخارجية للداخل",       "description_en": "Worker returned inside from outer yard",               "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-ATT-OUT-VISA", "category": "attendance", "description_ar": "موظف انصرف بدري معاه تأشيرة",              "description_en": "Worker left early with approved visa",                 "routes_to": ["HR-2-MGR"] },
+  { "code": "EVT-ATT-OUT-NOVISA","category": "attendance", "description_ar": "موظف انصرف بدري من غير تأشيرة",           "description_en": "Worker left early without visa — alerts supervisor+HR", "routes_to": ["HR-2-MGR"] },
+
   { "code": "EVT-CANCEL",      "category": "meta",       "description_ar": "عملية اتلغت في مدة الـ 3 دقايق",          "description_en": "Undo of a prior event within the 3-min window",         "routes_to": [] }
 ]

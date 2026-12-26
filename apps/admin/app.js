@@ -144,6 +144,7 @@ const TABS = [
   { id: 'buses',    label: 'العربيات', phase: 2 },
   { id: 'events',   label: 'الحركات',  phase: 1 },
   { id: 'settings', label: 'إعدادات',  phase: 2 },
+  { id: 'visa',     label: 'إعفاءات',  phase: 2 },
 ];
 
 // Simple lookup tables that share the same shape {code, name_ar} + sort_order.
@@ -194,6 +195,12 @@ class AdminApp extends AppRuntime.View {
       settingsData: {},               // { gates: [...], agency_roles: [...], ..., enum_options: [...], app_settings: [...] }
       settingsLoading: false, settingsError: null,
       settingsDrawer: null,           // { kind: 'simple'|'enum'|'setting', table, row?, inputs, saving, error, confirmingDelete }
+      // Visa-exempt tab state
+      visaLoading: false, visaError: null,
+      visaPeople: [],
+      visaExemptCodes: [],
+      visaTogglingCode: null,
+      visaSearch: '',
     };
   }
 
@@ -255,6 +262,7 @@ class AdminApp extends AppRuntime.View {
     if (tab === 'people')   this.loadPeople();
     if (tab === 'buses')    this.loadBuses();
     if (tab === 'settings') this.loadSettings();
+    if (tab === 'visa')     this.loadVisaTab();
   }
 
   loadRefData() {
@@ -683,6 +691,47 @@ class AdminApp extends AppRuntime.View {
     // app_settings has no deleted_at — don't expose delete for settings.
   }
 
+  // ===== VISA-EXEMPT TAB =====
+
+  loadVisaTab() {
+    var self = this;
+    this.setState({ visaLoading: true, visaError: null });
+    Promise.all([
+      Sink.get('/rest/v1/people?select=code,name_ar,job_ar,kind&deleted_at=is.null&kind=not.in.(guard,agency)&order=kind.asc,name_ar.asc'),
+      Sink.get('/rest/v1/visa_exemptions?select=person_code'),
+    ]).then(function (results) {
+      var people = results[0] || [];
+      var exemptCodes = (results[1] || []).map(function (r) { return r.person_code; });
+      self.setState({ visaLoading: false, visaPeople: people, visaExemptCodes: exemptCodes });
+    }).catch(function (e) {
+      self.setState({ visaLoading: false, visaError: (e && e.message) || 'فشل التحميل' });
+    });
+  }
+
+  toggleVisaExempt(code) {
+    var self = this;
+    var current = this.state.visaExemptCodes.slice();
+    var idx = current.indexOf(code);
+    var isExempt = idx >= 0;
+    // Optimistic update
+    if (isExempt) current.splice(idx, 1); else current.push(code);
+    this.setState({ visaExemptCodes: current, visaTogglingCode: code, visaError: null });
+    var op = isExempt
+      ? Sink.remove('visa_exemptions', 'person_code=eq.' + encodeURIComponent(code))
+      : Sink.insert('visa_exemptions', { person_code: code });
+    op.then(function () {
+      self.extendSession();
+      self.setState({ visaTogglingCode: null });
+    }).catch(function (e) {
+      // Revert optimistic update
+      var reverted = self.state.visaExemptCodes.slice();
+      var ri = reverted.indexOf(code);
+      if (isExempt && ri < 0) reverted.push(code);
+      else if (!isExempt && ri >= 0) reverted.splice(ri, 1);
+      self.setState({ visaExemptCodes: reverted, visaTogglingCode: null, visaError: 'فشل: ' + ((e && e.message) || '') });
+    });
+  }
+
   softDeletePerson() {
     var pd = this.state.personDrawer, self = this;
     if (!pd || pd.mode !== 'edit') return;
@@ -1049,6 +1098,7 @@ class AdminApp extends AppRuntime.View {
       isPeople:   s.tab === 'people',
       isBuses:    s.tab === 'buses',
       isSettings: s.tab === 'settings',
+      isVisa:     s.tab === 'visa',
       placeholderTitle, placeholderBody,
       // Events tab
       eventRows,
@@ -1232,7 +1282,7 @@ class AdminApp extends AppRuntime.View {
           add: function () { self.openSettingsCreate('enum', 'enum_options', { category: cat.category }); },
         };
       }),
-      settingsRows: (s.settingsData.app_settings || []).map(function (r) {
+      settingsRows: (s.settingsData.app_settings || []).filter(function (r) { return r.key !== 'visa_exempt_people'; }).map(function (r) {
         return {
           key: r.key,
           value: r.value,
@@ -1277,6 +1327,38 @@ class AdminApp extends AppRuntime.View {
       settingsDoDelete:    function () { self.softDeleteSettings(); },
       settingsConfirmingDelete:    s.settingsDrawer ? !!s.settingsDrawer.confirmingDelete : false,
       settingsNotConfirmingDelete: !(s.settingsDrawer && s.settingsDrawer.confirmingDelete),
+
+      // ===== Visa-exempt tab bindings =====
+      visaLoading: s.visaLoading,
+      visaError_: s.visaError || '',
+      visaSearch: s.visaSearch || '',
+      visaSearchChange: function (ev) { self.setState({ visaSearch: ev.target.value }); },
+      visaExemptCount: String((s.visaExemptCodes || []).length),
+      visaRows: (function () {
+        var exemptObj = {};
+        (s.visaExemptCodes || []).forEach(function (c) { exemptObj[c] = true; });
+        var search = (s.visaSearch || '').trim();
+        return (s.visaPeople || [])
+          .filter(function (p) {
+            if (!search) return true;
+            return p.name_ar.indexOf(search) >= 0 || (p.job_ar && p.job_ar.indexOf(search) >= 0);
+          })
+          .map(function (p) {
+            var exempt = !!exemptObj[p.code];
+            var toggling = s.visaTogglingCode === p.code;
+            return {
+              code: p.code,
+              name: p.name_ar,
+              job: p.job_ar || '',
+              kindLabel: KIND_LABEL[p.kind] || p.kind || '',
+              exempt: exempt,
+              bg: exempt ? '#E8F3EC' : '#FFFFFF',
+              fgBadge: exempt ? '#1F6A34' : '#5F5E58',
+              icon: toggling ? '…' : (exempt ? '✓ معفي' : 'محتاج تأشيرة'),
+              toggle: function () { if (!s.visaTogglingCode) self.toggleVisaExempt(p.code); },
+            };
+          });
+      })(),
     };
   }
 }

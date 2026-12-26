@@ -233,13 +233,14 @@ async function main() {
   // Idempotent via on-conflict against each table's natural key.
   // ------------------------------------------------------------------
   const refTables = [
-    ['agency_roles',   'code'],
-    ['visit_orgs',     'code'],
-    ['vehicle_kinds',  'code'],
-    ['material_kinds', 'code'],
-    ['gates',          'code'],
-    ['enum_options',   'category,code'],
-    ['app_settings',   'key'],
+    ['agency_roles',    'code'],
+    ['visit_orgs',      'code'],
+    ['vehicle_kinds',   'code'],
+    ['material_kinds',  'code'],
+    ['gates',           'code'],
+    ['enum_options',    'category,code'],
+    ['app_settings',    'key'],
+    ['visa_exemptions', 'person_code'],
   ];
   for (const [table, pk] of refTables) {
     const rows = readJson(`${table}.json`);

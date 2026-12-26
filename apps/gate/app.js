@@ -122,6 +122,7 @@ var GUARDS = [];
 var BUSES  = [];
 var WORKERS = [];
 var SEC_HEAD = '';
+var VISA_EXEMPT = [];  // person codes exempt from the exit-visa flow; loaded from app_settings
 
 // Build live GUARDS / BUSES / WORKERS / SEC_HEAD from the DB rows.
 // Called once on mount + again after a refresh.
@@ -200,13 +201,15 @@ function buildRosterFromDb(rawBuses, rawPeople, rawRiders) {
     var riders = (ridersPerBus[b.id] || []).map(function (r) {
       var p = peopleById[r.person_id];
       if (!p) return null;
-      // Gate's historical rider shape: [name, job, place, shift, stopped_flag?]
+      // Gate's historical rider shape: [name, job, place, shift, stopped_flag?, kind, code]
       return [
         p.name_ar,
         p.job_ar || '',
         '',                                        // place — currently not on people row; derived later via people_places
         p.shift === 'wafer' ? 'w' : 's',
         p.stopped_at ? String(p.stopped_at) : null,
+        p.kind || 'employee',
+        p.code || '',
       ];
     }).filter(Boolean);
     return {
@@ -236,6 +239,8 @@ function buildRosterFromDb(rawBuses, rawPeople, rawRiders) {
         g: x[3],
         stopped: x[4] || null,
         leave: '',       // populated later if HR events track leave
+        kind: x[5] || 'employee',
+        code: x[6] || '',
       });
       b.riders.push(k);
     }
@@ -313,6 +318,8 @@ var DEPT_MGR = { 'الصيانة': 'متولي أبو رجب', 'الجودة': '
 var PLACE_SUP = { 'سادة 1': 'محمود عبد الحليم (مشرف المعاجن)', 'سادة 2': 'محمود عبد الحليم (مشرف المعاجن)', 'الويفر': 'محمود عبد الحليم (مشرف المعاجن)', 'غرفة التحضير': 'محمود عبد الحليم (مشرف المعاجن)', 'صالة التعبئة': 'فاطمة ناصر (مشرفة إنتاج وتعبئة الدور التاني)', 'تعبئة الويفر': 'سهام عبد العاطي «أم أحمد»', 'الإنتاج': 'م. إكرامي', 'الصيانة': 'متولي أبو رجب', 'المخازن': 'محمد عبد اللطيف', 'الدور الأرضي': 'هدير خالد', 'الجودة': 'هدير خالد', 'الأمن': 'ياسمين أشرف (الموارد البشرية)' };
 // «متوقف عن الحضور» للعمال بس: مش للمديرين والمهندسين والمشرفين والإداريين (المالك، 20 ديسمبر)
 function mgrGrp(bi) { return !!BUSES[bi].self && !BUSES[bi].stay; }
+function isManagerKind(w) { return w.kind === 'manager' || mgrGrp(w.bus); }
+function needsVisa(w) { return VISA_EXEMPT.indexOf(w.code) < 0; }
 function canStopW(W) { return !!W && !mgrGrp(W.bus) && !/مشرف|رئيس|أمين|مهندس|مدير|مسؤول|مسئول|محاسب/.test(W.job); }
 function supOf(W) { if (W.name === 'م. إكرامي') return 'م. أحمد قطب'; if (/^مهندس/.test(W.job)) return 'م. إكرامي'; if (mgrGrp(W.bus)) return DEPT_MGR[W.place] || 'المدير العام'; if (W.name === 'رجب حامد') return 'ياسمين أشرف (الموارد البشرية)'; if (W.name === 'محمود سلومة' || W.name === 'محمود عبد الحليم') return 'م. إكرامي'; if (W.name === 'فاطمة ناصر' || /^سهام/.test(W.name)) return 'محمود سلومة (رئيس الوردية)'; if (W.name === 'رجب خليفة') return 'محمد نصر (أمين المخزن)'; return PLACE_SUP[W.place] || 'محمود سلومة (رئيس الوردية)'; }
 var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -477,9 +484,11 @@ class GateApp extends AppRuntime.View {
         Sink.get('/rest/v1/gates?select=code,name_ar&deleted_at=is.null&order=sort_order.asc'),
         Sink.get('/rest/v1/enum_options?select=category,code,name_ar&deleted_at=is.null&order=sort_order.asc'),
         Sink.get('/rest/v1/app_settings?select=key,value&order=key.asc'),
+        Sink.get('/rest/v1/visa_exemptions?select=person_code'),
       ]);
-      var [rawBuses, rawPeople, rawRiders, agencyRoles, agencyWorkers, visitorBook, vehicleBook, visitOrgs, vehicleKinds, materialKinds, gatesRows, enumOptions, appSettings] = results;
+      var [rawBuses, rawPeople, rawRiders, agencyRoles, agencyWorkers, visitorBook, vehicleBook, visitOrgs, vehicleKinds, materialKinds, gatesRows, enumOptions, appSettings, visaExemptRows] = results;
       buildSettingsFromDb(appSettings || []);
+      VISA_EXEMPT = (visaExemptRows || []).map(function (r) { return r.person_code; });
       buildRosterFromDb(rawBuses || [], rawPeople || [], rawRiders || []);
       buildRefDataFromDb({
         agency_roles:    agencyRoles,
