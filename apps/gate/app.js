@@ -179,7 +179,14 @@ function mgrGrp(bi) { return !!BUSES[bi].self && !BUSES[bi].stay; }
 var PERMIT_EXEMPT = ['م. أحمد قطب', 'هدير خالد', 'م. محمد عطية'];
 function permW(W) { return !!W && PERMIT_EXEMPT.indexOf(W.name) < 0 && !/^مساعد/.test(W.job) && /مهندس|نائب مدير الإنتاج|مشرف|رئيس وردية|عجان/.test(W.job); }
 function mgrW(W) { return !!W && !permW(W) && (mgrGrp(W.bus) || /^(مدير|مديرة)|الموارد البشرية/.test(W.job)); }
-function permApprover(W) { return /الجودة/.test(W.job) ? 'هدير خالد (مديرة الجودة)' : 'م. أحمد قطب (مدير الإنتاج)'; }
+function permApprover(W) {
+  if (permW(W)) return /الجودة/.test(W.job) ? 'هدير خالد (مديرة الجودة)' : 'م. أحمد قطب (مدير الإنتاج)';
+  // العمال (المالك، 26 ديسمبر): مدير إدارة العامل بيعتمد إذن الانصراف اللي طلبه مشرفه أو مهندسه
+  var m = DEPT_MGR[W.place];
+  return m ? m + ' (مدير ' + W.place + ')' : 'م. أحمد قطب (مدير الإنتاج)';
+}
+// مين بيطلب الإذن: العامل مشرفه أو مهندسه بيطلبه، والمهندس والمشرف والعجان بيطلبوه لنفسهم
+function permReqBy(W) { return permW(W) ? W.name : supOf(W); }
 function canStopW(W) { return !!W && !mgrGrp(W.bus) && !/مشرف|رئيس|أمين|مهندس|مدير|مسؤول|مسئول|محاسب/.test(W.job); }
 function supOf(W) { if (W.name === 'تيمور الأعصر') return '—'; if (/^(مدير|مديرة|مسؤولة)/.test(W.job)) return 'المدير العام (تيمور الأعصر)'; if (W.name === 'م. إكرامي') return 'م. أحمد قطب'; if (/^فني صيانة/.test(W.job)) return 'متولي أبو رجب (مدير الصيانة)'; if (/^مهندس/.test(W.job)) return 'م. إكرامي'; if (mgrGrp(W.bus)) return DEPT_MGR[W.place] || 'المدير العام'; if (W.name === 'رجب حامد') return 'ياسمين أشرف (الموارد البشرية)'; if (W.name === 'محمود سلومة' || W.name === 'محمود عبد الحليم') return 'م. إكرامي'; if (W.name === 'فاطمة ناصر' || /^سهام/.test(W.name)) return 'محمود سلومة (رئيس الوردية)'; if (W.name === 'رجب خليفة') return 'محمد نصر (أمين المخزن)'; return PLACE_SUP[W.place] || 'محمود سلومة (رئيس الوردية)'; }
 var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -452,10 +459,12 @@ class GateApp extends AppRuntime.View {
         var L = [
           { id: 'XP-1', name: 'م. أحمد خالد', from: 15 * 60, reason: 'ميعاد دكتور', st: 'اعتمد' },
           { id: 'XP-2', name: 'محمود عبد الحليم', from: 16 * 60, reason: 'ظرف عائلي', st: 'مستني الموافقة' },
-          { id: 'XP-3', name: 'أدهم محمد عبد التواب', from: 13 * 60, reason: 'ظرف شخصي', st: 'اترفض', rej: 'ضغط شغل' }
+          { id: 'XP-3', name: 'أدهم محمد عبد التواب', from: 13 * 60, reason: 'ظرف شخصي', st: 'اترفض', rej: 'ضغط شغل' },
+          { id: 'XP-4', name: 'أمير تامر كمال', from: 14 * 60, reason: 'علاج', st: 'اعتمد' },
+          { id: 'XP-5', name: 'زياد رضا كمال', from: 17 * 60, reason: 'ظرف عائلي', st: 'مستني الموافقة' }
         ];
         var o = {};
-        L.forEach(function (x) { var k = byName(x.name); if (k < 0) return; x.k = k; x.reqBy = WORKERS[k].name; x.approver = permApprover(WORKERS[k]); o[k] = x; });
+        L.forEach(function (x) { var k = byName(x.name); if (k < 0) return; x.k = k; x.reqBy = permReqBy(WORKERS[k]); x.approver = permApprover(WORKERS[k]); o[k] = x; });
         return o;
       })(),
       agToday: agToday, agReq: { 'إنتاج': 8, 'نظافة': 3, 'مخازن': 0 }, agKnown: AG_KNOWN.slice(), agRole: 'إنتاج', agName: '', agShot: false, agErr: '', wAg: '',
@@ -650,7 +659,8 @@ class GateApp extends AppRuntime.View {
       } else if (p.st === 'in' && p.yard != null && !mgrW(W)) {
         // في الساحة الخارجية (المالك، 26 ديسمبر): لسه جوه أرض المصنع، بس برة صالة الإنتاج
         wActs.push(act('رجع جوه المصنع', 'كان في الساحة ' + fmtDur(now - p.yard), 'main', function () { self.commit({ P: one({ yard: null, yards: (p.yards || []).concat([{ from: p.yard, to: now, dur: now - p.yard }]) }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'رجع من الساحة الخارجية · ' + nm + bn + ' · فضل برة ' + fmtDur(now - p.yard)); }));
-      } else if (p.st === 'in' && permW(W) && now < E - 5 && !s.wMode) {
+      } else if (p.st === 'in' && !mgrW(W) && now < E - 5 && !s.wMode) {
+        // انصراف قبل الميعاد بالتأشيرة بس: المهندسين والمشرفين والعجانين (25 ديسمبر) والعمال كمان (المالك، 26 ديسمبر)
         var pm = (s.permits || {})[W.k], ok = pm && pm.st === 'اعتمد' && pm.outAt == null;
         var goOutP = function (txt, used) { var pp = Object.assign({}, s.permits); if (used) { pp[W.k] = Object.assign({}, pm, { outAt: now }); } self.commit({ P: one({ st: 'out', outAt: now }), permits: pp, wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, txt, true); };
         if (ok) {
@@ -668,13 +678,7 @@ class GateApp extends AppRuntime.View {
         if (!s.wMode) wActs.push(act('انصراف', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف · ' + nm + bn); }));
       } else if (p.st === 'in') {
         if (!s.wMode) {
-          if (now < E - 5) {
-            wWarn = 'لسه بدري على ميعاد الانصراف (' + hm(E) + ') · فاضل ' + fmtDur(E - now) + '. معاه إذن من رئيسه؟';
-            wActs.push(act('انصراف بإذن من رئيسه', 'هيتسجل انصراف بدري بإذن', 'alt', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري بإذن · ' + nm + bn + ' · قبل الميعاد بـ ' + fmtDur(E - now)); }));
-            wActs.push(act('انصراف من غير إذن', 'هيتبلّغ رئيسه والـ HR', 'bad', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف بدري من غير إذن · ' + nm + bn + ' · اتبلّغ رئيسه والـ HR'); }));
-          } else {
-            wActs.push(act('انصراف', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف لوحده · ' + nm + bn); }));
-          }
+          wActs.push(act('انصراف', 'الساعة ' + hm(now), 'main', function () { self.commit({ P: one({ st: 'out', outAt: now }), wK: -1, wMode: '', screen: s.wFrom === 'bus' ? 'bus' : 'worker' }, 'انصراف لوحده · ' + nm + bn); }));
           var brkLeft = Math.max(0, BRK_TOTAL - (p.brk || 0)), prN = p.pray || 0;
           // البريك والصلاة بيتسجلوا من شاشة المشرفين والمهندسين (مش من الأمن)
           if (false) wActs.splice(0, 0, act('بريك أو صلاة', 'باقي من ساعة البريك ' + brkLeft + ' د · صلاة ' + prN + ' من ' + PRAY_N, 'alt', function () { self.setState({ wMode: 'brk' }); }));
