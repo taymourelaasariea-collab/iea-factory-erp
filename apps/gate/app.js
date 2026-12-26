@@ -1065,13 +1065,6 @@ class GateApp extends AppRuntime.View {
         toutReasons = TOUT_REASONS.map(function (r) { return { name: r, pick: function () { self.commit(Object.assign({ agToday: agSet({ tout: now, reason: r }) }, agBack), 'خروج بإذن · ' + an + ' · ' + r, false, { code: 'EVT-AG-BRK', payload: { name_ar: s.wAg, role: agKnownRole, reason: r, out_min: now } }); } }; });
       }
     }
-    var agNameOpts = isAgBus ? s.agToday.map(function (a) {
-      var st = a.out != null ? { t: 'انصرف ' + hm(a.out), fg: '#5F5E58' } : a.tout != null ? { t: 'برة بإذن', fg: '#8A4500' } : { t: 'جوه من ' + hm(a.arr), fg: '#1F6A34' };
-      return { name: a.name + ' · ' + a.role, st: st.t, fg: st.fg, pick: function () { self.setState({ wAg: a.name, wMode: '' }); } };
-    }).concat(s.agKnown.filter(function (x) { return !s.agToday.some(function (a) { return a.name === x[0]; }); }).map(function (x) {
-      return { name: x[0] + ' · ' + x[1], st: 'لسه ما جاش', fg: '#5F5E58', pick: function () { self.setState({ wAg: x[0], wMode: '' }); } };
-    })) : [];
-    var agToutChips = s.agToday.filter(function (a) { return a.tout != null && a.out == null; }).map(function (a) { return { name: a.name, pick: function () { self.setState({ wBus: -2, wAg: a.name, wK: -1, wMode: '' }); } }; });
     var insideW = WORKERS.filter(function (w) { return P[w.k].st === 'in'; });
 
     // ===== مكتب البراء =====
@@ -1318,7 +1311,6 @@ class GateApp extends AppRuntime.View {
       fTabs: tabs([{ k: 'now', n: 'الحضور' }, { k: 'leave', n: 'الإجازات' }, { k: 'pen', n: 'الجزاءات' }, { k: 'info', n: 'بياناته' }], fTab, 'fTab'),
       hasBack: !!backStep, backAria: backStep ? 'رجوع لـ ' + backStep.to : '', goBack: function () { if (backStep) self.setState(Object.assign({ toast: '' }, backStep.patch)); },
       goHome: function () { self.setState({ screen: 'home', wK: -1, wBus: -1, wMode: '', busMode: '', exitIdx: -1, vErr: '', vhErr: '', agErr: '', toast: '' }); },
-      goWorker: function () { self.setState({ screen: 'worker', wK: -1, wBus: -1, wAg: '', wMode: '', wFrom: '', toast: '' }); },
       goVisitor: go('visitor'), goVehicle: go('vehicle'), goLate: go('late'), goInside: go('inside'), goLog: go('log'),
       canSkipTime: !!SIM,
       skipTime: function () { if (!SIM) return; SIM.skip += 10; self.setState({ toast: 'الساعة بقت ' + hm(nowMin()) + ' (للتجربة بس)', lastId: null }); },
@@ -1474,12 +1466,7 @@ class GateApp extends AppRuntime.View {
         }
       },
 
-      wPickBus: s.wBus === -1 && !W, wPickName: (s.wBus >= 0 || (isAgBus && !s.wAg)) && !W, wHas: !!W || !!(isAgBus && s.wAg), wAgNew: isAgBus && !s.wAg, goAgNew: function () { self.setState({ screen: 'agency', agErr: '', toast: '' }); },
-      hasToutChips: toutW.length + agToutChips.length > 0, toutChips: toutW.map(function (w) { return { name: w.name, pick: function () { self.setState({ wBus: w.bus, wK: w.k, wAg: '', wMode: '' }); } }; }).concat(agToutChips),
-      wBusOpts: BUSES.map(function (bs, i) { return { name: bs.name, pick: function () { self.setState({ wBus: i }); } }; }).concat([{ name: 'مكتب البراء', pick: function () { self.setState({ wBus: -2, wAg: '', wK: -1, wMode: '' }); } }]),
-      wBusName: s.wBus >= 0 ? 'عربية ' + BUSES[s.wBus].name : isAgBus ? 'مكتب البراء' : '',
-      wNameOpts: isAgBus ? agNameOpts : s.wBus >= 0 ? BUSES[s.wBus].riders.map(function (k) { var st = stOf(k); return { name: WORKERS[k].name, st: st.t, fg: st.fg, pick: function () { self.setState({ wK: k, wMode: '' }); } }; }) : [],
-      wBackBus: function () { self.setState({ wBus: -1, wAg: '' }); }, wBackName: function () { self.setState({ wK: -1, wAg: '', wMode: '' }); },
+      wHas: !!W || !!(isAgBus && s.wAg),
       wName: W ? W.name : isAgBus ? s.wAg : '', wJob: W ? W.job + ' · ' + W.place + ' · عربية ' + BUSES[W.bus].name : isAgBus && s.wAg ? 'عمالة مؤقتة · مكتب البراء · ' + agKnownRole : '',
       wShift: isAgBus && s.wAg ? 'وردية السادة: ' + hm(shiftStart('s', now)) + ' – ' + hm(shiftStart('s', now) + SHIFT_LEN) : W ? 'الوردية: ' + hm(shiftStart(W.g, now)) + ' – ' + hm(shiftStart(W.g, now) + SHIFT_LEN) : '',
       wStText: wSt.t, wStBg: wSt.bg, wStFg: wSt.fg, wWarn: wWarn, wActs: wActs, wToutMode: (!!W || !!(isAgBus && s.wAg)) && ['tout', 'brk', 'rest'].indexOf(s.wMode) >= 0, toutTitle: s.wMode === 'brk' ? 'بريك ولا صلاة؟' : s.wMode === 'rest' ? 'سبب الراحة الاستثنائية' : 'خارج ليه؟', toutNote: s.wMode === 'brk' ? 'البريك ساعة في اليوم في أي وقت، والمهم المجموع. والصلاة مرتين كل مرة ' + PRAY_MIN + ' دقايق. اللي يزيد بيتحسب تأخير.' : s.wMode === 'rest' ? 'الراحة الاستثنائية ما بتتخصمش من ساعة البريك، بس لازم سبب وبتتبلّغ للمشرف.' : 'الإذن لازم يكون من رئيسه المباشر. هيتسجل وقت الخروج ووقت الرجوع.', wModeBack: function () { self.setState({ wMode: s.wMode === 'rest' ? 'brk' : '' }); }, toutReasons: toutReasons, wChgMode: !!W && (s.wMode === 'chg' || s.wMode === 'why'), wChgTitle: s.wMode === 'chg' ? 'ورديته النهارده إيه؟' : 'جه لوحده ليه؟', chgOpts: chgOpts, wChgBack: function () { self.setState({ wMode: s.wMode === 'chg' ? 'why' : '' }); },
