@@ -258,6 +258,16 @@ function buildRosterFromDb(rawBuses, rawPeople, rawRiders) {
   SEC_HEAD = primary ? primary.name : '';
 }
 
+function sessionExpired(sess) {
+  return !!sess.expiresAt && new Date(sess.expiresAt).getTime() <= Date.now();
+}
+// Index in GUARDS of the guard who owns this session. -1 when it isn't a live
+// guard session (manager, expired, or a guard who is no longer on the roster).
+function guardIndexFor(sess) {
+  if (!sess || sess.appRole !== 'guard' || sessionExpired(sess)) return -1;
+  return GUARDS.findIndex(function (u) { return u.personId === sess.personId; });
+}
+
 var FN = ['أحمد', 'محمد', 'محمود', 'مصطفى', 'إبراهيم', 'حسن', 'علي', 'عمر', 'خالد', 'سيد', 'عادل', 'وليد', 'ياسر', 'كريم', 'طارق', 'هاني', 'سامي', 'جمال', 'رضا', 'عصام', 'منير', 'فتحي', 'رجب', 'شعبان', 'صابر', 'ربيع', 'عبد الرحمن', 'أيمن', 'إسلام', 'مينا', 'شريف', 'حمدي', 'سعيد', 'ناصر', 'عاطف', 'أشرف', 'مجدي', 'فاروق', 'بلال', 'يوسف', 'زياد'];
 var LN = ['عبد الله', 'حسين', 'عبد العزيز', 'السيد', 'رمضان', 'عبد الحميد', 'فوزي', 'صالح', 'منصور', 'عيد', 'جابر', 'سليمان', 'الشافعي', 'عوض', 'بدوي', 'قاسم', 'حنفي', 'عبد الغني', 'زكي', 'مرسي', 'توفيق', 'شحاتة', 'العربي'];
 var ROLES = [['عامل تعبئة', 'صالة التعبئة', 's'], ['عامل خط', 'سادة 1', 's'], ['عامل خط', 'سادة 2', 's'], ['عامل ويفر', 'الويفر', 'w'], ['عامل تعبئة', 'صالة التعبئة', 's'], ['مشغل ماكينة', 'سادة 1', 's'], ['عامل نظافة', 'الدور الأرضي', 's'], ['فني ميكانيكا', 'الصيانة', 's'], ['عامل تعبئة', 'صالة التعبئة', 's'], ['مشغل فرن', 'الويفر', 'w'], ['عامل تحضير', 'غرفة التحضير', 's'], ['عامل خط', 'سادة 2', 's'], ['عامل خط', 'سادة 1', 's'], ['عامل تعبئة', 'صالة التعبئة', 's'], ['عامل تعبئة', 'صالة التعبئة', 's'], ['فني كهربا', 'الصيانة', 's']];
@@ -408,7 +418,7 @@ class GateApp extends AppRuntime.View {
   componentDidMount() {
     this.lastScreenKey = [this.state.screen, this.state.wK, this.state.wBus, this.state.busSel, this.state.busMode].join("|");
     var self = this;
-    this.timer = setInterval(function () { self.forceUpdate(); }, 10000);
+    this.timer = setInterval(function () { self.checkSessionExpiry(); self.forceUpdate(); }, 10000);
     // In-memory Supabase lookup tables, populated after login by loadMaps().
     // Keys are name_ar; values are rows from people / buses with { id, code, name_ar }.
     this.peopleByName = {};
@@ -420,19 +430,30 @@ class GateApp extends AppRuntime.View {
     // Load the live roster from Supabase BEFORE any UI (login/home) becomes usable.
     // Once resolved, restore any persisted session and hydrate today's events.
     this.loadRoster().then(function () {
-      if (typeof Sink !== 'undefined' && Sink.currentSession && Sink.currentSession()) {
+      // The browser's saved session is shared with the admin and attendance apps.
+      // Only a guard's own live session may skip the PIN. A manager's session is
+      // left in place for those apps, and the gate stays on the PIN screen.
+      var sess = (typeof Sink !== 'undefined' && Sink.currentSession) ? Sink.currentSession() : null;
+      var ui = guardIndexFor(sess);
+      if (ui >= 0) {
         self.loadMaps();
         self.hydrateState();
-        var sess = Sink.currentSession();
-        if (sess && sess.nameAr) {
-          var ui = 0; GUARDS.forEach(function (u, i) { if (u.name === sess.nameAr) ui = i; });
-          self.setState({ user: ui, screen: 'home' });
-        }
+        self.setState({ user: ui, screen: 'home' });
       }
     }).catch(function (e) {
       // loadRoster already set rosterError; nothing else to do here.
       console.warn('[gate] loadRoster failed:', e && e.message);
     });
+  }
+
+  // A session that ends mid-shift can't save anything, so ask for the PIN again
+  // instead of letting entries be refused silently.
+  checkSessionExpiry() {
+    if (this.state.screen === 'login' || typeof Sink === 'undefined' || !Sink.currentSession) return;
+    var sess = Sink.currentSession();
+    if (!sess || !sessionExpired(sess)) return;
+    Sink.signOut();
+    this.setState({ screen: 'login', pin: '', pinErr: 'الجلسة انتهت · اكتب رقمك تاني', toast: '' });
   }
 
   async loadRoster() {
@@ -817,9 +838,18 @@ class GateApp extends AppRuntime.View {
             self.setState({ pin: '', pinErr: 'الرقم غلط · جرّب تاني', toast: '' });
             return;
           }
+          // app_login accepts every PIN in the factory. The gate is for guards only,
+          // otherwise a manager would be recording under a guard's name.
+          var ui = guardIndexFor(r);
+          if (ui < 0) {
+            Sink.signOut(r);
+            self.setState({
+              pin: '', toast: '',
+              pinErr: r.appRole === 'guard' ? 'اسمك مش في كشف الأمن · حدّث الصفحة وجرّب تاني' : 'الرقم ده مش لفرد أمن'
+            });
+            return;
+          }
           Sink.setSession(r);
-          // Map Supabase identity → local GUARDS index for UI display.
-          var ui = 0; GUARDS.forEach(function (u, i) { if (u.name === r.nameAr) ui = i; });
           self.setState({
             pin: '', pinErr: '', user: ui, screen: 'home',
             toast: r.isSubstitute ? r.nameAr + ' دخل بديل ' + SEC_HEAD + ' النهارده · اتبلّغ المدير العام والـ HR' : ''
@@ -1220,7 +1250,11 @@ class GateApp extends AppRuntime.View {
       refresh: function () { try { window.location.reload(); } catch (e) {} },
       pinDots: pinDots, pinKeys: pinKeys, pinErr: s.pinErr,
       confirmRegister: function () { var dv = s.devices.slice(); dv[s.user] = 'this'; self.setState({ devices: dv, screen: 'home', toast: 'الموبايل اتسجل باسمك' }); },
-      logout: function () { self.setState({ screen: 'login', pin: '', pinErr: '', toast: '' }); },
+      logout: function () {
+        // End the session too, or a refresh would open the gate again without a PIN.
+        if (sinkReady && Sink.signOut) Sink.signOut();
+        self.setState({ screen: 'login', pin: '', pinErr: '', toast: '' });
+      },
       hasStopped: stoppedRows.length > 0, stoppedCount: stoppedRows.length, stoppedRows: stoppedRows,
       goNewWBus: function () { self.setState({ screen: 'newW', nwBus: bi, nwFrom: 'bus', nwName: '', nwJob: -1, nwG: BUSES[bi].g || 's', nwShot: false, nwErr: '', toast: '' }); },
       wBusNew: s.wBus >= 0 && !W, goNewWWorker: function () { self.setState({ screen: 'newW', nwBus: s.wBus, nwFrom: 'worker', nwName: '', nwJob: -1, nwG: BUSES[s.wBus].g || 's', nwShot: false, nwErr: '', toast: '' }); },

@@ -121,7 +121,7 @@
     return h;
   }
 
-  function tryOnce(path, body, method) {
+  function tryOnce(path, body, method, token) {
     method = method || 'POST';
     if (!CFG.url || !CFG.anonKey) {
       return Promise.reject(new Error('Sink not configured (missing SUPABASE_URL or SUPABASE_ANON_KEY)'));
@@ -132,7 +132,7 @@
 
     return fetch(CFG.url + path, {
       method: method,
-      headers: headers(),
+      headers: headers(token ? { 'x-app-session-token': token } : null),
       body: body != null ? JSON.stringify(body) : null,
       signal: controller ? controller.signal : undefined
     }).then(function (resp) {
@@ -152,11 +152,16 @@
     });
   }
 
+  var pendingWrites = [];   // unsettled withRetry promises; signOut waits for them
+
   function withRetry(path, body, method) {
     emit('trying');
     var attempt = 0;
-    return (function go() {
-      return tryOnce(path, body, method).then(function (r) {
+    // Retries keep the token of whoever made the entry, even if they sign out
+    // (or someone else signs in) before it gets through.
+    var token = SESSION && SESSION.token;
+    var p = (function go() {
+      return tryOnce(path, body, method, token).then(function (r) {
         emit('online');
         return r;
       }, function (err) {
@@ -173,6 +178,27 @@
         return new Promise(function (res) { setTimeout(res, CFG.retryMs); }).then(go);
       });
     })();
+    pendingWrites.push(p);
+    var done = function () { pendingWrites.splice(pendingWrites.indexOf(p), 1); };
+    p.then(done, done);
+    return p;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Public: end a session on this device and on the server.
+  // No argument: signs out the current session. The device forgets it at once;
+  // the server row goes only after entries still being sent have settled.
+  // With a session: ends that one and leaves the current session alone (used to
+  // drop a login that belongs to the wrong app).
+  // ---------------------------------------------------------------------------
+  function signOut(session) {
+    var token = (session || SESSION || {}).token;
+    if (!session || (SESSION && SESSION.token === token)) clearSession();
+    if (!token) return Promise.resolve();
+    var quiet = pendingWrites.map(function (p) { return p.catch(function () {}); });
+    return Promise.all(quiet).then(function () {
+      return tryOnce('/rest/v1/rpc/app_logout', {}, 'POST', token);
+    }).catch(function () { /* the row expires on its own */ });
   }
 
   // ---------------------------------------------------------------------------
@@ -436,6 +462,7 @@
     validatePin: validatePin,
     setSession: setSession,
     clearSession: clearSession,
+    signOut: signOut,
     currentSession: currentSession,
     log: log,
     upsert: upsert,

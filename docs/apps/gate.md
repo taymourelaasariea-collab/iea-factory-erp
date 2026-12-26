@@ -115,9 +115,14 @@ Login path uses `Sink.validatePin(pin)` which POSTs to `app_login` RPC. Returned
 Session TTL: 12h (longer than attendance/admin because one shift = 12h).
 
 On refresh:
-1. `Sink.currentSession()` returns the stored session.
-2. If valid, gate skips login + calls `hydrateState()` which fetches today's `v_events_today` and replays them into `state.P` / `state.B` / `state.agToday` / `state.visitors` / `state.vehicles`.
-3. Guard resumes at the home screen with today's state intact.
+1. `Sink.currentSession()` returns the stored session. The admin and attendance apps share the same storage key, so it may belong to a manager.
+2. `guardIndexFor(session)` accepts it only if `appRole` is `guard`, it hasn't expired, and its `personId` is on the guard roster. Anything else leaves the gate on the PIN screen (a manager's session is kept for the other apps).
+3. If accepted, gate skips login + calls `hydrateState()` which fetches today's `v_events_today` and replays them into `state.P` / `state.B` / `state.agToday` / `state.visitors` / `state.vehicles`.
+4. Guard resumes at the home screen with today's state intact.
+
+`app_login` accepts manager PINs too, so the gate applies the same check after login and refuses non-guards ("الرقم ده مش لفرد أمن"). That unused session is deleted from the server.
+
+`مش أنا · خروج` calls `Sink.signOut()`: the device forgets the session at once, and the server row is deleted after entries still being sent have settled. A session that expires while the gate is open sends the guard back to the PIN screen.
 
 ## Undo
 
