@@ -712,6 +712,7 @@ class GateApp extends AppRuntime.View {
                   '· vehicles_in:', vehicles.filter(function (v) { return v.out == null; }).length);
     } catch (err) {
       console.warn('[hydrateState] failed:', err && err.message);
+      this.setState({ toast: 'فشل تحميل بيانات اليوم من السيرفر · حدّث الصفحة أو راجع النت' });
     }
   }
   go(screen) { this.setState({ screen: screen, toast: screen === 'home' ? this.state.toast : '' }); }
@@ -733,7 +734,15 @@ class GateApp extends AppRuntime.View {
         self.setState(function (prev) {
           return { log: prev.log.map(function (l) { return l.id === entryId ? Object.assign({}, l, { serverId: row.id, sent: true }) : l; }) };
         });
-      }).catch(function (e) { console.warn('Sink.log failed for ' + meta.code + ':', e && e.message); });
+      }).catch(function (e) {
+        console.warn('Sink.log failed for ' + meta.code + ':', e && e.message);
+        self.setState(function (prev) {
+          return {
+            toast: text + ' · ⚠ مش اتحفظ على السيرفر · راجع النت',
+            log: prev.log.map(function (l) { return l.id === entryId ? Object.assign({}, l, { sendErr: true }) : l; })
+          };
+        });
+      });
     }
     return entry.id;  // so batch sites can attach per-item server ids later
   }
@@ -1668,7 +1677,7 @@ class GateApp extends AppRuntime.View {
       insideTotal: (workersIn + visPeople) + ' شخص و' + vehIn.length + ' عربية نقل',
       inTabs: tabs([{ k: 'w', n: 'موظفين (' + workersIn + ')' }, { k: 'v', n: 'زوار (' + visPeople + ')' }, { k: 'c', n: 'عربيات (' + vehIn.length + ')' }], s.inTab, 'inTab'), inRows: inRows,
       logRows: s.log.map(function (l) { var can = self.canUndoEntry(l), left = can ? Math.max(1, Math.ceil((UNDO_MS - (nowMs() - l.at)) / 60000)) : 0;
-        return { t: hm(l.m), text: l.text, sentText: l.sent ? '✓ اتبعت' : 'مستني النت', sentFg: l.sent ? '#1F6A34' : '#8A4500',
+        return { t: hm(l.m), text: l.text, sentText: l.sent ? '✓ اتبعت' : l.sendErr ? '⚠ مش اتحفظ' : 'مستني النت', sentFg: l.sent ? '#1F6A34' : l.sendErr ? '#A11E14' : '#8A4500',
           canUndo: can, undoHint: 'تقدر تلغيها لمدة ' + (left === 1 ? 'دقيقة' : left === 2 ? 'دقيقتين' : left + ' دقايق') + ' كمان', undo: function () { self.undoEntry(l.id); },
           undone: !!l.undone, textDeco: l.undone ? 'line-through' : 'none', textFg: l.undone ? '#8A8880' : '#1B1B18' }; }),
       logHint: undoN ? 'أي عملية عدى عليها أقل من 3 دقايق تقدر تلغيها من هنا.' : 'الإلغاء متاح لأي عملية لحد 3 دقايق من تسجيلها.'
