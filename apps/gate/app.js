@@ -358,6 +358,8 @@ function defGate(kind) { return 0; }
 
 function hm(m) { m = ((Math.round(m) % 1440) + 1440) % 1440; var h = Math.floor(m / 60), mm = m % 60; return (h % 12 || 12) + ':' + (mm < 10 ? '0' : '') + mm + (h < 12 ? ' ص' : ' م'); }
 function fmtDur(m) { m = Math.max(0, Math.round(m)); var h = Math.floor(m / 60), mm = m % 60; return h ? h + ' س ' + mm + ' د' : mm + ' د'; }
+// تطبيع النص العربي للبحث: توحيد الألف، ة↔ه، ى↔ي، شيل التشكيل والمد، شيل م./أ. من أول الاسم
+function normA(t) { return String(t || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْـ]/g, '').replace(/^(م|أ)\.\s*/, '').replace(/\s+/g, ' ').trim(); }
 function shiftStart(g, now) { if (!NIGHT) return BASE[g]; var since = ((now - BASE[g]) % 1440 + 1440) % 1440; return now - (since % SHIFT_LEN); }
 function isNightNow(now) { return NIGHT && shiftStart('w', now) !== BASE.w && ((shiftStart('w', now) % 1440) + 1440) % 1440 === (BASE.w + SHIFT_LEN) % 1440; }
 function busDue(bi, now) { if (BUSES[bi].self) return shiftStart('w', now); return Math.min.apply(null, BUSES[bi].riders.map(function (k) { return shiftStart(WORKERS[k].g, now); })) - BUS_EARLY; }
@@ -416,6 +418,7 @@ class GateApp extends AppRuntime.View {
       vName: '', vOrg: '', vHost: '', vN: 1, vShot: false, vErr: '',
       vehicles: vehicles.map(function (v) { return Object.assign({}, v, { sup: 'مطاحن مصر الوسطى' }); }), vhTab: 'in', vKind: '', vMat: '', vSup: '', vPlate: '', vGate: -1, vDriver: '', vhShot: false, vhErr: '',
       exitIdx: -1, exitDoc: '', exitLoad: '', exitErr: '', inTab: 'w', lateTab: 'b',
+      q: '',
       nwName: '', nwJob: -1, nwG: '', nwShot: false, nwErr: '', nwBus: 0, nwFrom: 'bus',
       vBook: V_BOOK.slice(), vCo: '', vCompany: '', vKnown: false,
       vhBook: VH_BOOK.slice(), vhCo: '', vhCompany: '', vhKnown: false
@@ -1085,6 +1088,32 @@ class GateApp extends AppRuntime.View {
     var insideW = WORKERS.filter(function (w) { return P[w.k].st === 'in' || P[w.k].st === 'yard'; });
     var yardW = WORKERS.filter(function (w) { return P[w.k].st === 'yard'; });
 
+    // ===== البحث بالاسم من الرئيسية (المالك، 26 ديسمبر) =====
+    var qN = normA(s.q), qAll = [];
+    if (qN.length >= 2) {
+      var qHit = function (n) { var x = normA(n); return x.indexOf(qN) === 0 || x.indexOf(' ' + qN) >= 0 || (qN.length >= 3 && x.indexOf(qN) >= 0); };
+      WORKERS.forEach(function (w) {
+        if (qHit(w.name)) qAll.push({ name: w.name, sub: (BUSES[w.bus].self ? BUSES[w.bus].name : 'عربية ' + BUSES[w.bus].name) + ' · ' + w.job + ' · ' + stOf(w.k).t,
+          open: (function (_w) { return function () { self.setState({ q: '', screen: 'worker', wBus: _w.bus, wK: _w.k, wAg: '', wMode: '', wFrom: 'bus', busSel: _w.bus, toast: '' }); }; })(w) });
+      });
+      var agSeen = {};
+      s.agToday.forEach(function (a) {
+        agSeen[a.name] = 1;
+        if (qHit(a.name)) qAll.push({ name: a.name, sub: 'مكتب البراء · ' + a.role + (a.out != null ? ' · انصرف ' + hm(a.out) : a.tout != null ? ' · برة بإذن' : a.yard != null ? ' · في الساحة' : ' · جوه من ' + hm(a.arr)),
+          open: (function (_a) { return function () { self.setState({ q: '', screen: 'worker', wBus: -2, wAg: _a.name, wK: -1, wMode: '', wFrom: 'agency', toast: '' }); }; })(a) });
+      });
+      (s.agKnown || []).forEach(function (n) {
+        var nm = typeof n === 'string' ? n : Array.isArray(n) ? n[0] : n.name;
+        if (!nm || agSeen[nm] || !qHit(nm)) return;
+        qAll.push({ name: nm, sub: 'مكتب البراء · لسه ما جاش النهارده',
+          open: (function (_nm) { return function () { self.setState({ q: '', screen: 'worker', wBus: -2, wAg: _nm, wK: -1, wMode: '', wFrom: 'agency', toast: '' }); }; })(nm) });
+      });
+      s.visitors.forEach(function (v) {
+        if (v.out == null && qHit(v.name)) qAll.push({ name: v.name, sub: 'زائر · ' + v.org + ' · جوه من ' + hm(v.at),
+          open: function () { self.setState({ q: '', screen: 'visitor', toast: '' }); } });
+      });
+    }
+
     // ===== محتاج تسجيل =====
     var pendingCards = toutW.map(function (w) {
       var p = P[w.k], dur = now - p.toutAt, isBrk = BRK_KINDS.indexOf(p.reason) >= 0;
@@ -1382,6 +1411,7 @@ class GateApp extends AppRuntime.View {
       cntWorkers: workersIn, cntVisitors: visPeople, cntVehicles: vehIn.length,
       toutLine: [toutW.length ? toutW.length + ' برة بإذن' : '', yardW.length ? yardW.length + ' في الساحة' : ''].filter(Boolean).join(' · ') || 'مفيش حد برة بإذن', toutFg: (toutW.length || yardW.length) ? '#8A4500' : '#5F5E58',
       busesLine: 'وصل ' + arrivedBuses + ' من ' + BUSES.filter(function (b) { return !b.self; }).length, busTiles: busTiles,
+      q: s.q || '', setQ: function (e) { self.setState({ q: e.target.value }); }, hasQ: qN.length >= 2, qRows: qAll.slice(0, 8), qNone: qN.length >= 2 && !qAll.length, qMore: qAll.length > 8,
       hasPending: pendingCards.length > 0, pendingCards: pendingCards,
       visTileSub: 'جوه: ' + visPeople + (pendExp.length ? ' · مستنيين: ' + pendExp.length : ''), visTileFg: pendExp.length ? '#8A4500' : '#5F5E58',
       vehTileSub: 'جوه: ' + vehIn.length + ' · توريد وتحميل',
