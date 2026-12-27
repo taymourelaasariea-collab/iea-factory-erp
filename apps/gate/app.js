@@ -207,7 +207,7 @@ function buildRosterFromDb(rawBuses, rawPeople, rawRiders) {
     var riders = (ridersPerBus[b.id] || []).map(function (r) {
       var p = peopleById[r.person_id];
       if (!p) return null;
-      // Gate's historical rider shape: [name, job, place, shift, stopped_flag?, kind, code]
+      // Gate's historical rider shape: [name, job, place, shift, stopped_flag?, kind, code, role_code]
       return [
         p.name_ar,
         p.job_ar || '',
@@ -216,6 +216,7 @@ function buildRosterFromDb(rawBuses, rawPeople, rawRiders) {
         p.stopped_at ? String(p.stopped_at) : null,
         p.kind || 'employee',
         p.code || '',
+        p.role_code || '',
       ];
     }).filter(Boolean);
     return {
@@ -247,6 +248,7 @@ function buildRosterFromDb(rawBuses, rawPeople, rawRiders) {
         leave: '',       // populated later if HR events track leave
         kind: x[5] || 'employee',
         code: x[6] || '',
+        rc: x[7] || '',  // role_code prefix (e.g. 'CLN-6-WRK', 'WHS-5-KEP')
       });
       b.riders.push(k);
     }
@@ -290,7 +292,7 @@ BUSES.forEach(function (b, bi) {
   b.riders = [];
   for (var j = 0; j < b.n; j++) {
     var k = WORKERS.length, x = b.list[j], r = [x[1], x[2], x[3], x[0]];
-    WORKERS.push({ k: k, bus: bi, name: r[3] || (FN[k % FN.length] + ' ' + LN[(k * 7 + 3) % LN.length]), job: r[0], place: r[1], g: r[2], stopped: x[4] || null, leave: k === 20 ? 'إجازة سنوية' : k === 61 ? 'إجازة عارضة' : '' });
+    WORKERS.push({ k: k, bus: bi, name: r[3] || (FN[k % FN.length] + ' ' + LN[(k * 7 + 3) % LN.length]), job: r[0], place: r[1], g: r[2], stopped: x[4] || null, leave: k === 20 ? 'إجازة سنوية' : k === 61 ? 'إجازة عارضة' : '', kind: x[5] || 'employee', rc: x[6] || '' });
     b.riders.push(k);
   }
 });
@@ -545,25 +547,25 @@ function lvNope(r, code, why, t) { return Object.assign({}, r, { no: why, hist: 
 var LV_WHYNOT = ['الموقع محتاجه', 'ضغط شغل في الأيام دي', 'مفيش بديل', 'ياخدها في ميعاد تاني'];
 var EVT_LVREQ = 'EVT-LV-REQ', EVT_LVDEC = 'EVT-LV-DEC';
 function lvRouteTo(r) { return lvWaits(r) ? { code: EVT_LVREQ, to: lvMan(r.steps[r.at]) } : { code: EVT_LVDEC, to: r.name + ' ورئيسه، الموارد البشرية (ياسمين أشرف)' }; }
-var LF0 = { g: 0, part: -1, who: '', type: '', start: -1, end: -1, sub: '', err: '', bad: null };
+var LF0 = { g: 0, part: -1, who: '', type: '', start: -1, days: 1, sub: '', err: '', bad: null };
 function lvForm(self, o) {
   var f = self.state.lf, set = function (x) { self.setState({ lf: Object.assign({}, self.state.lf, { err: '' }, x) }); };
   var g0 = o.groups[f.g] || o.groups[0], g = g0.parts ? g0.parts[f.part] || { list: [] } : g0, one = !g0.parts && g.list.length === 1, p = one ? g.list[0] : g.list.filter(function (x) { return x.id === f.who; })[0], self1 = !!p && p.id === o.me;
   var mine = p ? o.leaves.filter(function (r) { return r.who === p.id && !r.no; }) : [], b = p ? lvBal(p, mine) : null;
-  var days = lvDaysRange(f.type || 'سنوية', f.start, f.end, p);
-  var ready = !!p && !!f.type && f.start >= 0 && f.end >= 0, errs = ready ? lvErrs(p, mine, f.type, days, f.start).concat(o.crowd ? o.crowd(p, f.type, f.start, days) : []) : [];
+  var days = f.days > 0 ? f.days : 1;
+  var maxD = f.type && LV_MAX[f.type] ? LV_MAX[f.type] : 365;
+  var ready = !!p && !!f.type && f.start >= 0, errs = ready ? lvErrs(p, mine, f.type, days, f.start).concat(o.crowd ? o.crowd(p, f.type, f.start, days) : []) : [];
   var subs = p && p.subs || [], steps = p ? lvSteps(p, o.me, f.type, days) : [];
-  var pick = function (x) {
-    if (f.start >= 0 && f.end < 0) { if (x >= f.start) set({ end: x, bad: null }); else set({ start: x, end: -1, bad: null }); }
-    else set({ start: x, end: -1, bad: null });
-  };
   return {
-    groups: o.groups.map(function (x, i) { return Object.assign({ name: x.name, pick: function () { set({ g: i, part: -1, who: '', type: '', start: -1, end: -1, sub: '', bad: null }); } }, sel(f.g === i)); }), many: o.groups.length > 1,
-    split: !!g0.parts, parts: (g0.parts || []).map(function (x, i) { return Object.assign({ name: x.name, pick: function () { set({ part: i, who: '', type: '', start: -1, end: -1, sub: '', bad: null }); } }, sel(f.part === i)); }),
-    list: !one && g.list.length > 0, people: g.list.map(function (x) { return Object.assign({ name: x.name + ' · ' + x.job, pick: function () { set({ who: x.id, type: '', start: -1, end: -1, sub: '', bad: null }); } }, sel(!!p && p.id === x.id)); }),
+    groups: o.groups.map(function (x, i) { return Object.assign({ name: x.name, pick: function () { set({ g: i, part: -1, who: '', type: '', start: -1, days: 1, sub: '', bad: null }); } }, sel(f.g === i)); }), many: o.groups.length > 1,
+    split: !!g0.parts, parts: (g0.parts || []).map(function (x, i) { return Object.assign({ name: x.name, pick: function () { set({ part: i, who: '', type: '', start: -1, days: 1, sub: '', bad: null }); } }, sel(f.part === i)); }),
+    list: !one && g.list.length > 0, people: g.list.map(function (x) { return Object.assign({ name: x.name + ' · ' + x.job, pick: function () { set({ who: x.id, type: '', start: -1, days: 1, sub: '', bad: null }); } }, sel(!!p && p.id === x.id)); }),
     has: !!p, who: p ? p.name + ' · ' + p.job : '', bal: b ? 'الرصيد الباقي: سنوي ' + b.ann + ' · عارضة ' + b.cas + ' من 7' : '',
-    types: lvTypesOf(p).map(function (t) { return Object.assign({ name: t, pick: function () { set({ type: t, start: -1, end: -1, bad: null }); } }, sel(f.type === t)); }),
-    cal: calViewRange('اختار يوم البداية من التقويم', f.start, f.end, f.bad, function (x) { return lvRest(x, p) ? (isFriOff(x) ? 'الجمعة يوم الراحة' : 'السبت يوم راحة') : ''; }, pick, function (x) { set({ bad: x }); }),
+    types: lvTypesOf(p).map(function (t) { return Object.assign({ name: t, pick: function () { set({ type: t, start: -1, days: 1, bad: null }); } }, sel(f.type === t)); }),
+    cal: calView('اختار يوم البداية من التقويم', f.start, f.bad, function (x) { return lvRest(x, p) ? (isFriOff(x) ? 'الجمعة يوم الراحة' : 'السبت يوم راحة') : ''; }, function (x) { set({ start: x, bad: null }); }, function (x) { set({ bad: x }); }),
+    daysCount: days, daysDownOff: days <= 1 ? 'true' : 'false', daysUpOff: days >= maxD ? 'true' : 'false',
+    daysDown: function () { if (days > 1) set({ days: days - 1 }); },
+    daysUp: function () { if (days < maxD) set({ days: days + 1 }); },
     back: ready && !errs.length ? 'أول يوم شغل بعدها: ' + calName(lvBack(f.type, f.start, days, p)) + (f.type === 'سنوية' || f.type === 'عارضة' ? ' · هيفضل من السنوي ' + lvDays2(b.ann - days) : '') : '',
     hasSubs: subs.length > 0, subs: subs.map(function (n) { return Object.assign({ name: n, pick: function () { set({ sub: n }); } }, sel(f.sub === n)); }),
     warn: errs.join(' · '), docs: f.type ? 'المطلوب: ' + LV_DOCS[f.type] : '',
@@ -571,7 +573,7 @@ function lvForm(self, o) {
     after: !p ? '' : (p.k === 'mix' || (p.k === 'wrk' && lvWhyGM(p, f.type, days)) ? lvWhyGM(p, f.type, days) + ' لازم المدير العام يعتمدها في الآخر. ' : '') + (LV_TODAY.indexOf(f.type) >= 0 ? 'لحد ما الاعتماد يكمل، اليوم بيتسجل «إجازة طارئة تحت الاستكمال» مش غياب.' : (self1 ? 'ماتبدأش الإجازة قبل ما القرار النهائي يوصلك.' : 'الإجازة ماتبدأش قبل ما القرار النهائي يوصل.')),
     err: f.err, btn: errs.length ? 'الطلب مش مستوفي الشروط' : 'ابعت طلب الإجازة', btnBg: errs.length ? '#6F6D66' : '#0E6B63',
     send: function () {
-      var miss = [!p && 'مين', !f.type && 'نوع الإجازة', f.start < 0 && 'يوم البداية', f.end < 0 && 'يوم النهاية', p && subs.length && !f.sub && 'البديل'].filter(Boolean);
+      var miss = [!p && 'مين', !f.type && 'نوع الإجازة', f.start < 0 && 'يوم البداية', p && subs.length && !f.sub && 'البديل'].filter(Boolean);
       if (errs.length) { set({ err: 'مايتبعتش: ' + errs[0] }); return; }
       if (miss.length) { set({ err: 'ناقص: ' + miss.join(' و') }); return; }
       var r = { id: Date.now(), who: p.id, name: p.name, job: p.job, type: f.type, start: f.start, days: days, sub: f.sub, steps: steps, at: 0, no: '', by: o.me, acts: [], hist: [(self1 ? 'طلب شخصي ' : 'طلبها ' + LV_STAFF[o.me].name + ' ') + clock()] };
@@ -601,7 +603,7 @@ class GateApp extends AppRuntime.View {
     var now = nowMin(), P = WORKERS.map(function (w) { return { st: 'out', arr: null, absent: false, stopped: w.stopped }; });
     var B = BUSES.map(function () { return { arr: null, confirmed: false, left: null }; });
     this.state = {
-      rosterReady: false, rosterError: null,
+      rosterReady: false, rosterError: null, dayState: '',  // '' | load | ok | err
       screen: 'login', user: 0, pin: '', pinErr: '', devices: GUARDS.map(function (u) { return u.device; }), online: true,
       log: [], toast: '', lastId: null,
       P: P, B: B, busSel: 0, busMode: '', draftAbs: {}, stay: {},
@@ -670,8 +672,7 @@ class GateApp extends AppRuntime.View {
       var sess = (typeof Sink !== 'undefined' && Sink.currentSession) ? Sink.currentSession() : null;
       var ui = guardIndexFor(sess);
       if (ui >= 0) {
-        self.loadMaps();
-        self.hydrateState();
+        self.loadDay();
         self.setState({ user: ui, screen: 'home' });
       }
     }).catch(function (e) {
@@ -807,6 +808,15 @@ class GateApp extends AppRuntime.View {
     } catch (e) {
       console.warn('[loadMaps] failed:', e && e.message);
     }
+  }
+
+  // The home screen waits for today's events. Shown any earlier, every bus looks like it
+  // has not arrived, and the guard could record it a second time.
+  async loadDay() {
+    if (SIM) { this.loadMaps(); this.setState({ dayState: 'ok' }); return; }
+    this.setState({ dayState: 'load' });
+    var done = await Promise.all([this.hydrateState(), this.loadMaps()]);
+    this.setState({ dayState: done[0] === false ? 'err' : 'ok' });
   }
 
   async hydrateState() {
@@ -963,6 +973,7 @@ class GateApp extends AppRuntime.View {
     } catch (err) {
       console.warn('[hydrateState] failed:', err && err.message);
       this.setState({ toast: 'فشل تحميل بيانات اليوم من السيرفر · حدّث الصفحة أو راجع النت' });
+      return false;
     }
   }
   // Every leave request ever sent (the balance needs them all), minus the undone ones.
@@ -1109,15 +1120,17 @@ class GateApp extends AppRuntime.View {
     var s = this.state, self = this, now = nowMin(), d = new Date();
     // Early return while the DB roster is still loading or failed to load — downstream
     // computations assume GUARDS/BUSES/WORKERS are populated.
-    if (!s.rosterReady) {
+    var dayWait = s.rosterReady && s.screen !== 'login' && (s.dayState === 'load' || s.dayState === 'err');
+    if (!s.rosterReady || dayWait) {
+      var loadErr = dayWait ? (s.dayState === 'err' ? 'فشل تحميل حركات النهارده. راجع النت وجرّب تاني.' : '') : s.rosterError;
       return {
         appRef: this.appRef || (this.appRef = function (el) { self.appEl = el; }),
         dateText: dateText(d), timeText: hm(now),
         rosterReady: false,
-        rosterLoading: !s.rosterError,
-        hasRosterError: !!s.rosterError,
-        rosterError: s.rosterError || '',
-        retryRoster: function () { self.loadRoster(); },
+        rosterLoading: !loadErr, loadingText: dayWait ? 'جاري تحميل حركات النهارده...' : 'جاري تحميل كشف العمالة...',
+        hasRosterError: !!loadErr, loadErrTitle: dayWait ? 'فشل تحميل بيانات اليوم' : 'فشل تحميل الكشف',
+        rosterError: loadErr || '',
+        retryRoster: function () { if (dayWait) self.loadDay(); else self.loadRoster(); },
         // Everything else false/empty so no other screen renders.
         isLogin: false, isRegister: false, isIn: false, isHome: false,
         isBus: false, isAgency: false, isWorker: false, isVisitor: false,
@@ -1189,12 +1202,11 @@ class GateApp extends AppRuntime.View {
             return;
           }
           Sink.setSession(r);
+          self.loadDay();
           self.setState({
             pin: '', pinErr: '', user: ui, screen: 'home',
             toast: r.isSubstitute ? r.nameAr + ' دخل بديل ' + SEC_HEAD + ' النهارده · اتبلّغ المدير العام والـ HR' : ''
           });
-          self.loadMaps();
-          self.hydrateState();
         }).catch(function (e) {
           self.setState({ pin: '', pinErr: 'في مشكلة في النت · جرّب تاني بعد شوية', toast: '' });
         });
@@ -1570,6 +1582,20 @@ class GateApp extends AppRuntime.View {
       inRows = vehIn.map(function (o) { return { name: o.v.plate, sub: o.v.kind + ' · السواق ' + o.v.driver, tag: 'من ' + hm(o.v.at), tagFg: '#5F5E58' }; });
     }
     var workersIn = insideW.length + agIn.length - agOut.length, outNow = toutW.length + agOut.length;
+    var catCounts = { prd: 0, opr: 0, mnt: 0, cln: 0, whs: 0, adm: 0, eng: 0, sup: 0, sec: 0, ag: agIn.length - agOut.length };
+    insideW.forEach(function (w) {
+      var rc = w.rc || '', kind = w.kind || 'employee', dept = rc.split('-')[0], cat;
+      if (kind === 'guard') cat = 'sec';
+      else if (kind === 'cleaner') cat = 'cln';
+      else if (kind === 'engineer') cat = 'eng';
+      else if (kind === 'supervisor') cat = 'sup';
+      else if (kind === 'manager' || kind === 'admin') cat = 'adm';
+      else if (rc === 'PRD-5-MIX' || rc === 'PRD-5-OPR') cat = 'opr';
+      else if (dept === 'MNT') cat = 'mnt';
+      else if (dept === 'WHS') cat = 'whs';
+      else cat = 'prd';
+      catCounts[cat]++;
+    });
     var tabs = function (list, cur, key) { return list.map(function (t) { return Object.assign({ name: t.n, pick: function () { var o = {}; o[key] = t.k; self.setState(o); } }, sel(cur === t.k)); }); };
     var arrivedBuses = B.filter(function (b, i) { return b.arr != null && !BUSES[i].self; }).length;
 
@@ -1707,7 +1733,8 @@ class GateApp extends AppRuntime.View {
         var nb = s.nwBus, j = (BUSES[nb].self ? NEW_STAFF_JOBS : NEW_JOBS)[s.nwJob], k = WORKERS.length;
         var isMgmt = mgrGrp(nb);
         // Optimistic local update so UI reacts immediately. RPC follows.
-        WORKERS.push({ k: k, bus: nb, name: n, job: j[0], place: j[1] || '—', g: s.nwG || 's', leave: '', isNew: true });
+        var newKind = isMgmt ? 'manager' : j[0] === 'عامل نظافة' ? 'cleaner' : 'employee';
+        WORKERS.push({ k: k, bus: nb, kind: newKind, rc: '', name: n, job: j[0], place: j[1] || '—', g: s.nwG || 's', leave: '', isNew: true });
         BUSES[nb].riders.push(k);
         var np = P.concat([{ st: 'out', arr: null, absent: false }]);
         self.commit({ P: np, screen: s.nwFrom, wBus: s.nwFrom === 'worker' ? nb : s.wBus, wK: -1, busSel: s.nwFrom === 'bus' ? nb : s.busSel, nwName: '', nwJob: -1, nwShot: false, nwErr: '' },
@@ -1717,7 +1744,7 @@ class GateApp extends AppRuntime.View {
           var rpcPayload = {
             name_ar: n,
             job_ar:  j[0],
-            kind:    isMgmt ? 'manager' : 'employee',
+            kind:    newKind,
             bus_id:  BUSES[nb].id || null,
             shift:   s.nwG === 'w' ? 'wafer' : 'plain',
           };
@@ -1770,6 +1797,9 @@ class GateApp extends AppRuntime.View {
         return { at: 'الساعة ' + hm(x.at), name: x.name, host: x.host, arrive: function () { self.setState({ screen: 'visitor', vName: x.name, vCompany: x.company || '', vKnown: false, vOrg: x.org, vHost: x.host, vN: 1, vShot: false, vErr: '', toast: '' }); } };
       }),
       cntWorkers: workersIn, cntVisitors: visPeople, cntVehicles: vehIn.length,
+      cntPrd: catCounts.prd, cntOpr: catCounts.opr, cntMnt: catCounts.mnt,
+      cntCln: catCounts.cln, cntWhs: catCounts.whs, cntAdm: catCounts.adm,
+      cntEng: catCounts.eng, cntSup: catCounts.sup, cntSec: catCounts.sec, cntAg: catCounts.ag,
       toutLine: [outNow ? outNow + ' برة بإذن' : '', yardW.length ? yardW.length + ' في الساحة' : ''].filter(Boolean).join(' · ') || 'مفيش حد برة بإذن', toutFg: (outNow || yardW.length) ? '#8A4500' : '#5F5E58',
       busesLine: 'وصل ' + arrivedBuses + ' من ' + BUSES.filter(function (b) { return !b.self; }).length, busTiles: busTiles,
       q: s.q || '', setQ: function (e) { self.setState({ q: e.target.value }); }, hasQ: qN.length >= 2, qRows: qAll.slice(0, 8), qNone: qN.length >= 2 && !qAll.length, qMore: qAll.length > 8,

@@ -9,5 +9,6 @@
   { "code": "SLS", "name_ar": "المبيعات" },
   { "code": "ACC", "name_ar": "الحسابات" },
   { "code": "HR",  "name_ar": "الموارد البشرية" },
-  { "code": "SEC", "name_ar": "الأمن" }
+  { "code": "SEC", "name_ar": "الأمن" },
+  { "code": "CLN", "name_ar": "النظافة" }
 ]

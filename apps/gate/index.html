@@ -22,7 +22,7 @@
 <sc-if value="{{ rosterLoading }}" hint-placeholder-val="{{ false }}">
   <div style="min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px" dir="rtl">
     <div style="font-size: 44px">⏳</div>
-    <div style="font-size: 17px; font-weight: 700">جاري تحميل كشف العمالة...</div>
+    <div style="font-size: 17px; font-weight: 700">{{ loadingText }}</div>
     <div style="font-size: 13px; color: #5F5E58">لحظة واحدة</div>
   </div>
 </sc-if>
@@ -31,7 +31,7 @@
 <sc-if value="{{ hasRosterError }}" hint-placeholder-val="{{ false }}">
   <div style="min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px" dir="rtl">
     <div style="font-size: 44px">⚠️</div>
-    <div style="font-size: 17px; font-weight: 700; color: #A11E14">فشل تحميل الكشف</div>
+    <div style="font-size: 17px; font-weight: 700; color: #A11E14">{{ loadErrTitle }}</div>
     <div style="font-size: 13px; color: #5F5E58; text-align: center; max-width: 320px">{{ rosterError }}</div>
     <button onClick="{{ retryRoster }}" style="min-height: 44px; padding: 0 20px; background: #0E6B63; color: #FFFFFF; border: none; border-radius: 10px; font-size: 14px; font-weight: 700">حاول تاني</button>
   </div>
@@ -182,7 +182,7 @@
     <span style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%">
       <span style="display: flex; flex-direction: column; align-items: center">
         <span style="font-size: 40px; font-weight: 700; line-height: 1.15">{{cntWorkers}}</span>
-        <span style="font-size: 14px; color: #5F5E58">عامل وموظف</span>
+        <span style="font-size: 14px; color: #5F5E58">موظف وعامل</span>
       </span>
       <span style="display: flex; flex-direction: column; align-items: center">
         <span style="font-size: 40px; font-weight: 700; line-height: 1.15">{{cntVisitors}}</span>
@@ -191,6 +191,48 @@
       <span style="display: flex; flex-direction: column; align-items: center">
         <span style="font-size: 40px; font-weight: 700; line-height: 1.15">{{cntVehicles}}</span>
         <span style="font-size: 14px; color: #5F5E58">عربية نقل</span>
+      </span>
+    </span>
+    <span style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 6px; border-top: 1px solid #E3E1DA; padding-top: 8px; width: 100%">
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+        <span style="font-size: 20px; font-weight: 700; line-height: 1.2">{{cntPrd}}</span>
+        <span style="font-size: 11px; color: #5F5E58">إنتاج</span>
+      </span>
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+        <span style="font-size: 20px; font-weight: 700; line-height: 1.2">{{cntMnt}}</span>
+        <span style="font-size: 11px; color: #5F5E58">صيانة</span>
+      </span>
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+        <span style="font-size: 20px; font-weight: 700; line-height: 1.2">{{cntOpr}}</span>
+        <span style="font-size: 11px; color: #5F5E58">مشغلين</span>
+      </span>
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+        <span style="font-size: 20px; font-weight: 700; line-height: 1.2">{{cntCln}}</span>
+        <span style="font-size: 11px; color: #5F5E58">نظافة</span>
+      </span>
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+        <span style="font-size: 20px; font-weight: 700; line-height: 1.2">{{cntWhs}}</span>
+        <span style="font-size: 11px; color: #5F5E58">مخازن</span>
+      </span>
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+        <span style="font-size: 20px; font-weight: 700; line-height: 1.2">{{cntAdm}}</span>
+        <span style="font-size: 11px; color: #5F5E58">إداريين</span>
+      </span>
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+        <span style="font-size: 20px; font-weight: 700; line-height: 1.2">{{cntEng}}</span>
+        <span style="font-size: 11px; color: #5F5E58">مهندسين</span>
+      </span>
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+        <span style="font-size: 20px; font-weight: 700; line-height: 1.2">{{cntSup}}</span>
+        <span style="font-size: 11px; color: #5F5E58">مشرفين</span>
+      </span>
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+        <span style="font-size: 20px; font-weight: 700; line-height: 1.2">{{cntSec}}</span>
+        <span style="font-size: 11px; color: #5F5E58">أمن</span>
+      </span>
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+        <span style="font-size: 20px; font-weight: 700; line-height: 1.2">{{cntAg}}</span>
+        <span style="font-size: 11px; color: #5F5E58">مكتب البراء</span>
       </span>
     </span>
     <span style="font-size: 13px; color: {{toutFg}}; font-weight: 600">{{toutLine}}</span>
@@ -837,6 +879,12 @@
           </div>
         </sc-for>
       </div>
+    </div>
+    <div style="font-size: 17px; font-weight: 700">كام يوم؟</div>
+    <div style="display: flex; align-items: center; justify-content: center; gap: 24px; padding: 4px 0">
+      <button type="button" onClick="{{lf.daysDown}}" aria-disabled="{{lf.daysDownOff}}" style="width: 52px; height: 52px; border-radius: 50%; border: 2px solid #D9D7D0; background: #FFFFFF; font-size: 28px; font-weight: 700; color: #1B1B18; display: flex; align-items: center; justify-content: center">−</button>
+      <span style="font-size: 36px; font-weight: 700; min-width: 48px; text-align: center">{{lf.daysCount}}</span>
+      <button type="button" onClick="{{lf.daysUp}}" aria-disabled="{{lf.daysUpOff}}" style="width: 52px; height: 52px; border-radius: 50%; border: 2px solid #D9D7D0; background: #FFFFFF; font-size: 28px; font-weight: 700; color: #1B1B18; display: flex; align-items: center; justify-content: center">+</button>
     </div>
     <sc-if value="{{lf.back}}" hint-placeholder-val="{{ false }}">
       <div style="font-size: 14px; font-weight: 600; color: #0E6B63">{{lf.back}}</div>

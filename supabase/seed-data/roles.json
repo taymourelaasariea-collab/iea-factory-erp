@@ -23,5 +23,6 @@
   { "code": "PLN-2-MGR",     "name_ar": "مدير التخطيط",                    "level": 2, "can_see_money": false },
   { "code": "PUR-2-MGR",     "name_ar": "مدير المشتريات",                  "level": 2, "can_see_money": false },
   { "code": "SEC-5-GRD",     "name_ar": "فرد الأمن",                       "level": 5, "can_see_money": false },
-  { "code": "SEC-5-GRD-SUB", "name_ar": "بديل فرد الأمن",                  "level": 5, "can_see_money": false }
+  { "code": "SEC-5-GRD-SUB", "name_ar": "بديل فرد الأمن",                  "level": 5, "can_see_money": false },
+  { "code": "CLN-6-WRK",     "name_ar": "عامل نظافة",                      "level": 6, "can_see_money": false }
 ]
