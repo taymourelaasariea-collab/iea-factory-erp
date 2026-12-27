@@ -140,12 +140,17 @@ function nextSortOrder(rows) {
 }
 
 const TABS = [
-  { id: 'people',   label: 'الناس',     phase: 1 },
+  { id: 'status',   label: 'الوضع',    phase: 1 },
+  { id: 'people',   label: 'الناس',    phase: 1 },
   { id: 'buses',    label: 'العربيات', phase: 2 },
   { id: 'events',   label: 'الحركات',  phase: 1 },
   { id: 'settings', label: 'إعدادات',  phase: 2 },
   { id: 'visa',     label: 'إعفاءات',  phase: 2 },
 ];
+
+var STATUS_LABEL = { in: 'جوه', tout: 'برة بإذن', yard: 'في الساحة', out: 'انصرف', absent: 'غايب', none: 'لسه ما جاش' };
+var STATUS_BG    = { in: '#E8F3EC', tout: '#FFF8E1', yard: '#E0F2FE', out: '#EFEDE7', absent: '#FBE9E7', none: '#F4F3EF' };
+var STATUS_FG    = { in: '#1F6A34', tout: '#8A6500', yard: '#0369A1', out: '#5F5E58', absent: '#A11E14', none: '#9A9890' };
 
 // Simple lookup tables that share the same shape {code, name_ar} + sort_order.
 // Rendered as sections inside the Settings tab.
@@ -170,7 +175,7 @@ class AdminApp extends AppRuntime.View {
   constructor(p) {
     super(p);
     this.state = {
-      tab: 'people',
+      tab: 'status',
       // Session
       mgrSession: null, pinInput: '', pinError: '',
       // Connectivity (mirrors attendance)
@@ -201,6 +206,12 @@ class AdminApp extends AppRuntime.View {
       visaExemptCodes: [],
       visaTogglingCode: null,
       visaSearch: '',
+      // Status tab state
+      statusLoading: false, statusError: null,
+      statusRows: [],
+      statusFilter: 'all',
+      statusPeopleById: {},
+      statusDrawer: null,
     };
   }
 
@@ -208,6 +219,7 @@ class AdminApp extends AppRuntime.View {
   // Ignored while a save is running.
   handleEscape() {
     var s = this.state;
+    if (s.statusDrawer) { this.closeStatusDrawer(); return; }
     var open = s.personDrawer || s.busDrawer || s.settingsDrawer || s.drawer;
     if (!open || open.saving) return;
     if (s.personDrawer)        open.confirmingDelete ? this.cancelPersonDelete()   : this.closePersonDrawer();
@@ -237,12 +249,12 @@ class AdminApp extends AppRuntime.View {
       this.loadRefData();
       this.loadForTab(this.state.tab);
     }
-    // Poll events every 60s so manager sees new gate activity without manual refresh
+    // Poll active tabs every 30s so manager sees live gate activity
     this.pollTimer = setInterval(function () {
-      if (self.state.mgrSession && self.state.tab === 'events' && !self.state.drawer) {
-        self.loadEvents();
-      }
-    }, 60000);
+      if (!self.state.mgrSession) return;
+      if (self.state.tab === 'status') self.loadStatus();
+      if (self.state.tab === 'events' && !self.state.drawer) self.loadEvents();
+    }, 30000);
   }
 
   componentDidUpdate(_prevProps, prevState) {
@@ -258,6 +270,7 @@ class AdminApp extends AppRuntime.View {
   }
 
   loadForTab(tab) {
+    if (tab === 'status')   this.loadStatus();
     if (tab === 'events')   this.loadEventsTab();
     if (tab === 'people')   this.loadPeople();
     if (tab === 'buses')    this.loadBuses();
@@ -691,6 +704,28 @@ class AdminApp extends AppRuntime.View {
     // app_settings has no deleted_at — don't expose delete for settings.
   }
 
+  // ===== STATUS TAB =====
+
+  openStatusDrawer(statusRow) {
+    this.setState({ statusDrawer: statusRow });
+  }
+  closeStatusDrawer() { this.setState({ statusDrawer: null }); }
+
+  loadStatus() {
+    var self = this;
+    this.setState({ statusLoading: true, statusError: null });
+    Promise.all([
+      Sink.get('/rest/v1/current_worker_status?select=id,code,name_ar,job_ar,kind,bus_name_ar,bus_code,status,since&order=name_ar.asc'),
+      Sink.get('/rest/v1/people?select=id,code,name_ar,job_ar,kind,role_code,shift,bus_id,phone,stopped_at,is_pending_hr,pin_hash,deleted_at&deleted_at=is.null&order=name_ar.asc'),
+    ]).then(function (results) {
+      var byId = {};
+      (results[1] || []).forEach(function (p) { byId[p.id] = p; });
+      self.setState({ statusRows: results[0] || [], statusPeopleById: byId, statusLoading: false });
+    }).catch(function (e) {
+      self.setState({ statusLoading: false, statusError: (e && e.message) || 'فشل التحميل' });
+    });
+  }
+
   // ===== VISA-EXEMPT TAB =====
 
   loadVisaTab() {
@@ -1094,6 +1129,7 @@ class AdminApp extends AppRuntime.View {
       hasError: !!s.error, errorMessage: s.errorMessage,
       refresh: function () { try { window.location.reload(); } catch (e) {} },
       tabs,
+      isStatus:   s.tab === 'status',
       isEvents:   s.tab === 'events',
       isPeople:   s.tab === 'people',
       isBuses:    s.tab === 'buses',
@@ -1327,6 +1363,69 @@ class AdminApp extends AppRuntime.View {
       settingsDoDelete:    function () { self.softDeleteSettings(); },
       settingsConfirmingDelete:    s.settingsDrawer ? !!s.settingsDrawer.confirmingDelete : false,
       settingsNotConfirmingDelete: !(s.settingsDrawer && s.settingsDrawer.confirmingDelete),
+
+      // ===== Status tab bindings =====
+      statusLoading: s.statusLoading,
+      statusError: s.statusError || '',
+      refreshStatus: function () { self.loadStatus(); },
+      statusChips: (function () {
+        var counts = { all: 0, in: 0, tout: 0, yard: 0, out: 0, absent: 0, none: 0 };
+        (s.statusRows || []).forEach(function (r) {
+          counts.all++;
+          if (counts[r.status] != null) counts[r.status]++;
+        });
+        return [
+          ['all',    'الكل'],
+          ['in',     'جوه'],
+          ['tout',   'برة بإذن'],
+          ['yard',   'في الساحة'],
+          ['out',    'انصرف'],
+          ['absent', 'غايب'],
+          ['none',   'لسه ما جاش'],
+        ].map(function (p) {
+          var id = p[0], label = p[1], on = s.statusFilter === id;
+          return {
+            label: label + ' · ' + counts[id],
+            on: on,
+            bg: on ? (STATUS_BG[id] || '#0E6B63') : '#FFFFFF',
+            fg: on ? (STATUS_FG[id] || '#FFFFFF') : '#3D3C38',
+            border: on ? (STATUS_FG[id] || '#0E6B63') : '#D9D7D0',
+            pick: (function (_id) { return function () { self.setState({ statusFilter: _id }); }; })(id),
+          };
+        });
+      })(),
+      statusFilteredRows: (function () {
+        return (s.statusRows || [])
+          .filter(function (r) { return s.statusFilter === 'all' || r.status === s.statusFilter; })
+          .map(function (r) {
+            return {
+              code: r.code,
+              name: r.name_ar,
+              job: r.job_ar || '',
+              bus: r.bus_name_ar || '—',
+              status: STATUS_LABEL[r.status] || r.status,
+              statusBg: STATUS_BG[r.status]  || '#EFEDE7',
+              statusFg: STATUS_FG[r.status]  || '#5F5E58',
+              since: r.since ? cairoTime(r.since) : '',
+              hasSince: !!r.since,
+              open: (function (_r) { return function () { self.openStatusDrawer(_r); }; })(r),
+            };
+          });
+      })(),
+      statusEmpty: !s.statusLoading && (s.statusRows || []).filter(function (r) {
+        return s.statusFilter === 'all' || r.status === s.statusFilter;
+      }).length === 0,
+      statusDrawerOpen: !!s.statusDrawer,
+      statusDrawerClose: function () { self.closeStatusDrawer(); },
+      statusDrawerName:   s.statusDrawer ? s.statusDrawer.name_ar : '',
+      statusDrawerJob:    s.statusDrawer ? (s.statusDrawer.job_ar || '—') : '',
+      statusDrawerBus:    s.statusDrawer ? (s.statusDrawer.bus_name_ar || '—') : '',
+      statusDrawerCode:   s.statusDrawer ? s.statusDrawer.code : '',
+      statusDrawerStatus: s.statusDrawer ? (STATUS_LABEL[s.statusDrawer.status] || s.statusDrawer.status) : '',
+      statusDrawerStatusBg: s.statusDrawer ? (STATUS_BG[s.statusDrawer.status] || '#EFEDE7') : '#EFEDE7',
+      statusDrawerStatusFg: s.statusDrawer ? (STATUS_FG[s.statusDrawer.status] || '#5F5E58') : '#5F5E58',
+      statusDrawerSince: s.statusDrawer && s.statusDrawer.since ? ('من الساعة ' + cairoTime(s.statusDrawer.since)) : '',
+      statusDrawerHasSince: !!(s.statusDrawer && s.statusDrawer.since),
 
       // ===== Visa-exempt tab bindings =====
       visaLoading: s.visaLoading,
