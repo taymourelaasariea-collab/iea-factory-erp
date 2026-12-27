@@ -1114,8 +1114,9 @@ class GateApp extends AppRuntime.View {
       });
     }
 
-    // ===== محتاج تسجيل =====
-    var pendingCards = toutW.map(function (w) {
+    // ===== محتاج تسجيل (مجمّع بالنوع) =====
+    var noteGroups = [];
+    var noteOut = toutW.map(function (w) {
       var p = P[w.k], dur = now - p.toutAt, isBrk = BRK_KINDS.indexOf(p.reason) >= 0;
       var brkNow = (p.brk || 0) + (p.reason === 'بريك' ? dur : 0);
       var prayOver = p.reason === 'صلاة' ? Math.max(0, dur - PRAY_MIN) : 0, prayExtra = p.reason === 'صلاة' && (p.pray || 0) >= PRAY_N;
@@ -1129,29 +1130,31 @@ class GateApp extends AppRuntime.View {
       if (addLate) patch.brkLate = (p.brkLate || 0) + addLate;
       var nm = w.name, bn = BUSES[w.bus].self ? ' (جاي لوحده)' : ' (عربية ' + BUSES[w.bus].name + ')';
       var setPkW = function (pp) { var o = {}; o[w.k] = pp; return setPk(o); };
+      var statusTxt = (isBrk ? (p.reason === 'بريك' ? 'في البريك' : 'في الصلاة') : 'برة بإذن · ' + p.reason) + ' · بقاله ' + fmtDur(dur);
       return {
-        name: w.name, bus: BUSES[w.bus].self ? BUSES[w.bus].name : 'عربية ' + BUSES[w.bus].name,
-        status: (isBrk ? (p.reason === 'بريك' ? 'في البريك' : 'في الصلاة') : 'برة بإذن · ' + p.reason) + ' · بقاله ' + fmtDur(dur),
-        statusFg: addLate ? '#A11E14' : '#8A4500',
-        actionLabel: isBrk ? 'رجع' : 'رجع من الإذن',
-        action: (function (_patch, _nm, _bn, _dur, _addLate, _isBrk, _reason, _wk) {
+        name: w.name, sub: (BUSES[w.bus].self ? BUSES[w.bus].name : 'عربية ' + BUSES[w.bus].name) + ' · ' + statusTxt,
+        label: isBrk ? 'رجع' : 'رجع من الإذن', bd: addLate ? '#A11E14' : '#8A4500',
+        open: (function (_w) { return function () { self.setState({ screen: 'worker', wBus: _w.bus, wK: _w.k, wAg: '', wMode: '', wFrom: 'bus', toast: '' }); }; })(w),
+        act: (function (_patch, _nm, _bn, _dur, _addLate, _isBrk, _reason, _wk) {
           return function () { self.commit({ P: setPkW(_patch) }, 'رجع من ' + (_isBrk ? _reason : 'الإذن') + ' · ' + _nm + _bn + ' · ' + fmtDur(_dur) + (_addLate ? ' · متأخر ' + fmtDur(_addLate) + ' هيتخصموا' : ''), false, { code: 'EVT-ATT-BRK-END', payload: Object.assign(payloadPerson(_wk), { reason: _reason, duration_min: _dur, overrun_min: _addLate, back_min: now }) }); };
         })(patch, nm, bn, dur, addLate, isBrk, p.reason, w.k)
       };
-    }).concat(yardW.map(function (w) {
+    });
+    if (noteOut.length) noteGroups.push({ title: 'برة بإذن ولسه ما رجعوش (' + noteOut.length + ')', rows: noteOut });
+    var noteYard = yardW.map(function (w) {
       var p = P[w.k], yDur = now - p.yardAt;
       var nm = w.name, bn = BUSES[w.bus].self ? ' (جاي لوحده)' : ' (عربية ' + BUSES[w.bus].name + ')';
       var setPkW = function (pp) { var o = {}; o[w.k] = pp; return setPk(o); };
       return {
-        name: w.name, bus: BUSES[w.bus].self ? BUSES[w.bus].name : 'عربية ' + BUSES[w.bus].name,
-        status: 'في الساحة من ' + hm(p.yardAt) + ' · بقاله ' + fmtDur(yDur),
-        statusFg: '#0369A1',
-        actionLabel: 'رجع جوه',
-        action: (function (_nm, _bn, _yDur, _wk) {
+        name: w.name, sub: (BUSES[w.bus].self ? BUSES[w.bus].name : 'عربية ' + BUSES[w.bus].name) + ' · في الساحة من ' + hm(p.yardAt) + ' · بقاله ' + fmtDur(yDur),
+        label: 'رجع جوه', bd: '#0369A1',
+        open: (function (_w) { return function () { self.setState({ screen: 'worker', wBus: _w.bus, wK: _w.k, wAg: '', wMode: '', wFrom: 'bus', toast: '' }); }; })(w),
+        act: (function (_nm, _bn, _yDur, _wk) {
           return function () { self.commit({ P: setPkW({ st: 'in', yardAt: null }) }, 'رجع من الساحة الخارجية · ' + _nm + _bn, false, { code: 'EVT-ATT-YARD-IN', payload: Object.assign(payloadPerson(_wk), { back_min: now, duration_min: _yDur }) }); };
         })(nm, bn, yDur, w.k)
       };
-    }));
+    });
+    if (noteYard.length) noteGroups.push({ title: 'في الساحة الخارجية (' + noteYard.length + ')', rows: noteYard });
 
     // ===== مكتب البراء =====
     var agNames = s.agToday.map(function (a) { return a.name; });
@@ -1175,6 +1178,9 @@ class GateApp extends AppRuntime.View {
         self.commit({ visitors: vs }, 'زائر خرج · ' + v.name + ' · فضل جوه ' + fmtDur(now - v.at), false, { code: 'EVT-VIS-OUT', payload: { name_ar: v.name, company: v.company, duration_min: now - v.at, out_min: now } });
       } };
     });
+    if (visInside.length) noteGroups.push({ title: 'زوار جوه المصنع (' + visInside.length + ')', rows: visInside.map(function (v) {
+      return { name: v.name, sub: v.sub, label: 'خرج', bd: '#0E6B63', act: v.out, open: function () { self.setState({ screen: 'visitor', toast: '' }); } };
+    }) });
     var chipList = function (arr, curV, key) { return arr.map(function (x) { return Object.assign({ name: x, pick: function () { var o = { vErr: '' }; o[key] = x; self.setState(o); } }, sel(curV === x)); }); };
     var vMiss = function (ok) { return s.vErr && !ok ? '#B42318' : '#D9D7D0'; };
     var visPeople = visIn.reduce(function (a, v) { return a + v.n; }, 0);
@@ -1412,7 +1418,7 @@ class GateApp extends AppRuntime.View {
       toutLine: [toutW.length ? toutW.length + ' برة بإذن' : '', yardW.length ? yardW.length + ' في الساحة' : ''].filter(Boolean).join(' · ') || 'مفيش حد برة بإذن', toutFg: (toutW.length || yardW.length) ? '#8A4500' : '#5F5E58',
       busesLine: 'وصل ' + arrivedBuses + ' من ' + BUSES.filter(function (b) { return !b.self; }).length, busTiles: busTiles,
       q: s.q || '', setQ: function (e) { self.setState({ q: e.target.value }); }, hasQ: qN.length >= 2, qRows: qAll.slice(0, 8), qNone: qN.length >= 2 && !qAll.length, qMore: qAll.length > 8,
-      hasPending: pendingCards.length > 0, pendingCards: pendingCards,
+      hasNotes: noteGroups.length > 0, noteGroups: noteGroups,
       visTileSub: 'جوه: ' + visPeople + (pendExp.length ? ' · مستنيين: ' + pendExp.length : ''), visTileFg: pendExp.length ? '#8A4500' : '#5F5E58',
       vehTileSub: 'جوه: ' + vehIn.length + ' · توريد وتحميل',
       lateTileSub: (lateBuses.length ? lateBuses.length + ' عربية متأخرة · ' : '') + absCount + ' غايب · ' + lateRows.length + ' متأخر',
