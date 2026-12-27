@@ -1,11 +1,12 @@
 -- =============================================================================
--- Gate Batch A — new event codes + visa_exempt_people setting
+-- Gate Batch A — 4 new event codes for outer-yard and exit-visa flows
 --
--- Run once in Supabase SQL Editor. Idempotent (ON CONFLICT DO NOTHING / UPDATE).
+-- Run once in Supabase SQL Editor. Idempotent (ON CONFLICT DO UPDATE).
 -- apply_seed.mjs will also upsert these on the next full seed run.
+-- Note: visa exemptions are managed via the visa_exemptions table
+-- (migration 20261226160000), not app_settings.
 -- =============================================================================
 
--- 4 new event codes for outer-yard and exit-visa flows
 insert into event_codes (code, category, description_ar, description_en, routes_to)
 values
   ('EVT-ATT-YARD-OUT',  'attendance', 'موظف اتنقل للساحة الخارجية',           'Worker moved to outer yard',                            '{HR-2-MGR}'),
@@ -16,13 +17,3 @@ on conflict (code) do update set
   description_ar = excluded.description_ar,
   description_en = excluded.description_en,
   routes_to      = excluded.routes_to;
-
--- visa_exempt_people setting — empty by default, managed from admin → إعفاءات tab
-insert into app_settings (key, value, kind, description_ar)
-values (
-  'visa_exempt_people',
-  '',
-  'text',
-  'كودات الموظفين المعفيين من التأشيرة (مفصولة بفاصلة) · بيتعدّل من تبويب الإعفاءات في لوحة المدير'
-)
-on conflict (key) do nothing;
