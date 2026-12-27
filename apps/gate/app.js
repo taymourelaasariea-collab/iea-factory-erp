@@ -615,7 +615,8 @@ class GateApp extends AppRuntime.View {
       nwName: '', nwJob: -1, nwG: '', nwShot: false, nwErr: '', nwBus: 0, nwFrom: 'bus',
       vBook: V_BOOK.slice(), vCo: '', vCompany: '', vKnown: false,
       vhBook: VH_BOOK.slice(), vhCo: '', vhCompany: '', vhKnown: false,
-      lvs: [], lf: LF0, lvRej: 0
+      lvs: [], lf: LF0, lvRej: 0,
+      askOut: ''
     };
   }
   // بيانات وضع التجربة (?sim). بتتحط بعد ما كشف العمالة يتحمّل، لأنها مبنية على العربيات والعمال.
@@ -1736,7 +1737,15 @@ class GateApp extends AppRuntime.View {
       },
       hasFile: !!W && !s.wMode && !isManagerKind(W), fCode: W ? wCode(W.k) : '', fHasTiles: fTiles.length > 0, fTiles: fTiles, fGroups: fGroups,
       fTabs: tabs([{ k: 'now', n: 'الحضور' }, { k: 'leave', n: 'الإجازات' }, { k: 'pen', n: 'الجزاءات' }, { k: 'info', n: 'بياناته' }], fTab, 'fTab'),
-      hasBack: !!backStep, backAria: backStep ? 'رجوع لـ ' + backStep.to : '', goBack: function () { if (backStep) self.setState(Object.assign({ toast: '' }, backStep.patch)); },
+      showNav: s.screen !== 'login',
+      backTo: backStep ? ('ل' + backStep.to).replace(/^لال/, 'لل') : '',
+      backAria: backStep ? 'رجوع لـ ' + backStep.to : 'رجوع',
+      backOff: !backStep ? 'true' : 'false', backBd: !backStep ? '#E3E1DA' : '#D9D7D0', backBg: !backStep ? '#F4F3EF' : '#FFFFFF', backFg: !backStep ? '#77756D' : '#1B1B18',
+      goBack: function () { if (backStep) self.setState(Object.assign({ toast: '', askOut: '' }, backStep.patch)); },
+      homeOff: (s.screen === 'home' || s.screen === 'register') ? 'true' : 'false', homeBd: (s.screen === 'home' || s.screen === 'register') ? '#E3E1DA' : '#D9D7D0', homeBg: (s.screen === 'home' || s.screen === 'register') ? '#F4F3EF' : '#FFFFFF', homeFg: (s.screen === 'home' || s.screen === 'register') ? '#77756D' : '#1B1B18',
+      navHome: function () { if (s.screen !== 'home' && s.screen !== 'register') self.setState(Object.assign({ toast: '', askOut: '', stay: {}, wFrom: '', exitErr: '' }, homeP)); },
+      exitAsk: s.askOut === s.screen, askExit: function () { self.setState({ askOut: s.screen }); }, exitNo: function () { self.setState({ askOut: '' }); },
+      hasBack: !!backStep,
       goHome: function () { self.setState({ screen: 'home', wK: -1, wBus: -1, wMode: '', busMode: '', exitIdx: -1, vErr: '', vhErr: '', agErr: '', toast: '' }); },
       goVisitor: go('visitor'), goVehicle: go('vehicle'), goLate: go('late'), goInside: go('inside'), goLog: go('log'),
       goLeave: function () { self.setState({ screen: 'leave', lf: LF0, toast: '' }); },
