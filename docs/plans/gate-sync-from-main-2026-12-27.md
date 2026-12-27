@@ -247,6 +247,20 @@ select code, name_ar, status from current_worker_status limit 5;
 If event_codes count = 0 → apply migration `20261227130000_seed_event_codes.sql` in SQL Editor.
 If tout_reason count = 0 → apply migration `20261227140000_seed_enum_options.sql` in SQL Editor.
 
+**Batch K extra setup — run once before testing leave:**
+```sql
+-- seed EVT-LV-REQ and EVT-LV-DEC (added after the migration was already applied)
+insert into event_codes (code, category, description_ar, description_en, routes_to)
+values
+  ('EVT-LV-REQ', 'leave', 'طلب إجازة اتبعت للموافقة',           'Leave request submitted for approval',          '{HR-2-MGR,GM-1-GM}'),
+  ('EVT-LV-DEC', 'leave', 'قرار على طلب إجازة (موافقة أو رفض)', 'Leave request decision (approved or rejected)', '{HR-2-MGR}')
+on conflict (code) do update set description_ar = excluded.description_ar;
+
+-- verify
+select code from event_codes where category = 'leave';
+-- expect 2 rows: EVT-LV-REQ, EVT-LV-DEC
+```
+
 ---
 
 ### H — «اعتمد» wording
@@ -306,6 +320,15 @@ If tout_reason count = 0 → apply migration `20261227140000_seed_enum_options.s
 | K-10 | Try Friday as a start date | Date grayed out / validation error «الجمعة يوم الراحة» |
 | K-11 | Select «سنوية» for 0 days or over max | Validation error shown |
 | K-12 | Back button from leave screen | Returns to home without submitting |
+
+**Balance persistence across refresh (K-13 to K-16):**
+
+| # | Action | Expected |
+|---|---|---|
+| K-13 | Note the balance shown: «الرصيد السنوي: 14 يوم» | Starting balance = LV_STAFF.RH.ann = 14 |
+| K-14 | Submit a سنوية leave for 3 days → check home subtitle | Balance subtitle updates to reflect 3 days deducted |
+| K-15 | Refresh page → log back in | Balance still shows 11 يوم (not reset to 14) — hydrated from EVT-LV-REQ in DB |
+| K-16 | Verify in DB: `select payload->>'who', payload->>'type', payload->>'days' from events where code = 'EVT-LV-REQ' order by at_server desc limit 5;` | Row exists with who=RH, type=سنوية, days=3 |
 
 ---
 

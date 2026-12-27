@@ -378,6 +378,208 @@ function pad(onDigit, onClear, onBack) {
   });
 }
 
+// ===== التقويم: «النهارده» و«بكره» وتحتهم تقويم ظاهر على طول =====
+var CAL_WD = ['سبت', 'حد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة'].map(function (n) { return { n: n }; }), CAL_MONTHS = 13;
+function calDate(off) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + off); return d; }
+function isFriOff(off) { return calDate(off).getDay() === 5; }
+function calText(off) { var d = calDate(off); return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); }
+function calName(off) { return off === 0 ? 'النهارده' : off === 1 ? 'بكره' : calText(off); }
+function calView(ask, cur, bad, badOf, pick, onBad) {
+  var t = calDate(0), months = [];
+  var cell = function (o, col) {
+    var why = o < 0 ? 'اليوم ده فات' : badOf(o), on = o === cur && !why;
+    return { n: String(calDate(o).getDate()), full: calText(o) + (why ? ' · مش متاح' : ''), on: on ? 'true' : 'false', col: col || 'auto',
+      bg: why ? 'transparent' : on ? '#0E6B63' : '#F4F3EF', fg: why ? '#A3A19A' : on ? '#FFFFFF' : '#1B1B18', bd: on || o === 0 ? '#0E6B63' : 'transparent', why: why,
+      pick: function () { if (why) onBad(o); else pick(o); } };
+  };
+  for (var m = 0; m < CAL_MONTHS; m++) {
+    var first = new Date(t.getFullYear(), t.getMonth() + m, 1, 12), n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), o0 = Math.round((first - t) / 864e5), days = [];
+    var from = m ? 0 : Math.max(0, t.getDate() - 1 - (t.getDay() + 1) % 7);
+    for (var i = from; i < n; i++) days.push(cell(o0 + i, i === from ? String((calDate(o0 + i).getDay() + 1) % 7 + 1) : ''));
+    months.push({ title: MONTHS[first.getMonth()] + ' ' + first.getFullYear(), days: days });
+  }
+  var quick = [0, 1].map(function (o) { var c = cell(o); return Object.assign({ name: calName(o), full: c.full, pick: c.pick }, sel(c.on === 'true'), { on: c.on }, c.why ? { bg: '#F4F3EF', fg: '#A3A19A', bd: '#E3E1DA' } : {}); });
+  var badWhy = bad == null ? '' : bad < 0 ? 'اليوم ده فات' : badOf(bad);
+  return { quick: quick, wd: CAL_WD, months: months, head: badWhy ? calText(bad) + ': ' + badWhy : cur >= 0 ? calText(cur) : ask, headFg: badWhy ? '#A11E14' : cur >= 0 ? '#0E6B63' : '#1B1B18' };
+}
+function calViewRange(ask, start, end, bad, badOf, pick, onBad) {
+  var t = calDate(0), months = [];
+  var cell = function (o, col) {
+    var why = o < 0 ? 'اليوم ده فات' : badOf(o);
+    var isSt = o === start, isEn = o === end, inR = start >= 0 && end >= 0 && o > start && o < end;
+    var on = (isSt || isEn) && !why;
+    return { n: String(calDate(o).getDate()), full: calText(o) + (why ? ' · مش متاح' : ''), on: on ? 'true' : 'false', col: col || 'auto',
+      bg: why ? 'transparent' : on ? '#0E6B63' : inR ? '#D4EDEA' : '#F4F3EF',
+      fg: why ? '#A3A19A' : on ? '#FFFFFF' : inR ? '#0A5550' : '#1B1B18',
+      bd: on ? '#0E6B63' : inR ? '#B8DDD9' : (o === 0 ? '#0E6B63' : 'transparent'), why: why,
+      pick: function () { if (why) onBad(o); else pick(o); } };
+  };
+  for (var m = 0; m < CAL_MONTHS; m++) {
+    var first = new Date(t.getFullYear(), t.getMonth() + m, 1, 12), n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), o0 = Math.round((first - t) / 864e5), rdays = [];
+    var from = m ? 0 : Math.max(0, t.getDate() - 1 - (t.getDay() + 1) % 7);
+    for (var i = from; i < n; i++) rdays.push(cell(o0 + i, i === from ? String((calDate(o0 + i).getDay() + 1) % 7 + 1) : ''));
+    months.push({ title: MONTHS[first.getMonth()] + ' ' + first.getFullYear(), days: rdays });
+  }
+  var quick = [0, 1].map(function (o) { var c = cell(o); return Object.assign({ name: calName(o), full: c.full, pick: c.pick }, sel(c.on === 'true'), { on: c.on }, c.why ? { bg: '#F4F3EF', fg: '#A3A19A', bd: '#E3E1DA' } : {}); });
+  var badWhy = bad == null ? '' : bad < 0 ? 'اليوم ده فات' : badOf(bad);
+  var head, headFg;
+  if (badWhy) { head = calText(bad) + ': ' + badWhy; headFg = '#A11E14'; }
+  else if (start >= 0 && end >= 0) { head = 'من ' + calText(start) + ' لـ ' + calText(end); headFg = '#0E6B63'; }
+  else if (start >= 0) { head = 'بداية: ' + calText(start) + ' ← اختار يوم النهاية'; headFg = '#8A4500'; }
+  else { head = ask; headFg = '#1B1B18'; }
+  return { quick: quick, wd: CAL_WD, months: months, head: head, headFg: headFg };
+}
+function clock() { return hm(nowMin()); }
+
+// ===== إجازات — بيانات الموظفين وأكواد الموافقة =====
+var LV_STAFF = {
+  QT: { name: 'م. أحمد قطب', job: 'مدير الإنتاج', lv: 2, k: 'mgr', up: [], subs: ['م. إكرامي', 'م. أحمد خالد', 'م. نبيل'], svc: 90, ann: 16 },
+  EK: { name: 'م. إكرامي', job: 'نائب مدير الإنتاج', lv: 2.5, k: 'stf', up: ['QT'], subs: ['م. أحمد خالد', 'م. نبيل'], svc: 70, ann: 13 },
+  AK: { name: 'م. أحمد خالد', job: 'مهندس الويفر', lv: 3, k: 'stf', up: ['EK', 'QT'], subs: ['م. نبيل', 'م. إكرامي'], svc: 40, ann: 12 },
+  NB: { name: 'م. نبيل', job: 'مهندس السادة', lv: 3, k: 'stf', up: ['EK', 'QT'], subs: ['م. أحمد خالد', 'م. إكرامي'], svc: 8, ann: 9 },
+  MH: { name: 'محمود عبد الحليم', job: 'مشرف المعاجن', lv: 4, k: 'stf', up: ['EK', 'QT'], subs: ['محمود سلومة', 'م. نبيل', 'م. أحمد خالد'], svc: 60, ann: 11 },
+  SL: { name: 'محمود سلومة', job: 'رئيس وردية', lv: 4, k: 'stf', up: ['EK', 'QT'], subs: ['محمود عبد الحليم', 'فاطمة ناصر'], svc: 60, ann: 18 },
+  FN: { name: 'فاطمة ناصر', job: 'مشرفة إنتاج وتعبئة', lv: 4.5, k: 'stf', f: true, up: ['SL', 'QT'], subs: ['سهام عبد العاطي', 'محمود سلومة'], svc: 50, ann: 10 },
+  SH: { name: 'سهام عبد العاطي', job: 'مشرفة تعبئة الويفر', lv: 4.5, k: 'stf', f: true, up: ['SL', 'QT'], subs: ['فاطمة ناصر', 'محمود سلومة'], svc: 50, ann: 12 },
+  AD: { name: 'ادهم محمد عبدالتواب', job: 'مشرف ويفر', lv: 4.5, k: 'stf', up: ['AK', 'QT'], subs: ['محمود سلومة', 'محمود عبد الحليم'], svc: 84, ann: 12 },
+  SK: { name: 'سيد خميس', job: 'عجان سادة 1', lv: 5, k: 'mix', up: ['MH', 'QT'], svc: 60, ann: 12 },
+  IT: { name: 'إبراهيم طلعت', job: 'عجان سادة 2', lv: 5, k: 'mix', up: ['MH', 'QT'], svc: 48, ann: 8 },
+  EM: { name: 'عماد شوقي', job: 'عجان ويفر', lv: 5, k: 'mix', up: ['MH', 'QT'], svc: 36, ann: 12 },
+  HM: { name: 'الأسطى حمدان عبد المنعم', job: 'عجان ويفر', lv: 5, k: 'mix', up: ['MH', 'QT'], svc: 130, ann: 20 },
+  WH: { name: 'محمد عبد اللطيف', job: 'مدير المخازن', lv: 2, k: 'mgr', up: [], sat: true, subs: ['محمد نصر'], svc: 80, ann: 14 },
+  KP: { name: 'محمد نصر', job: 'أمين المخزن', lv: 4, k: 'stf', up: ['WH'], subs: ['رجب أبو خليفة'], svc: 55, ann: 11 },
+  RK: { name: 'رجب أبو خليفة', job: 'مساعد أمين المخازن', lv: 5, k: 'stf', up: ['KP', 'WH'], subs: ['محمد نصر'], svc: 40, ann: 12 },
+  RH: { name: 'رجب حامد', job: 'فرد الأمن', lv: 5, k: 'stf', up: [], subs: ['رجب أبو خليفة'], svc: 60, ann: 14 },
+  PL: { name: 'م. محمد عطية', job: 'مدير التخطيط', lv: 2, k: 'mgr', up: [], sat: true, svc: 60, ann: 15 },
+  HD: { name: 'هدير خالد', job: 'مديرة الجودة', lv: 2, k: 'mgr', f: true, up: [], svc: 50, ann: 14 },
+  MT: { name: 'متولي أبو رجب', job: 'مدير الصيانة', lv: 2, k: 'mgr', up: [], sat: true, svc: 130, ann: 19 },
+  PU: { name: 'أحمد فاروق', job: 'مدير المشتريات', lv: 2, k: 'mgr', up: [], sat: true, svc: 48, ann: 12 },
+  SA: { name: 'حسام خفاجة', job: 'مدير المبيعات', lv: 2, k: 'mgr', up: [], sat: true, svc: 90, ann: 17 },
+  MM: { name: 'محمد مصطفى', job: 'مدير الحسابات', lv: 2, k: 'mgr', up: [], sat: true, subs: ['كرم سيد'], svc: 72, ann: 13 },
+  KS: { name: 'كرم سيد', job: 'محاسب الموردين', lv: 5, k: 'stf', up: ['MM'], subs: ['محمد مصطفى'], svc: 40, ann: 10, cas: 2 },
+  HR: { name: 'ياسمين أشرف', job: 'الموارد البشرية', lv: 2, k: 'mgr', f: true, up: [], sat: true, svc: 44, ann: 13 },
+  GM: { name: 'أ. تيمور الأعصر', job: 'المدير العام', lv: 1, k: 'mgr', up: [] }
+};
+var LV_TYPES = ['سنوية', 'عارضة', 'مرضية', 'وفاة', 'أبوة', 'وضع', 'رعاية طفل', 'امتحانات', 'حج', 'مخالطة مريض معدي', 'بدون أجر'];
+var LV_MAX = { 'عارضة': 2, 'وفاة': 3, 'أبوة': 1, 'وضع': 120, 'رعاية طفل': 730, 'حج': 30, 'مخالطة مريض معدي': 90, 'مرضية': 30, 'سنوية': 45, 'امتحانات': 15, 'بدون أجر': 30 };
+var LV_TODAY = ['عارضة', 'مرضية', 'وفاة', 'أبوة', 'مخالطة مريض معدي'];
+var LV_REST = ['سنوية', 'عارضة'];
+var LV_DOCS = { 'سنوية': 'نموذج طلب الإجازة قبل ما تبدأ', 'عارضة': 'النموذج في أول يوم بعد الرجوع، وإلا اليوم يتحسب غياب', 'مرضية': 'تقرير طبي معتمد خلال يومين من الرجوع', 'وفاة': 'ما يثبت الوفاة خلال أسبوع من الرجوع (3 أيام للدرجة الأولى، يوم للتانية)', 'أبوة': 'شهادة الميلاد خلال أسبوع من الرجوع', 'وضع': 'شهادة طبية بالميعاد المتوقع، وشهادة الميلاد خلال أسبوعين من الولادة', 'رعاية طفل': 'طلب مكتوب بالسبب والمدة', 'امتحانات': 'جدول الامتحانات أو إفادة من جهة الدراسة قبل ما تبدأ', 'حج': 'ما يثبت قبول الحج قبل السفر', 'مخالطة مريض معدي': 'قرار الجهة الطبية بالمخالطة', 'بدون أجر': 'طلب مكتوب بالسبب والمدة' };
+function lvStaffByName(n) { n = String(n || ''); for (var c in LV_STAFF) if (n.indexOf(LV_STAFF[c].name) === 0) return c; return ''; }
+function lvMan(c) { return LV_STAFF[c].name + ' (' + LV_STAFF[c].job + ')'; }
+function lvDays(n) { return n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? n + ' أيام' : n + ' يوم'; }
+function lvDaysRange(type, start, end, p) {
+  if (start < 0 || end < 0) return 0;
+  if (LV_REST.indexOf(type) < 0) return end - start + 1;
+  var n = 0; for (var o = start; o <= end; o++) if (!lvRest(o, p)) n++;
+  return Math.max(1, n);
+}
+function lvRest(off, p) { return isFriOff(off) || (!!(p && p.sat) && calDate(off).getDay() === 6); }
+function lvLast(type, start, days, p) { if (LV_REST.indexOf(type) < 0) return start + days - 1; var o = start, n = 1; while (n < days) { o++; if (!lvRest(o, p)) n++; } return o; }
+function lvBack(type, start, days, p) { var o = lvLast(type, start, days, p) + 1; while (lvRest(o, p)) o++; return o; }
+function workDaysBefore(start) { var n = 0; for (var k = 0; k < start; k++) if (!isFriOff(k)) n++; return n; }
+function lvNoticeErr(type, days, start, p) {
+  if (lvRest(start, p)) return isFriOff(start) ? 'الجمعة يوم الراحة، الإجازة تبدأ من يوم شغل' : 'السبت يوم راحة، الإجازة تبدأ من يوم شغل';
+  if (LV_TODAY.indexOf(type) >= 0) return start === 0 ? '' : 'إجازة ' + type + ' بتتبلغ في نفس اليوم قبل الوردية، مش بتتطلب مقدماً';
+  if (type === 'سنوية' && days === 1 && start < 1) return 'السنوية يوم واحد تتطلب من النهارده لبكره على الأقل، مش لنفس اليوم';
+  if (type === 'سنوية' && days > 1 && days <= 3 && workDaysBefore(start) < 3) return 'السنوية من يومين لـ 3 أيام لازم تتطلب قبلها بـ 3 أيام عمل على الأقل';
+  if (type === 'سنوية' && days > 3 && start < 15) return 'السنوية أكتر من 3 أيام لازم تتطلب قبلها بـ 15 يوم على الأقل';
+  if (type === 'امتحانات' && start < 10) return 'الامتحانات لازم تتطلب قبلها بـ 10 أيام على الأقل';
+  if (type === 'حج' && start < 60) return 'الحج لازم يتطلب قبلها بشهرين على الأقل';
+  if ((type === 'بدون أجر' || type === 'رعاية طفل') && start < 15) return type + ' لازم تتطلب قبلها بـ 15 يوم على الأقل';
+  return '';
+}
+function lvTypesOf(p) { return LV_TYPES.filter(function (t) { return p && p.f ? t !== 'أبوة' : t !== 'وضع' && t !== 'رعاية طفل'; }); }
+function lvDone(r) { return !r.no && r.at >= r.steps.length; }
+function lvWaits(r) { return !r.no && r.at < r.steps.length; }
+function lvState(r) { return r.no ? 'اترفضت · ' + r.no : lvDone(r) ? 'اتوافق عليها' : 'مستنية ' + lvMan(r.steps[r.at]); }
+function lvBal(p, mine) {
+  var sum = function (ts) { return mine.reduce(function (a, r) { return a + (ts.indexOf(r.type) >= 0 ? r.days : 0); }, 0); };
+  var ann = Math.max(0, (p.ann == null ? 12 : p.ann) - sum(['سنوية', 'عارضة']));
+  return { ann: ann, cas: Math.max(0, Math.min(ann, Math.min(p.cas == null ? 5 : p.cas, 7) - sum(['عارضة']))) };
+}
+function lvErrs(p, mine, type, days, start, again) {
+  var e = [], b = lvBal(p, mine), svc = p.svc == null ? 36 : p.svc, n = again ? '' : lvNoticeErr(type, days, start, p), his = type === 'سنوية' || type === 'عارضة';
+  if (n) e.push(n);
+  if (days > LV_MAX[type]) e.push('أقصى مدة لـ ' + type + ' ' + lvDays(LV_MAX[type]));
+  if (his && svc < 6) e.push(p.name + ' لسه ماكملش 6 شهور في الشغل، فمالوش رصيد سنوي');
+  else if (his && days > b.ann) e.push('أكتر من الرصيد السنوي: الباقي ' + (b.ann ? lvDays(b.ann) + ' بس' : 'صفر'));
+  if (type === 'عارضة' && days > b.cas) e.push('رصيد العارضة الباقي ' + (b.cas ? lvDays(b.cas) + ' بس' : 'صفر') + ' (7 في السنة)');
+  if ((type === 'أبوة' || type === 'وضع' || type === 'رعاية طفل') && (p.pat || 0) >= 3) e.push('إجازة ' + type + ' اتاخدت 3 مرات قبل كده، وده الحد الأقصى');
+  if (type === 'رعاية طفل' && svc < 12) e.push('رعاية الطفل بعد سنة خدمة');
+  if (type === 'حج' && svc < 60) e.push('الحج بعد 5 سنين خدمة متصلة');
+  if (type === 'حج' && p.hajj) e.push('الحج مرة واحدة بس طول الخدمة');
+  if (type === 'بدون أجر' && b.ann > 0) e.push('بدون أجر بس بعد ما الرصيد السنوي يخلص (فاضل ' + lvDays(b.ann) + ')');
+  var last = lvLast(type, start, days, p);
+  if (mine.some(function (r) { return r.start <= last && start <= lvLast(r.type, r.start, r.days, p); })) e.push('فيه إجازة تانية في نفس الأيام');
+  return e;
+}
+var LV_WEEK = 7, LV_UNPAID = ['بدون أجر', 'رعاية طفل'];
+function lvWhyGM(p, type, days) {
+  if (p.k !== 'wrk') return p.k === 'mix' ? 'إجازة العجان' : 'الإجازة دي';
+  return LV_UNPAID.indexOf(type) >= 0 ? 'الإجازة بدون أجر' : days > LV_WEEK ? 'الإجازة اللي أكتر من أسبوع' : '';
+}
+function lvSteps(p, by, type, days) {
+  var lim = by && by !== p.id && LV_STAFF[by] ? LV_STAFF[by].lv : 9;
+  var up = p.up.filter(function (c, i) { return i === p.up.length - 1 || LV_STAFF[c].lv < lim; });
+  return !lvWhyGM(p, type, days) ? up : up.concat(p.id === 'HR' ? ['GM'] : ['HR', 'GM']);
+}
+function lvPerson(c) { return Object.assign({ id: c }, LV_STAFF[c]); }
+function lvYes(r, code, t) { return Object.assign({}, r, { at: r.at + 1, acts: (r.acts || []).concat([code]), hist: r.hist.concat([LV_STAFF[code].name + (LV_STAFF[code].f ? ' وافقت ' : ' وافق ') + t]) }); }
+function lvNope(r, code, why, t) { return Object.assign({}, r, { no: why, hist: r.hist.concat([LV_STAFF[code].name + (LV_STAFF[code].f ? ' رفضت ' : ' رفض ') + t + ' · ' + why]) }); }
+var LV_WHYNOT = ['الموقع محتاجه', 'ضغط شغل في الأيام دي', 'مفيش بديل', 'ياخدها في ميعاد تاني'];
+var EVT_LVREQ = 'EVT-LV-REQ', EVT_LVDEC = 'EVT-LV-DEC';
+function lvRouteTo(r) { return lvWaits(r) ? { code: EVT_LVREQ, to: lvMan(r.steps[r.at]) } : { code: EVT_LVDEC, to: r.name + ' ورئيسه، الموارد البشرية (ياسمين أشرف)' }; }
+var LF0 = { g: 0, part: -1, who: '', type: '', start: -1, end: -1, sub: '', err: '', bad: null };
+function lvForm(self, o) {
+  var f = self.state.lf, set = function (x) { self.setState({ lf: Object.assign({}, self.state.lf, { err: '' }, x) }); };
+  var g0 = o.groups[f.g] || o.groups[0], g = g0.parts ? g0.parts[f.part] || { list: [] } : g0, one = !g0.parts && g.list.length === 1, p = one ? g.list[0] : g.list.filter(function (x) { return x.id === f.who; })[0], self1 = !!p && p.id === o.me;
+  var mine = p ? o.leaves.filter(function (r) { return r.who === p.id && !r.no; }) : [], b = p ? lvBal(p, mine) : null;
+  var days = lvDaysRange(f.type || 'سنوية', f.start, f.end, p);
+  var ready = !!p && !!f.type && f.start >= 0 && f.end >= 0, errs = ready ? lvErrs(p, mine, f.type, days, f.start).concat(o.crowd ? o.crowd(p, f.type, f.start, days) : []) : [];
+  var subs = p && p.subs || [], steps = p ? lvSteps(p, o.me, f.type, days) : [];
+  var pick = function (x) {
+    if (f.start >= 0 && f.end < 0) { if (x >= f.start) set({ end: x, bad: null }); else set({ start: x, end: -1, bad: null }); }
+    else set({ start: x, end: -1, bad: null });
+  };
+  return {
+    groups: o.groups.map(function (x, i) { return Object.assign({ name: x.name, pick: function () { set({ g: i, part: -1, who: '', type: '', start: -1, end: -1, sub: '', bad: null }); } }, sel(f.g === i)); }), many: o.groups.length > 1,
+    split: !!g0.parts, parts: (g0.parts || []).map(function (x, i) { return Object.assign({ name: x.name, pick: function () { set({ part: i, who: '', type: '', start: -1, end: -1, sub: '', bad: null }); } }, sel(f.part === i)); }),
+    list: !one && g.list.length > 0, people: g.list.map(function (x) { return Object.assign({ name: x.name + ' · ' + x.job, pick: function () { set({ who: x.id, type: '', start: -1, end: -1, sub: '', bad: null }); } }, sel(!!p && p.id === x.id)); }),
+    has: !!p, who: p ? p.name + ' · ' + p.job : '', bal: b ? 'الرصيد الباقي: سنوي ' + b.ann + ' · عارضة ' + b.cas + ' من 7' : '',
+    types: lvTypesOf(p).map(function (t) { return Object.assign({ name: t, pick: function () { set({ type: t, start: -1, end: -1, bad: null }); } }, sel(f.type === t)); }),
+    cal: calViewRange('اختار يوم البداية من التقويم', f.start, f.end, f.bad, function (x) { return lvRest(x, p) ? (isFriOff(x) ? 'الجمعة يوم الراحة' : 'السبت يوم راحة') : ''; }, pick, function (x) { set({ bad: x }); }),
+    back: ready && !errs.length ? 'أول يوم شغل بعدها: ' + calName(lvBack(f.type, f.start, days, p)) + (f.type === 'سنوية' || f.type === 'عارضة' ? ' · هيفضل من السنوي ' + lvDays2(b.ann - days) : '') : '',
+    hasSubs: subs.length > 0, subs: subs.map(function (n) { return Object.assign({ name: n, pick: function () { set({ sub: n }); } }, sel(f.sub === n)); }),
+    warn: errs.join(' · '), docs: f.type ? 'المطلوب: ' + LV_DOCS[f.type] : '',
+    steps: steps.map(function (c, i) { var isLast = i === steps.length - 1; return { n: String(i + 1), name: LV_STAFF[c].name, job: LV_STAFF[c].job + (isLast ? ' · الاعتماد النهائي' : ''), bg: isLast ? '#0E6B63' : '#FFFFFF', fg: isLast ? '#FFFFFF' : '#0E6B63' }; }),
+    after: !p ? '' : (p.k === 'mix' || (p.k === 'wrk' && lvWhyGM(p, f.type, days)) ? lvWhyGM(p, f.type, days) + ' لازم المدير العام يعتمدها في الآخر. ' : '') + (LV_TODAY.indexOf(f.type) >= 0 ? 'لحد ما الاعتماد يكمل، اليوم بيتسجل «إجازة طارئة تحت الاستكمال» مش غياب.' : (self1 ? 'ماتبدأش الإجازة قبل ما القرار النهائي يوصلك.' : 'الإجازة ماتبدأش قبل ما القرار النهائي يوصل.')),
+    err: f.err, btn: errs.length ? 'الطلب مش مستوفي الشروط' : 'ابعت طلب الإجازة', btnBg: errs.length ? '#6F6D66' : '#0E6B63',
+    send: function () {
+      var miss = [!p && 'مين', !f.type && 'نوع الإجازة', f.start < 0 && 'يوم البداية', f.end < 0 && 'يوم النهاية', p && subs.length && !f.sub && 'البديل'].filter(Boolean);
+      if (errs.length) { set({ err: 'مايتبعتش: ' + errs[0] }); return; }
+      if (miss.length) { set({ err: 'ناقص: ' + miss.join(' و') }); return; }
+      var r = { id: Date.now(), who: p.id, name: p.name, job: p.job, type: f.type, start: f.start, days: days, sub: f.sub, steps: steps, at: 0, no: '', by: o.me, acts: [], hist: [(self1 ? 'طلب شخصي ' : 'طلبها ' + LV_STAFF[o.me].name + ' ') + clock()] };
+      o.send(r, p, 'طلب إجازة ' + r.type + ' ' + lvDays(r.days) + ' من ' + calName(r.start) + ' · ' + p.name + (r.sub ? ' · البديل ' + r.sub : ''), lvRouteTo(r));
+    }
+  };
+}
+function lvDays2(n) { return n > 0 ? lvDays(n) : 'صفر'; }
+function lvCard(self, r, p, mine, act, crowd, decide) {
+  var warn = act && p ? lvErrs(p, mine, r.type, r.days, r.start, true).concat(crowd ? crowd(p, r.type, r.start, r.days) : [])[0] || '' : '', b = p ? lvBal(p, mine) : null, last = r.at === r.steps.length - 1;
+  var c = r.no ? ['#FBE6E3', '#A11E14', '#E3E1DA'] : lvDone(r) ? ['#E8F3EC', '#1F6A34', '#E3E1DA'] : ['#FDF0DC', '#8A4500', act ? '#C26A00' : '#E3E1DA'], his = r.type === 'سنوية' || r.type === 'عارضة';
+  return {
+    who: r.name, job: r.job, what: 'إجازة ' + r.type + ' · ' + lvDays(r.days) + ' · من ' + calName(r.start), sub: r.sub ? 'البديل: ' + r.sub : '',
+    state: act ? 'مستنية موافقتك' : lvState(r), sbg: c[0], sfg: c[1], bd: c[2], hist: r.hist.join(' ← '),
+    next: lvWaits(r) ? 'المسار: ' + r.steps.slice(r.at).map(function (x) { return LV_STAFF[x].name; }).join(' ← ') + ' (اعتماد نهائي)' : '',
+    bal: act && b ? (his ? 'الرصيد السنوي: ' + b.ann + ' دلوقتي · ' + Math.max(0, b.ann - r.days) + ' بعد الإجازة' : 'مش بتتخصم من السنوي (الباقي ' + b.ann + ')') : '',
+    open: !!act, warn: warn ? 'مش مستوفي الشروط: ' + warn : '', okBg: warn ? '#6F6D66' : '#0E6B63', okLabel: warn ? 'مش مستوفي الشروط' : !act || last ? 'وافق (اعتماد نهائي)' : 'وافق وابعتها لـ ' + LV_STAFF[r.steps[r.at + 1]].name,
+    ok: function () { if (warn) return; var n = lvYes(r, act, clock()); decide(n, 'وافق على إجازة ' + r.type + ' ' + lvDays(r.days) + ' · ' + r.name, lvRouteTo(n)); },
+    no: function () { self.setState({ lvRej: self.state.lvRej === r.id ? 0 : r.id }); }, rejecting: !!act && self.state.lvRej === r.id,
+    reasons: LV_WHYNOT.map(function (w) { return { name: w, pick: function () { var n = lvNope(r, act, w, clock()); decide(n, 'رفض إجازة ' + r.type + ' ' + lvDays(r.days) + ' · ' + r.name + ' · السبب: ' + w, lvRouteTo(n)); } }; })
+  };
+}
+
 class GateApp extends AppRuntime.View {
   constructor(props) {
     super(props);
@@ -421,10 +623,11 @@ class GateApp extends AppRuntime.View {
       q: '',
       nwName: '', nwJob: -1, nwG: '', nwShot: false, nwErr: '', nwBus: 0, nwFrom: 'bus',
       vBook: V_BOOK.slice(), vCo: '', vCompany: '', vKnown: false,
-      vhBook: VH_BOOK.slice(), vhCo: '', vhCompany: '', vhKnown: false
+      vhBook: VH_BOOK.slice(), vhCo: '', vhCompany: '', vhKnown: false,
+      lvs: [], lf: LF0, lvRej: 0
     };
   }
-  snap() { var s = this.state; return JSON.parse(JSON.stringify({ vBook: s.vBook, vhBook: s.vhBook, P: s.P, B: s.B, agToday: s.agToday, agKnown: s.agKnown, visitors: s.visitors, vehicles: s.vehicles, expected: s.expected })); }
+  snap() { var s = this.state; return JSON.parse(JSON.stringify({ vBook: s.vBook, vhBook: s.vhBook, P: s.P, B: s.B, agToday: s.agToday, agKnown: s.agKnown, visitors: s.visitors, vehicles: s.vehicles, expected: s.expected, lvs: s.lvs })); }
   componentDidMount() {
     this.lastScreenKey = [this.state.screen, this.state.wK, this.state.wBus, this.state.busSel, this.state.busMode].join("|");
     var self = this;
@@ -709,11 +912,36 @@ class GateApp extends AppRuntime.View {
         }
       }
 
-      this.setState({ B: B, P: P, agToday: agToday, visitors: visitors, vehicles: vehicles });
+      // Load all leave requests from Supabase and rebuild s.lvs so the balance
+      // is correct across page refreshes. Approval state not yet tracked — all
+      // submitted (non-cancelled) requests count against the balance.
+      var lvRows = await Sink.get('/rest/v1/events?select=id,code,payload,at_server&code=eq.EVT-LV-REQ&order=at_server.asc');
+      var lvs = Array.isArray(lvRows) ? lvRows.map(function (ev) {
+        var p = ev.payload || {};
+        return {
+          id: ev.id,
+          who: p.who || '',
+          name: p.name_ar || '',
+          job: p.job_ar || '',
+          type: p.type || '',
+          start: p.start_day != null ? p.start_day : -1,
+          days: p.days || 1,
+          sub: p.sub || '',
+          steps: p.steps || [],
+          at: 0,
+          no: '',
+          by: p.by || '',
+          acts: [],
+          hist: []
+        };
+      }).filter(function (r) { return r.who && r.type; }) : [];
+
+      this.setState({ B: B, P: P, agToday: agToday, visitors: visitors, vehicles: vehicles, lvs: lvs });
       console.log('[hydrateState] done · buses_arrived:', B.filter(function (b) { return b.arr != null; }).length,
                   '· workers_in:', P.filter(function (pp) { return pp.st === 'in'; }).length,
                   '· visitors_in:', visitors.filter(function (v) { return v.out == null; }).length,
-                  '· vehicles_in:', vehicles.filter(function (v) { return v.out == null; }).length);
+                  '· vehicles_in:', vehicles.filter(function (v) { return v.out == null; }).length,
+                  '· leave_requests:', lvs.length);
     } catch (err) {
       console.warn('[hydrateState] failed:', err && err.message);
       this.setState({ toast: 'فشل تحميل بيانات اليوم من السيرفر · حدّث الصفحة أو راجع النت' });
@@ -1341,6 +1569,7 @@ class GateApp extends AppRuntime.View {
     } else if (s.screen === 'bus') backStep = s.busMode ? { to: 'صفحة العربية', patch: { busMode: '', stay: {} } } : { to: 'الرئيسية', patch: homeP };
     else if (s.screen === 'vehicle') backStep = s.exitIdx >= 0 ? { to: 'العربيات اللي جوه', patch: { exitIdx: -1, exitErr: '' } } : { to: 'الرئيسية', patch: homeP };
     else if (s.screen === 'newW') backStep = s.nwFrom === 'worker' ? { to: 'قايمة الأسامي', patch: { screen: 'worker', wBus: s.nwBus, wK: -1 } } : { to: 'صفحة العربية', patch: { screen: 'bus', busSel: s.nwBus } };
+    else if (s.screen === 'leave') backStep = { to: 'الرئيسية', patch: Object.assign({}, homeP, { lf: LF0 }) };
     else if (s.screen !== 'home' && s.screen !== 'login') backStep = { to: 'الرئيسية', patch: homeP };
 
     return {
@@ -1351,7 +1580,7 @@ class GateApp extends AppRuntime.View {
       retryRoster: function () { self.loadRoster(); },
       isLogin: s.screen === 'login' && s.rosterReady, isRegister: s.screen === 'register', isIn: ['login', 'register'].indexOf(s.screen) < 0 && s.rosterReady,
       isHome: s.screen === 'home', isBus: s.screen === 'bus', isAgency: s.screen === 'agency', isWorker: s.screen === 'worker', isVisitor: s.screen === 'visitor', isVehicle: s.screen === 'vehicle',
-      isLate: s.screen === 'late', isInside: s.screen === 'inside', isLog: s.screen === 'log',
+      isLate: s.screen === 'late', isInside: s.screen === 'inside', isLog: s.screen === 'log', isLeave: s.screen === 'leave',
       userLine: g.name + ' · ' + (g.role ? g.role + (g.sub ? ' (بدل ' + SEC_HEAD + ')' : '') : 'فرد أمن') + ' · ' + (isNightNow(now) ? 'وردية الليل' : 'وردية النهار'), regName: g.name,
       netBg: s.online ? '#E8F3EC' : '#FBE4E2', netFg: s.online ? '#1F6A34' : '#A11E14', netDot: s.online ? '#1F8A4C' : '#B42318', netText: s.online ? 'متصل' : 'من غير نت',
       hasError: !s.online, errorMessage: 'النت فصل — البوابة بتتوقف لحد ما الاتصال يرجع. كلّم الـ IT لو مطولت.',
@@ -1418,6 +1647,18 @@ class GateApp extends AppRuntime.View {
       hasBack: !!backStep, backAria: backStep ? 'رجوع لـ ' + backStep.to : '', goBack: function () { if (backStep) self.setState(Object.assign({ toast: '' }, backStep.patch)); },
       goHome: function () { self.setState({ screen: 'home', wK: -1, wBus: -1, wMode: '', busMode: '', exitIdx: -1, vErr: '', vhErr: '', agErr: '', toast: '' }); },
       goVisitor: go('visitor'), goVehicle: go('vehicle'), goLate: go('late'), goInside: go('inside'), goLog: go('log'),
+      goLeave: function () { self.setState({ screen: 'leave', lf: LF0, toast: '' }); },
+      lf: (function () {
+        var lvMe = g.sub ? 'RK' : 'RH', myLvs = s.lvs.filter(function (r) { return r.who === lvMe; });
+        return lvForm(self, { me: lvMe, groups: [{ name: 'لنفسي', list: [lvPerson(lvMe)] }], leaves: s.lvs, send: function (r, p, text, ev) {
+          self.commit({ lvs: s.lvs.concat([r]), lf: LF0, screen: 'home' }, text + ' · ' + ev.code + ' ← ' + ev.to, true,
+            { code: ev.code, payload: { who: r.who, name_ar: r.name, job_ar: r.job, type: r.type, start_day: r.start, days: r.days, sub: r.sub || null, steps: r.steps, by: r.by } });
+        } });
+      })(),
+      lvHasList: (function () { var lvMe = g.sub ? 'RK' : 'RH'; return s.lvs.filter(function (r) { return r.who === lvMe; }).length > 0; })(),
+      lvList: (function () { var lvMe = g.sub ? 'RK' : 'RH'; return s.lvs.filter(function (r) { return r.who === lvMe; }).slice().reverse().map(function (r) { return lvCard(self, r, null, [], '', null, null); }); })(),
+      myLvSub: (function () { var lvMe = g.sub ? 'RK' : 'RH', myLvs = s.lvs.filter(function (r) { return r.who === lvMe; }), myReq = myLvs.slice(-1)[0]; return myReq ? 'آخر طلب: ' + lvState(myReq) : 'الرصيد السنوي: ' + lvDays2(lvBal(lvPerson(lvMe), myLvs).ann); })(),
+      myLvFg: (function () { var lvMe = g.sub ? 'RK' : 'RH', myLvs = s.lvs.filter(function (r) { return r.who === lvMe; }), myReq = myLvs.slice(-1)[0]; return myReq && lvWaits(myReq) ? '#8A4500' : '#5F5E58'; })(),
       canSkipTime: !!SIM,
       skipTime: function () { if (!SIM) return; SIM.skip += 10; self.setState({ toast: 'الساعة بقت ' + hm(nowMin()) + ' (للتجربة بس)', lastId: null }); },
       toast: s.toast, canUndo: self.canUndoEntry(s.log.filter(function (x) { return x.id === s.lastId; })[0]),

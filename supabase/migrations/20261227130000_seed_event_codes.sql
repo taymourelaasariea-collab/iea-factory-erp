@@ -49,7 +49,10 @@ values
 
   ('EVT-HR-HIRE',      'hr',         'موظف جديد اتضاف من الأمن (مستني تأكيد الـ HR)', 'Provisional new worker added at gate',               '{GM-1-GM,HR-2-MGR}'),
 
-  ('EVT-CANCEL',       'meta',       'عملية اتلغت في مدة الـ 3 دقايق',             'Undo of a prior event within the 3-min window',          '{}')
+  ('EVT-CANCEL',       'meta',       'عملية اتلغت في مدة الـ 3 دقايق',             'Undo of a prior event within the 3-min window',          '{}'),
+
+  ('EVT-LV-REQ',       'leave',      'طلب إجازة اتبعت للموافقة',                    'Leave request submitted for approval',                    '{HR-2-MGR,GM-1-GM}'),
+  ('EVT-LV-DEC',       'leave',      'قرار على طلب إجازة (موافقة أو رفض)',           'Leave request decision (approved or rejected)',            '{HR-2-MGR}')
 
 on conflict (code) do update set
   description_ar = excluded.description_ar,
