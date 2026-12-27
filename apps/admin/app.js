@@ -1012,7 +1012,7 @@ class AdminApp extends AppRuntime.View {
     // ===== PEOPLE TAB =====
     var KIND_LABEL = {
       employee: 'عامل', manager: 'مدير', guard: 'أمن', engineer: 'مهندس',
-      supervisor: 'مشرف', agency: 'براء', admin: 'موظف مكتب', other: 'باقي',
+      supervisor: 'مشرف', agency: 'براء', admin: 'موظف مكتب', cleaner: 'نظافة', other: 'باقي',
     };
     var busByCode = {}, busById = {};
     (s.busesList || []).forEach(function (b) { busByCode[b.code] = b; busById[b.id] = b; });
@@ -1052,6 +1052,7 @@ class AdminApp extends AppRuntime.View {
     var peopleKindChips = [
       ['all',        'الكل'],
       ['employee',   'عمال'],
+      ['cleaner',    'نظافة'],
       ['manager',    'مديرين'],
       ['guard',      'أمن'],
       ['engineer',   'مهندسين'],
