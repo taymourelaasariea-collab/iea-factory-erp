@@ -63,12 +63,18 @@ var SIM = (function () {
     return { t0: Date.now(), start: start, skip: 0 };
   } catch (e) { return null; }
 })();
+// وضع التجربة بيشتغل على بيانات وهمية: مفيش أي حاجة بتتسجل فيه بتتبعت للسيرفر.
+if (SIM && typeof Sink !== 'undefined') {
+  var simId = 0, simOk = function () { return Promise.resolve({ ok: true, id: 'sim-' + (++simId) }); }, realRpc = Sink.rpc;
+  Sink.log = simOk; Sink.cancel = simOk; Sink.upsert = simOk;
+  Sink.rpc = function (name) { return name === 'guard_add_worker' ? simOk() : realRpc.apply(Sink, arguments); };
+}
 function nowMin() {
   if (SIM) return SIM.start + Math.floor((Date.now() - SIM.t0) / 60000) + SIM.skip;
   var d = new Date(); return d.getHours() * 60 + d.getMinutes();
 }
 // ===== إلغاء أي عملية عدى عليها أقل من 3 دقايق =====
-var UNDO_MS = 3 * 60 * 1000;
+var UNDO_MS = 3 * 60 * 1000, LOG_MAX = 400;
 function nowMs() { return Date.now() + (SIM ? SIM.skip * 60000 : 0); }
 var UNDO_IDX = { P: true, B: true };
 function jsq(a) { return JSON.stringify(a); }
@@ -381,6 +387,15 @@ function pad(onDigit, onClear, onBack) {
 // ===== التقويم: «النهارده» و«بكره» وتحتهم تقويم ظاهر على طول =====
 var CAL_WD = ['سبت', 'حد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة'].map(function (n) { return { n: n }; }), CAL_MONTHS = 13;
 function calDate(off) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + off); return d; }
+// Local calendar day as YYYY-MM-DD, and the whole-day distance between two of them.
+function dayKey(d) { d = d || new Date(); var p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+function dayDiff(from, to) { var u = function (k) { var a = k.split('-'); return Date.UTC(+a[0], a[1] - 1, +a[2]); }; return Math.round((u(to) - u(from)) / 864e5); }
+// Where a saved leave request starts, counted from today. New requests carry the
+// real date. Older ones only have start_day, counted from the day they were sent.
+function lvStartOff(p, sentAt) {
+  if (p.start_date) return dayDiff(dayKey(), p.start_date);
+  return p.start_day == null ? -1 : p.start_day + dayDiff(dayKey(), dayKey(new Date(sentAt)));
+}
 function isFriOff(off) { return calDate(off).getDay() === 5; }
 function calText(off) { var d = calDate(off); return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); }
 function calName(off) { return off === 0 ? 'النهارده' : off === 1 ? 'بكره' : calText(off); }
@@ -447,9 +462,9 @@ var LV_STAFF = {
   EM: { name: 'عماد شوقي', job: 'عجان ويفر', lv: 5, k: 'mix', up: ['MH', 'QT'], svc: 36, ann: 12 },
   HM: { name: 'الأسطى حمدان عبد المنعم', job: 'عجان ويفر', lv: 5, k: 'mix', up: ['MH', 'QT'], svc: 130, ann: 20 },
   WH: { name: 'محمد عبد اللطيف', job: 'مدير المخازن', lv: 2, k: 'mgr', up: [], sat: true, subs: ['محمد نصر'], svc: 80, ann: 14 },
-  KP: { name: 'محمد نصر', job: 'أمين المخزن', lv: 4, k: 'stf', up: ['WH'], subs: ['رجب أبو خليفة'], svc: 55, ann: 11 },
-  RK: { name: 'رجب أبو خليفة', job: 'مساعد أمين المخازن', lv: 5, k: 'stf', up: ['KP', 'WH'], subs: ['محمد نصر'], svc: 40, ann: 12 },
-  RH: { name: 'رجب حامد', job: 'فرد الأمن', lv: 5, k: 'stf', up: [], subs: ['رجب أبو خليفة'], svc: 60, ann: 14 },
+  KP: { name: 'محمد نصر', job: 'أمين المخزن', lv: 4, k: 'stf', up: ['WH'], subs: ['رجب خليفة'], svc: 55, ann: 11 },
+  RK: { name: 'رجب خليفة', job: 'مساعد أمين المخازن', lv: 5, k: 'stf', up: ['KP', 'WH'], subs: ['محمد نصر'], svc: 40, ann: 12 },
+  RH: { name: 'رجب حامد', job: 'فرد الأمن', lv: 5, k: 'stf', up: [], subs: ['رجب خليفة'], svc: 60, ann: 14 },
   PL: { name: 'م. محمد عطية', job: 'مدير التخطيط', lv: 2, k: 'mgr', up: [], sat: true, svc: 60, ann: 15 },
   HD: { name: 'هدير خالد', job: 'مديرة الجودة', lv: 2, k: 'mgr', f: true, up: [], svc: 50, ann: 14 },
   MT: { name: 'متولي أبو رجب', job: 'مدير الصيانة', lv: 2, k: 'mgr', up: [], sat: true, svc: 130, ann: 19 },
@@ -585,40 +600,16 @@ class GateApp extends AppRuntime.View {
     super(props);
     var now = nowMin(), P = WORKERS.map(function (w) { return { st: 'out', arr: null, absent: false, stopped: w.stopped }; });
     var B = BUSES.map(function () { return { arr: null, confirmed: false, left: null }; });
-    var log = [];
-    var agToday = [], vehicles = [];
-    // بيانات تجريبية بتظهر بس في وضع ?sim (علشان الساعة والميعاد يبقوا متوافقين).
-    // من غير sim الشاشة بتبدأ فاضية — الحضور الحقيقي هيدخل من الأمن.
-    if (SIM) {
-      [[0, -18, [3]], [1, -14, []]].forEach(function (x) {
-        var bi = x[0], at = now + x[1]; B[bi] = { arr: at, confirmed: true, left: null };
-        var pr = 0, ab = [];
-        BUSES[bi].riders.forEach(function (k) {
-          var w = WORKERS[k];
-          if (w.leave) return;
-          if (x[2].indexOf(k) >= 0) { P[k] = { st: 'out', arr: null, absent: true }; ab.push(w.name); return; }
-          P[k] = { st: 'in', arr: at, absent: false, via: 'bus' }; pr++;
-        });
-        log.push({ m: at, text: 'حضور عربية ' + BUSES[bi].name + ' · حاضر ' + pr + (ab.length ? ' · غايب: ' + ab.join('، ') : ''), sent: true });
-      });
-      B[2] = { arr: now - 2, confirmed: false, left: null };
-      log.push({ m: now - 2, text: 'عربية الروبي وصلت', sent: true });
-      agToday = [{ name: 'تامر إبراهيم موسى', role: 'إنتاج', arr: now - 9, out: null }, { name: 'محمد سعد صفتي', role: 'إنتاج', arr: now - 9, out: null }, { name: 'حليمة علي إدريس', role: 'نظافة', arr: now - 8, out: null }];
-      log.push({ m: now - 9, text: 'مكتب البراء · حضور تامر إبراهيم موسى، محمد سعد صفتي، حليمة علي إدريس', sent: true });
-      vehicles = [{ plate: 'ن ص ر 4821', kind: 'توريد خامة', mat: 'دقيق', sup: '', gate: 0, driver: 'سعيد', at: now - 25, out: null }];
-      log.push({ m: now - 25, text: 'عربية نقل دخلت · ن ص ر 4821 · توريد دقيق · بوابة العربيات 1', sent: true });
-      log.sort(function (a, b) { return b.m - a.m; });
-    }
     this.state = {
       rosterReady: false, rosterError: null,
       screen: 'login', user: 0, pin: '', pinErr: '', devices: GUARDS.map(function (u) { return u.device; }), online: true,
-      log: log, toast: '', lastId: null,
+      log: [], toast: '', lastId: null,
       P: P, B: B, busSel: 0, busMode: '', draftAbs: {}, stay: {},
       wBus: -1, wK: -1, wMode: '',
-      agToday: agToday, agReq: { 'إنتاج': 8, 'نظافة': 3, 'مخازن': 0 }, agKnown: AG_KNOWN.slice(), agRole: 'إنتاج', agName: '', agShot: false, agErr: '', wAg: '',
-      visitors: [], expected: [{ name: 'مندوب مورد السكر', company: 'شركة السكر والتقطير', org: 'مورد', host: 'أحمد فاروق (المشتريات)', at: now + 80, done: false }],
+      agToday: [], agReq: { 'إنتاج': 8, 'نظافة': 3, 'مخازن': 0 }, agKnown: AG_KNOWN.slice(), agRole: 'إنتاج', agName: '', agShot: false, agErr: '', wAg: '',
+      visitors: [], expected: [],
       vName: '', vOrg: '', vHost: '', vN: 1, vShot: false, vErr: '',
-      vehicles: vehicles.map(function (v) { return Object.assign({}, v, { sup: 'مطاحن مصر الوسطى' }); }), vhTab: 'in', vKind: '', vMat: '', vSup: '', vPlate: '', vGate: -1, vDriver: '', vhShot: false, vhErr: '',
+      vehicles: [], vhTab: 'in', vKind: '', vMat: '', vSup: '', vPlate: '', vGate: -1, vDriver: '', vhShot: false, vhErr: '',
       exitIdx: -1, exitDoc: '', exitLoad: '', exitErr: '', inTab: 'w', lateTab: 'b',
       q: '',
       nwName: '', nwJob: -1, nwG: '', nwShot: false, nwErr: '', nwBus: 0, nwFrom: 'bus',
@@ -627,11 +618,40 @@ class GateApp extends AppRuntime.View {
       lvs: [], lf: LF0, lvRej: 0
     };
   }
+  // بيانات وضع التجربة (?sim). بتتحط بعد ما كشف العمالة يتحمّل، لأنها مبنية على العربيات والعمال.
+  simState(P, B) {
+    var now = nowMin(), log = [];
+    [[0, -18, [3]], [1, -14, []]].forEach(function (x) {
+      var bi = x[0], at = now + x[1], bs = BUSES[bi], pr = 0, ab = [];
+      if (!bs) return;
+      B[bi] = { arr: at, confirmed: true, left: null };
+      bs.riders.forEach(function (k, i) {
+        var w = WORKERS[k];
+        if (w.leave) return;
+        if (x[2].indexOf(i) >= 0) { P[k] = { st: 'out', arr: null, absent: true, stopped: w.stopped }; ab.push(w.name); return; }
+        P[k] = { st: 'in', arr: at, absent: false, via: 'bus', stopped: w.stopped }; pr++;
+      });
+      log.push({ m: at, text: 'حضور عربية ' + bs.name + ' · حاضر ' + pr + (ab.length ? ' · غايب: ' + ab.join('، ') : ''), sent: true });
+    });
+    if (BUSES[2]) {
+      B[2] = { arr: now - 2, confirmed: false, left: null };
+      log.push({ m: now - 2, text: 'عربية ' + BUSES[2].name + ' وصلت', sent: true });
+    }
+    log.push({ m: now - 9, text: 'مكتب البراء · حضور تامر إبراهيم موسى، محمد سعد صفتي، حليمة علي إدريس', sent: true });
+    log.push({ m: now - 25, text: 'عربية نقل دخلت · ن ص ر 4821 · توريد دقيق · بوابة العربيات 1', sent: true });
+    return {
+      P: P, B: B, log: log.sort(function (a, b) { return b.m - a.m; }),
+      agToday: [{ name: 'تامر إبراهيم موسى', role: 'إنتاج', arr: now - 9, out: null }, { name: 'محمد سعد صفتي', role: 'إنتاج', arr: now - 9, out: null }, { name: 'حليمة علي إدريس', role: 'نظافة', arr: now - 8, out: null }],
+      vehicles: [{ plate: 'ن ص ر 4821', kind: 'توريد خامة', mat: 'دقيق', sup: 'مطاحن مصر الوسطى', gate: 0, driver: 'سعيد', at: now - 25, out: null }],
+      expected: [{ name: 'مندوب مورد السكر', company: 'شركة السكر والتقطير', org: 'مورد', host: 'أحمد فاروق (المشتريات)', at: now + 80, done: false }]
+    };
+  }
   snap() { var s = this.state; return JSON.parse(JSON.stringify({ vBook: s.vBook, vhBook: s.vhBook, P: s.P, B: s.B, agToday: s.agToday, agKnown: s.agKnown, visitors: s.visitors, vehicles: s.vehicles, expected: s.expected, lvs: s.lvs })); }
   componentDidMount() {
     this.lastScreenKey = [this.state.screen, this.state.wK, this.state.wBus, this.state.busSel, this.state.busMode].join("|");
     var self = this;
-    this.timer = setInterval(function () { self.checkSessionExpiry(); self.forceUpdate(); }, 10000);
+    this.today = dayKey();
+    this.timer = setInterval(function () { self.checkSessionExpiry(); self.checkNewDay(); self.forceUpdate(); }, 10000);
     // In-memory Supabase lookup tables, populated after login by loadMaps().
     // Keys are name_ar; values are rows from people / buses with { id, code, name_ar }.
     this.peopleByName = {};
@@ -667,6 +687,15 @@ class GateApp extends AppRuntime.View {
     if (!sess || !sessionExpired(sess)) return;
     Sink.signOut();
     this.setState({ screen: 'login', pin: '', pinErr: 'الجلسة انتهت · اكتب رقمك تاني', toast: '' });
+  }
+
+  // Leave days are kept as an offset from today, so move them when the date changes
+  // while the screen stays open.
+  checkNewDay() {
+    var t = dayKey(), n = dayDiff(this.today, t);
+    if (!n) return;
+    this.today = t;
+    this.setState(function (prev) { return { lvs: prev.lvs.map(function (r) { return Object.assign({}, r, { start: r.start - n }); }), lf: LF0 }; });
   }
 
   async loadRoster() {
@@ -712,13 +741,13 @@ class GateApp extends AppRuntime.View {
       var P = WORKERS.map(function (w) { return { st: 'out', arr: null, absent: false, stopped: w.stopped }; });
       var B = BUSES.map(function () { return { arr: null, confirmed: false, left: null }; });
       var devices = GUARDS.map(function (u) { return u.device; });
-      this.setState({
+      this.setState(Object.assign({
         P: P, B: B, devices: devices,
         agKnown: AG_KNOWN.slice(),
         vBook:   V_BOOK.slice(),
         vhBook:  VH_BOOK.slice(),
         rosterReady: true,
-      });
+      }, SIM ? this.simState(P, B) : {}));
     } catch (e) {
       this.setState({ rosterError: 'فشل تحميل كشف العمالة — ' + ((e && e.message) || e) });
       throw e;
@@ -731,6 +760,9 @@ class GateApp extends AppRuntime.View {
     if (this.lastScreenKey === undefined) { this.lastScreenKey = key; return; }
     if (key === this.lastScreenKey) return;
     this.lastScreenKey = key;
+    this.scrollTop();
+  }
+  scrollTop() {
     var el = this.appEl || (typeof document !== 'undefined' ? document.querySelector('.app') : null);
     try { window.scrollTo(0, 0); } catch (e) {}
     try { if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); } catch (e) {}
@@ -779,17 +811,20 @@ class GateApp extends AppRuntime.View {
   async hydrateState() {
     // Rebuild local state (B[], P[], agToday, visitors, vehicles) from today's Supabase events.
     // Called on page mount after login. Idempotent — safe to call multiple times.
+    if (SIM) return;  // simulation keeps its own demo data
     if (typeof Sink === 'undefined' || !Sink.get) { console.log('[hydrateState] Sink not ready'); return; }
+    this.loadLeaves();
     try {
       var events = await Sink.get('/rest/v1/v_events_today?order=at_server.asc');
-      if (!Array.isArray(events) || !events.length) { console.log('[hydrateState] no events today'); return; }
+      if (!Array.isArray(events)) events = [];
       console.log('[hydrateState] applying', events.length, 'events');
 
-      var B = this.state.B.slice();
-      var P = this.state.P.slice();
+      // Always start from an empty day, so an event undone after a refresh disappears.
+      var B = BUSES.map(function () { return { arr: null, confirmed: false, left: null }; });
+      var P = WORKERS.map(function (w) { return { st: 'out', arr: null, absent: false, stopped: w.stopped }; });
       var agToday = [];
       var visitors = [];
-      var vehicles = [];
+      var vehicles = [], rollCall = {};
 
       // Build name → index lookups (match by name_ar from payloads)
       var busIdxByName = {};
@@ -818,9 +853,11 @@ class GateApp extends AppRuntime.View {
             }
             break;
           case 'EVT-ATT-ARR':
-            if (k >= 0) P[k] = Object.assign({}, P[k], { st: 'in', arr: p.arr_min, absent: false, via: p.via || 'bus', lateBy: p.lateness_min || 0, why: p.reason || undefined });
+            if (k >= 0 && p.via !== 'self') rollCall[WORKERS[k].bus] = true;
+            if (k >= 0) P[k] = Object.assign({}, P[k], { st: 'in', arr: p.arr_min, outAt: null, absent: false, via: p.via || 'bus', lateBy: p.lateness_min || 0, why: p.reason || undefined });
             break;
           case 'EVT-ATT-ABS':
+            if (k >= 0) rollCall[WORKERS[k].bus] = true;
             if (k >= 0) P[k] = Object.assign({}, P[k], { st: 'out', arr: null, absent: true });
             break;
           case 'EVT-ATT-OUT':
@@ -868,7 +905,7 @@ class GateApp extends AppRuntime.View {
             (function () {
               var idx = -1;
               for (var j = agToday.length - 1; j >= 0; j--) { if (agToday[j].name === p.name_ar && !agToday[j].out) { idx = j; break; } }
-              if (idx >= 0) agToday[idx].tout = p.out_min;
+              if (idx >= 0) { agToday[idx].tout = p.out_min; agToday[idx].reason = p.reason; }
             })();
             break;
           case 'EVT-AG-BRK-END':
@@ -901,50 +938,54 @@ class GateApp extends AppRuntime.View {
         }
       }
 
-      // After roll-call events have been applied, mark each arrived bus as confirmed
-      // if ANY of its riders has a definitive attendance state (in or absent).
+      // A bus is confirmed once its roll call was saved. Someone who came on his own
+      // does not count, or the rest of his bus would never be asked for.
       for (var bb = 0; bb < BUSES.length; bb++) {
-        if (B[bb] && B[bb].arr != null) {
-          var hasDefinitive = BUSES[bb].riders.some(function (rk) {
-            return P[rk] && (P[rk].st === 'in' || P[rk].absent);
-          });
-          if (hasDefinitive) B[bb] = Object.assign({}, B[bb], { confirmed: true });
-        }
+        if (B[bb].arr != null && rollCall[bb]) B[bb] = Object.assign({}, B[bb], { confirmed: true });
       }
 
-      // Load all leave requests from Supabase and rebuild s.lvs so the balance
-      // is correct across page refreshes. Approval state not yet tracked — all
-      // submitted (non-cancelled) requests count against the balance.
-      var lvRows = await Sink.get('/rest/v1/events?select=id,code,payload,at_server&code=eq.EVT-LV-REQ&order=at_server.asc');
-      var lvs = Array.isArray(lvRows) ? lvRows.map(function (ev) {
-        var p = ev.payload || {};
-        return {
-          id: ev.id,
-          who: p.who || '',
-          name: p.name_ar || '',
-          job: p.job_ar || '',
-          type: p.type || '',
-          start: p.start_day != null ? p.start_day : -1,
-          days: p.days || 1,
-          sub: p.sub || '',
-          steps: p.steps || [],
-          at: 0,
-          no: '',
-          by: p.by || '',
-          acts: [],
-          hist: []
-        };
-      }).filter(function (r) { return r.who && r.type; }) : [];
+      // Rebuild the shift log too. These rows have no local before/after snapshot, so
+      // undoing one cancels it on the server and reloads the day.
+      var self = this, cancelMs = Date.now() - UNDO_MS;
+      var fromDb = events.map(function (ev) {
+        var at = new Date(ev.at_server), ms = at.getTime();
+        return { m: at.getHours() * 60 + at.getMinutes(), text: ev.narrative_ar || ev.code, by: ev.by_person_name || '', sent: true,
+          id: (self.uid = (self.uid || 0) + 1), at: ms, before: null, after: null, meta: { code: ev.code, payload: ev.payload },
+          serverId: ev.id, fromDb: ms > cancelMs && ev.code !== 'EVT-HR-HIRE' && ev.code !== 'EVT-SEC-SUB' };
+      }).reverse().slice(0, LOG_MAX);
 
-      this.setState({ B: B, P: P, agToday: agToday, visitors: visitors, vehicles: vehicles, lvs: lvs });
+      this.setState({ B: B, P: P, agToday: agToday, visitors: visitors, vehicles: vehicles, log: fromDb, lastId: null });
       console.log('[hydrateState] done · buses_arrived:', B.filter(function (b) { return b.arr != null; }).length,
                   '· workers_in:', P.filter(function (pp) { return pp.st === 'in'; }).length,
                   '· visitors_in:', visitors.filter(function (v) { return v.out == null; }).length,
-                  '· vehicles_in:', vehicles.filter(function (v) { return v.out == null; }).length,
-                  '· leave_requests:', lvs.length);
+                  '· vehicles_in:', vehicles.filter(function (v) { return v.out == null; }).length);
     } catch (err) {
       console.warn('[hydrateState] failed:', err && err.message);
       this.setState({ toast: 'فشل تحميل بيانات اليوم من السيرفر · حدّث الصفحة أو راجع النت' });
+    }
+  }
+  // Every leave request ever sent (the balance needs them all), minus the undone ones.
+  // Separate from today's events: the first login of the day has none yet.
+  async loadLeaves() {
+    try {
+      var rows = await Sink.get('/rest/v1/events?select=id,code,payload,at_server&code=eq.EVT-LV-REQ&order=at_server.asc');
+      if (!Array.isArray(rows)) rows = [];
+      var gone = {};
+      if (rows.length) {
+        var ids = rows.map(function (ev) { return ev.id; });
+        var cancels = await Sink.get('/rest/v1/events?select=cancels_event_id&cancels_event_id=gte.' + Math.min.apply(null, ids) + '&cancels_event_id=lte.' + Math.max.apply(null, ids));
+        (cancels || []).forEach(function (c) { gone[c.cancels_event_id] = true; });
+      }
+      // Approval state is not tracked yet, so every request that was not undone counts.
+      var lvs = rows.filter(function (ev) { return !gone[ev.id]; }).map(function (ev) {
+        var p = ev.payload || {};
+        return { id: ev.id, who: p.who || '', name: p.name_ar || '', job: p.job_ar || '', type: p.type || '', start: lvStartOff(p, ev.at_server),
+          days: p.days || 1, sub: p.sub || '', steps: p.steps || [], at: 0, no: '', by: p.by || '', acts: [], hist: [] };
+      }).filter(function (r) { return r.who && r.type; });
+      this.setState({ lvs: lvs });
+    } catch (err) {
+      console.warn('[loadLeaves] failed:', err && err.message);
+      this.setState({ toast: 'فشل تحميل الإجازات من السيرفر · حدّث الصفحة قبل ما تطلب إجازة' });
     }
   }
   go(screen) { this.setState({ screen: screen, toast: screen === 'home' ? this.state.toast : '' }); }
@@ -953,15 +994,17 @@ class GateApp extends AppRuntime.View {
     var after = this.snap.call({ state: Object.assign({}, s, patch) });
     this.uid = (this.uid || 0) + 1;
     var gu = GUARDS[patch.user != null ? patch.user : s.user] || {}; if (gu.role && text.indexOf(gu.name) < 0) text = text + ' (' + gu.name + ')';
-    var entry = { m: nowMin(), text: text, by: gu.name, sent: !!(meta && meta.code) ? false : s.online, id: this.uid, at: nowMs(), before: before, after: after, meta: meta || null, serverId: null, batchServerIds: null };
-    var log = [entry].concat(s.log).slice(0, 80).map(function (l) { return l.before && nowMs() - l.at > UNDO_MS + 60000 ? Object.assign({}, l, { before: null, after: null }) : l; });
+    var entry = { m: nowMin(), text: text, by: gu.name, sent: !!(meta && meta.code) ? false : s.online, id: this.uid, at: nowMs(), before: before, after: after, meta: meta || null, serverId: null };
+    var log = [entry].concat(s.log).slice(0, LOG_MAX).map(function (l) { return l.before && nowMs() - l.at > UNDO_MS + 60000 ? Object.assign({}, l, { before: null, after: null }) : l; });
     this.setState(Object.assign({}, patch, { log: log, screen: patch.screen || s.screen, lastId: entry.id,
       toast: s.online ? text : text + ' · اتحفظ على الموبايل' }));
     // Fire-and-forget: if the call site supplied an EVT-* code, post to Supabase.
     // Status transitions are handled by Sink.onStatus → setNetStatus.
     if (meta && meta.code && typeof Sink !== 'undefined') {
       var self = this, entryId = entry.id;
-      Sink.log(meta.code, meta.payload || {}, text).then(function (row) {
+      this.sends = this.sends || {};
+      var sending = this.sends[entryId] = Sink.log(meta.code, meta.payload || {}, text);
+      sending.then(function (row) {
         if (!row) return;
         self.setState(function (prev) {
           return { log: prev.log.map(function (l) { return l.id === entryId ? Object.assign({}, l, { serverId: row.id, sent: true }) : l; }) };
@@ -978,22 +1021,30 @@ class GateApp extends AppRuntime.View {
     }
     return entry.id;  // so batch sites can attach per-item server ids later
   }
-  // Attach a list of Supabase event ids to an existing local log entry.
-  // Called by batch sites (busConfirm, busLeave, agAllOut) after per-item
-  // Sink.log calls resolve — enables undo to cancel each one on the server.
-  attachBatchIds(localEntryId, batchServerIds) {
-    if (!batchServerIds || !batchServerIds.length) return;
-    this.setState(function (prev) {
-      return { log: prev.log.map(function (l) {
-        if (l.id !== localEntryId) return l;
-        return Object.assign({}, l, { batchServerIds: (l.batchServerIds || []).concat(batchServerIds) });
-      }) };
+  // Roll-call, bus-departure and agency-bulk-out send one event per person. The log
+  // line only says "sent" once all of them are saved, and says how many were not.
+  // Each promise resolves to the saved row, or null when that person's event failed.
+  trackBatch(entryId, promises) {
+    if (!promises.length) return;
+    var self = this, mark = function (patch, toast) {
+      self.setState(function (prev) {
+        return Object.assign({ log: prev.log.map(function (l) { return l.id === entryId ? Object.assign({}, l, patch) : l; }) }, toast ? { toast: toast } : {});
+      });
+    };
+    mark({ sent: false });
+    this.batches = this.batches || {};
+    this.batches[entryId] = Promise.all(promises).then(function (rows) {
+      var ids = rows.filter(function (r) { return r && r.id; }).map(function (r) { return r.id; }), lost = rows.length - ids.length;
+      if (lost) mark({ sent: false, sendErr: true }, '⚠ ' + lost + ' من ' + rows.length + ' ما اتحفظوش على السيرفر · حدّث الصفحة وراجع الأسامي');
+      else mark({ sent: true });
+      return ids;
     });
   }
-  canUndoEntry(l) { return !!(l && l.before && !l.undone && nowMs() - l.at < UNDO_MS); }
+  canUndoEntry(l) { return !!(l && (l.before || l.fromDb) && !l.undone && nowMs() - l.at < UNDO_MS); }
   undoEntry(id) {
     var s = this.state, l = s.log.filter(function (x) { return x.id === id; })[0];
     if (!this.canUndoEntry(l)) { this.setState({ toast: 'مينفعش تتلغي · عدى عليها أكتر من 3 دقايق' }); return; }
+    if (l.fromDb) { this.undoFromDb(l); return; }
     var cur = this.snap(), patch = {};
     for (var key in l.before) {
       var r = revert3(l.before[key], l.after[key], cur[key], !!UNDO_IDX[key]);
@@ -1007,23 +1058,50 @@ class GateApp extends AppRuntime.View {
     }
     var text = 'اتلغت: ' + l.text;
     var log = [{ m: nowMin(), text: text, sent: s.online, id: (this.uid = (this.uid || 0) + 1), at: nowMs(), isUndo: true }]
-      .concat(s.log.map(function (x) { return x.id === id ? Object.assign({}, x, { undone: true, before: null, after: null }) : x; })).slice(0, 80);
+      .concat(s.log.map(function (x) { return x.id === id ? Object.assign({}, x, { undone: true, before: null, after: null }) : x; })).slice(0, LOG_MAX);
     this.setState(Object.assign(patch, { log: log, lastId: null, toast: text }));
     // Fire-and-forget: tell Supabase the original event(s) were cancelled.
     if (typeof Sink !== 'undefined' && l) {
       // Single-event commits
-      if (l.serverId && l.meta && l.meta.code) {
-        Sink.cancel(l.serverId, l.meta.code, l.meta.payload || {}, l.text)
-          .catch(function (e) { console.warn('Sink.cancel failed:', e && e.message); });
+      // The entry may still be on its way, so wait for its server id before cancelling it.
+      var self = this, sent = l.meta && l.meta.code ? (l.serverId ? Promise.resolve({ id: l.serverId }) : (this.sends || {})[l.id]) : null;
+      if (sent) {
+        sent.catch(function () { return null; }).then(function (row) {
+          return row && row.id ? Sink.cancel(row.id, l.meta.code, l.meta.payload || {}, l.text) : null;
+        }).catch(function (e) {
+          console.warn('Sink.cancel failed:', e && e.message);
+          self.setState({ toast: '⚠ الإلغاء ما اتحفظش على السيرفر · حدّث الصفحة وجرّب تاني' });
+        });
       }
       // Batch commits (roll-call, bus-departure, agency-bulk-out) — cancel each per-item event.
-      if (l.batchServerIds && l.batchServerIds.length) {
-        l.batchServerIds.forEach(function (sid) {
-          Sink.cancel(sid, null, {}, l.text)
-            .catch(function (e) { console.warn('Sink.cancel (batch) failed:', e && e.message); });
+      var batch = (this.batches || {})[l.id];
+      if (batch) {
+        batch.then(function (ids) {
+          return Promise.all(ids.map(function (sid) { return Sink.cancel(sid, null, {}, l.text); }));
+        }).catch(function (e) {
+          console.warn('Sink.cancel (batch) failed:', e && e.message);
+          self.setState({ toast: '⚠ الإلغاء ما اتحفظش كله على السيرفر · حدّث الصفحة وراجع الأسامي' });
         });
       }
     }
+  }
+  // Undo an entry that was loaded from the server (after a refresh). Only the newest
+  // one can go, because later entries may depend on it.
+  undoFromDb(l) {
+    var self = this, newest = this.state.log.filter(function (x) { return !x.undone && !x.isUndo; })[0];
+    if (newest && newest.id !== l.id) { this.setState({ toast: 'مينفعش تتلغي لوحدها · الغي الأحدث الأول' }); return; }
+    if (this.undoing) return;
+    this.undoing = true;
+    Sink.cancel(l.serverId, l.meta.code, l.meta.payload || {}, l.text).then(function () {
+      return self.hydrateState();
+    }).then(function () {
+      self.undoing = false;
+      self.setState({ toast: 'اتلغت: ' + l.text });
+    }).catch(function (e) {
+      self.undoing = false;
+      console.warn('Sink.cancel failed:', e && e.message);
+      self.setState({ toast: '⚠ الإلغاء ما اتحفظش على السيرفر · جرّب تاني' });
+    });
   }
   renderVals() {
     NIGHT = !!(this.props.nightShift ?? false);
@@ -1335,19 +1413,19 @@ class GateApp extends AppRuntime.View {
       var qHit = function (n) { var x = normA(n); return x.indexOf(qN) === 0 || x.indexOf(' ' + qN) >= 0 || (qN.length >= 3 && x.indexOf(qN) >= 0); };
       WORKERS.forEach(function (w) {
         if (qHit(w.name)) qAll.push({ name: w.name, sub: (BUSES[w.bus].self ? BUSES[w.bus].name : 'عربية ' + BUSES[w.bus].name) + ' · ' + w.job + ' · ' + stOf(w.k).t,
-          open: (function (_w) { return function () { self.setState({ q: '', screen: 'worker', wBus: _w.bus, wK: _w.k, wAg: '', wMode: '', wFrom: 'bus', busSel: _w.bus, toast: '' }); }; })(w) });
+          open: (function (_w) { return function () { self.setState({ q: '', screen: 'worker', wBus: _w.bus, wK: _w.k, wAg: '', wMode: '', wFrom: 'home', toast: '' }); }; })(w) });
       });
       var agSeen = {};
       s.agToday.forEach(function (a) {
         agSeen[a.name] = 1;
         if (qHit(a.name)) qAll.push({ name: a.name, sub: 'مكتب البراء · ' + a.role + (a.out != null ? ' · انصرف ' + hm(a.out) : a.tout != null ? ' · برة بإذن' : a.yard != null ? ' · في الساحة' : ' · جوه من ' + hm(a.arr)),
-          open: (function (_a) { return function () { self.setState({ q: '', screen: 'worker', wBus: -2, wAg: _a.name, wK: -1, wMode: '', wFrom: 'agency', toast: '' }); }; })(a) });
+          open: (function (_a) { return function () { self.setState({ q: '', screen: 'worker', wBus: -2, wAg: _a.name, wK: -1, wMode: '', wFrom: 'home', toast: '' }); }; })(a) });
       });
       (s.agKnown || []).forEach(function (n) {
         var nm = typeof n === 'string' ? n : Array.isArray(n) ? n[0] : n.name;
         if (!nm || agSeen[nm] || !qHit(nm)) return;
         qAll.push({ name: nm, sub: 'مكتب البراء · لسه ما جاش النهارده',
-          open: (function (_nm) { return function () { self.setState({ q: '', screen: 'worker', wBus: -2, wAg: _nm, wK: -1, wMode: '', wFrom: 'agency', toast: '' }); }; })(nm) });
+          open: (function (_nm) { return function () { self.setState({ q: '', screen: 'worker', wBus: -2, wAg: _nm, wK: -1, wMode: '', wFrom: 'home', toast: '' }); }; })(nm) });
       });
       s.visitors.forEach(function (v) {
         if (v.out == null && qHit(v.name)) qAll.push({ name: v.name, sub: 'زائر · ' + v.org + ' · جوه من ' + hm(v.at),
@@ -1375,11 +1453,24 @@ class GateApp extends AppRuntime.View {
       return {
         name: w.name, sub: (BUSES[w.bus].self ? BUSES[w.bus].name : 'عربية ' + BUSES[w.bus].name) + ' · ' + statusTxt,
         label: isBrk ? 'رجع' : 'رجع من الإذن', bd: addLate ? '#A11E14' : '#8A4500',
-        open: (function (_w) { return function () { self.setState({ screen: 'worker', wBus: _w.bus, wK: _w.k, wAg: '', wMode: '', wFrom: 'bus', toast: '' }); }; })(w),
+        open: (function (_w) { return function () { self.setState({ screen: 'worker', wBus: _w.bus, wK: _w.k, wAg: '', wMode: '', wFrom: 'home', toast: '' }); }; })(w),
         act: (function (_patch, _nm, _bn, _dur, _addLate, _isBrk, _reason, _wk) {
           return function () { self.commit({ P: setPkW(_patch) }, 'رجع من ' + (_isBrk ? _reason : 'الإذن') + ' · ' + _nm + _bn + ' · ' + fmtDur(_dur) + (_addLate ? ' · متأخر ' + fmtDur(_addLate) + ' هيتخصموا' : ''), false, { code: 'EVT-ATT-BRK-END', payload: Object.assign(payloadPerson(_wk), { reason: _reason, duration_min: _dur, overrun_min: _addLate, back_min: now }) }); };
         })(patch, nm, bn, dur, addLate, isBrk, p.reason, w.k)
       };
+    });
+    // عمال مكتب البراء اللي برة بإذن
+    var agOut = agIn.filter(function (a) { return a.tout != null; });
+    agOut.forEach(function (a) {
+      var ai = s.agToday.indexOf(a), an = a.name + ' (مكتب البراء · ' + a.role + ')';
+      noteOut.push({
+        name: a.name, sub: 'مكتب البراء · ' + a.role + ' · برة بإذن' + (a.reason ? ' · ' + a.reason : '') + ' · بقاله ' + fmtDur(now - a.tout), label: 'رجع من الإذن', bd: '#8A4500',
+        open: function () { self.setState({ screen: 'worker', wBus: -2, wAg: a.name, wK: -1, wMode: '', wFrom: 'home', toast: '' }); },
+        act: function () {
+          var ag = s.agToday.slice(); ag[ai] = Object.assign({}, a, { tout: null });
+          self.commit({ agToday: ag }, 'رجوع من الإذن · ' + an + ' · كان برة ' + fmtDur(now - a.tout), false, { code: 'EVT-AG-BRK-END', payload: { name_ar: a.name, role: a.role, duration_min: now - a.tout, back_min: now } });
+        }
+      });
     });
     if (noteOut.length) noteGroups.push({ title: 'برة بإذن ولسه ما رجعوش (' + noteOut.length + ')', rows: noteOut });
     var noteYard = yardW.map(function (w) {
@@ -1389,7 +1480,7 @@ class GateApp extends AppRuntime.View {
       return {
         name: w.name, sub: (BUSES[w.bus].self ? BUSES[w.bus].name : 'عربية ' + BUSES[w.bus].name) + ' · في الساحة من ' + hm(p.yardAt) + ' · بقاله ' + fmtDur(yDur),
         label: 'رجع جوه', bd: '#0369A1',
-        open: (function (_w) { return function () { self.setState({ screen: 'worker', wBus: _w.bus, wK: _w.k, wAg: '', wMode: '', wFrom: 'bus', toast: '' }); }; })(w),
+        open: (function (_w) { return function () { self.setState({ screen: 'worker', wBus: _w.bus, wK: _w.k, wAg: '', wMode: '', wFrom: 'home', toast: '' }); }; })(w),
         act: (function (_nm, _bn, _yDur, _wk) {
           return function () { self.commit({ P: setPkW({ st: 'in', yardAt: null }) }, 'رجع من الساحة الخارجية · ' + _nm + _bn, false, { code: 'EVT-ATT-YARD-IN', payload: Object.assign(payloadPerson(_wk), { back_min: now, duration_min: _yDur }) }); };
         })(nm, bn, yDur, w.k)
@@ -1470,14 +1561,14 @@ class GateApp extends AppRuntime.View {
       inRows = BUSES.map(function (bs) {
         var inn = bs.riders.filter(function (k) { return P[k].st === 'in' || P[k].st === 'yard'; }).length, to = bs.riders.filter(function (k) { return P[k].st === 'tout'; }).length;
         return { name: bs.self ? bs.name : 'عربية ' + bs.name, sub: to ? to + ' برة بإذن' : 'من ' + bs.from, tag: 'جوه ' + inn, tagFg: inn ? '#1F6A34' : '#5F5E58' };
-      }).concat([{ name: 'مكتب البراء', sub: 'عمالة مؤقتة', tag: 'جوه ' + agIn.length, tagFg: agIn.length ? '#1F6A34' : '#5F5E58' }])
+      }).concat([{ name: 'مكتب البراء', sub: agOut.length ? agOut.length + ' برة بإذن' : 'عمالة مؤقتة', tag: 'جوه ' + (agIn.length - agOut.length), tagFg: agIn.length > agOut.length ? '#1F6A34' : '#5F5E58' }])
         .concat(toutW.map(function (w) { return { name: w.name, sub: 'برة بإذن · ' + P[w.k].reason, tag: 'من ' + hm(P[w.k].toutAt), tagFg: '#8A4500' }; }));
     } else if (s.inTab === 'v') {
       inRows = visIn.map(function (v) { return { name: v.name + (v.n > 1 ? ' + ' + (v.n - 1) : ''), sub: v.org + ' · عند ' + v.host, tag: 'من ' + hm(v.at), tagFg: '#5F5E58' }; });
     } else {
       inRows = vehIn.map(function (o) { return { name: o.v.plate, sub: o.v.kind + ' · السواق ' + o.v.driver, tag: 'من ' + hm(o.v.at), tagFg: '#5F5E58' }; });
     }
-    var workersIn = insideW.length + agIn.length;
+    var workersIn = insideW.length + agIn.length - agOut.length, outNow = toutW.length + agOut.length;
     var tabs = function (list, cur, key) { return list.map(function (t) { return Object.assign({ name: t.n, pick: function () { var o = {}; o[key] = t.k; self.setState(o); } }, sel(cur === t.k)); }); };
     var arrivedBuses = B.filter(function (b, i) { return b.arr != null && !BUSES[i].self; }).length;
 
@@ -1563,6 +1654,7 @@ class GateApp extends AppRuntime.View {
       if (s.wMode === 'chg') backStep = { to: 'السبب', patch: { wMode: 'why' } };
       else if (s.wMode === 'rest') backStep = { to: 'بريك ولا صلاة', patch: { wMode: 'brk' } };
       else if (s.wMode) backStep = { to: 'بيانات الموظف', patch: { wMode: '' } };
+      else if (s.wFrom === 'home') backStep = { to: 'الرئيسية', patch: Object.assign({ wFrom: '' }, homeP) };
       else if (s.wK >= 0 || s.wAg) backStep = s.wFrom === 'bus' ? { to: 'صفحة العربية', patch: { screen: 'bus', wK: -1, wAg: '', wFrom: '' } } : { to: 'قايمة الأسامي', patch: { wK: -1, wAg: '' } };
       else if (s.wBus !== -1) backStep = { to: 'العربيات', patch: { wBus: -1 } };
       else backStep = { to: 'الرئيسية', patch: homeP };
@@ -1652,12 +1744,12 @@ class GateApp extends AppRuntime.View {
         var lvMe = g.sub ? 'RK' : 'RH', myLvs = s.lvs.filter(function (r) { return r.who === lvMe; });
         return lvForm(self, { me: lvMe, groups: [{ name: 'لنفسي', list: [lvPerson(lvMe)] }], leaves: s.lvs, send: function (r, p, text, ev) {
           self.commit({ lvs: s.lvs.concat([r]), lf: LF0, screen: 'home' }, text + ' · ' + ev.code + ' ← ' + ev.to, true,
-            { code: ev.code, payload: { who: r.who, name_ar: r.name, job_ar: r.job, type: r.type, start_day: r.start, days: r.days, sub: r.sub || null, steps: r.steps, by: r.by } });
+            { code: ev.code, payload: { who: r.who, name_ar: r.name, job_ar: r.job, type: r.type, start_date: dayKey(calDate(r.start)), start_day: r.start, days: r.days, sub: r.sub || null, steps: r.steps, by: r.by } });
         } });
       })(),
       lvHasList: (function () { var lvMe = g.sub ? 'RK' : 'RH'; return s.lvs.filter(function (r) { return r.who === lvMe; }).length > 0; })(),
       lvList: (function () { var lvMe = g.sub ? 'RK' : 'RH'; return s.lvs.filter(function (r) { return r.who === lvMe; }).slice().reverse().map(function (r) { return lvCard(self, r, null, [], '', null, null); }); })(),
-      myLvSub: (function () { var lvMe = g.sub ? 'RK' : 'RH', myLvs = s.lvs.filter(function (r) { return r.who === lvMe; }), myReq = myLvs.slice(-1)[0]; return myReq ? 'آخر طلب: ' + lvState(myReq) : 'الرصيد السنوي: ' + lvDays2(lvBal(lvPerson(lvMe), myLvs).ann); })(),
+      myLvSub: (function () { var lvMe = g.sub ? 'RK' : 'RH', myLvs = s.lvs.filter(function (r) { return r.who === lvMe; }), myReq = myLvs.slice(-1)[0]; return 'الرصيد السنوي: ' + lvDays2(lvBal(lvPerson(lvMe), myLvs).ann) + (myReq ? ' · آخر طلب: ' + lvState(myReq) : ''); })(),
       myLvFg: (function () { var lvMe = g.sub ? 'RK' : 'RH', myLvs = s.lvs.filter(function (r) { return r.who === lvMe; }), myReq = myLvs.slice(-1)[0]; return myReq && lvWaits(myReq) ? '#8A4500' : '#5F5E58'; })(),
       canSkipTime: !!SIM,
       skipTime: function () { if (!SIM) return; SIM.skip += 10; self.setState({ toast: 'الساعة بقت ' + hm(nowMin()) + ' (للتجربة بس)', lastId: null }); },
@@ -1669,7 +1761,7 @@ class GateApp extends AppRuntime.View {
         return { at: 'الساعة ' + hm(x.at), name: x.name, host: x.host, arrive: function () { self.setState({ screen: 'visitor', vName: x.name, vCompany: x.company || '', vKnown: false, vOrg: x.org, vHost: x.host, vN: 1, vShot: false, vErr: '', toast: '' }); } };
       }),
       cntWorkers: workersIn, cntVisitors: visPeople, cntVehicles: vehIn.length,
-      toutLine: [toutW.length ? toutW.length + ' برة بإذن' : '', yardW.length ? yardW.length + ' في الساحة' : ''].filter(Boolean).join(' · ') || 'مفيش حد برة بإذن', toutFg: (toutW.length || yardW.length) ? '#8A4500' : '#5F5E58',
+      toutLine: [outNow ? outNow + ' برة بإذن' : '', yardW.length ? yardW.length + ' في الساحة' : ''].filter(Boolean).join(' · ') || 'مفيش حد برة بإذن', toutFg: (outNow || yardW.length) ? '#8A4500' : '#5F5E58',
       busesLine: 'وصل ' + arrivedBuses + ' من ' + BUSES.filter(function (b) { return !b.self; }).length, busTiles: busTiles,
       q: s.q || '', setQ: function (e) { self.setState({ q: e.target.value }); }, hasQ: qN.length >= 2, qRows: qAll.slice(0, 8), qNone: qN.length >= 2 && !qAll.length, qMore: qAll.length > 8,
       hasNotes: noteGroups.length > 0, noteGroups: noteGroups,
@@ -1731,11 +1823,7 @@ class GateApp extends AppRuntime.View {
         });
         // Aggregate commit — returns local entry id so we can bind per-rider server ids for undo.
         var entryId = self.commit({ P: setPk(o), B: setB(bi, { confirmed: true }), draftAbs: {} }, 'حضور عربية ' + bsel.name + ' · حاضر ' + cntPr + (ab.length ? ' · غايب: ' + ab.join('، ') + (bsel.self || bsel.stay ? '' : ' · الغايب بيتخصم منه تمن كرسيه') + ' · اتبلّغ المشرف والـ HR' : ''));
-        if (promises.length) {
-          Promise.all(promises).then(function (rows) {
-            self.attachBatchIds(entryId, rows.filter(function (r) { return r && r.id; }).map(function (r) { return r.id; }));
-          });
-        }
+        self.trackBatch(entryId, promises);
       },
       busCanLeave: !bsel.self && bb.confirmed && bb.left == null && !leaving && inRiders.length > 0,
       depNote: !bsel.self && !bsel.stay && bb.confirmed && bb.left == null ? 'ميعاد انصراف العربية ' + hm(shiftEndBus) + ' · لازم تسجّل انصرافها هنا ساعتها. التأخير بيتحسب على السواق، ولو ما سجلتش انصراف بيتحسب عليها نص ساعة تأخير.' : '',
@@ -1762,11 +1850,7 @@ class GateApp extends AppRuntime.View {
         var dl = now - shiftEndBus;
         // Aggregate bus-departure event + per-rider server-id tracking for batch undo
         var entryId = self.commit({ P: setPk(o), B: setB(bi, { left: now }), busMode: '', stay: {} }, 'انصراف عربية ' + bsel.name + ' · ماشيين ' + (inRiders.length - st.length) + (st.length ? ' · أوفرتايم: ' + st.join('، ') : '') + (dl > GRACE ? ' · متأخرة عن ميعاد الانصراف (' + hm(shiftEndBus) + ') ' + fmtDur(dl) + ' · التأخير على السواق · اتبلّغ الـ HR' : ''), true, { code: 'EVT-BUS-DEP', payload: Object.assign(payloadBus(bi), { left_min: now, due_end_min: shiftEndBus, lateness_min: dl > GRACE ? dl : 0, stayers_count: st.length, departed_count: dep.length }) });
-        if (promises.length) {
-          Promise.all(promises).then(function (rows) {
-            self.attachBatchIds(entryId, rows.filter(function (r) { return r && r.id; }).map(function (r) { return r.id; }));
-          });
-        }
+        self.trackBatch(entryId, promises);
       },
 
       agLateShow: agLateList.length > 0, agLateText: 'تأخير المكتب النهارده: ' + agLateList.length + (agLateList.length === 1 ? ' عامل' : ' عمال') + ' · ' + fmtDur(agLateSum) + ' · على المكتب', agLateRule: 'التأخير على المكتب مش على العمال، والحساب عند الـ HR. اتبلّغ الـ HR.',
@@ -1794,7 +1878,7 @@ class GateApp extends AppRuntime.View {
           'مكتب البراء · حضور ' + n + ' (' + role + (isNew ? ' · أول مرة' : '') + ')' + agLateTxt(now, now), true, { code: 'EVT-AG-ARR', payload: { name_ar: n, role: role, arr_min: now, late_min: agLateMin(now, now), first_time: isNew } });
         // If first-time, mirror to Supabase agency_workers so HR sees the new name
         if (isNew && typeof Sink !== 'undefined') {
-          Sink.upsert('agency_workers', { name_ar: n, role: role, first_seen: new Date().toISOString().slice(0, 10) }, 'name_ar')
+          Sink.upsert('agency_workers', { name_ar: n, role: role, first_seen: dayKey() }, 'name_ar')
             .catch(function (e) { console.warn('agency_workers upsert failed:', e && e.message); });
         }
       },
@@ -1808,11 +1892,7 @@ class GateApp extends AppRuntime.View {
           }
         });
         var entryId = self.commit({ agToday: s.agToday.map(function (a) { return a.out == null ? Object.assign({}, a, { out: now }) : a; }) }, 'مكتب البراء · انصراف الكل (' + agIn.length + ')', false, { code: 'EVT-AG-OUT-ALL', payload: { count: agIn.length, out_min: now } });
-        if (promises.length) {
-          Promise.all(promises).then(function (rows) {
-            self.attachBatchIds(entryId, rows.filter(function (r) { return r && r.id; }).map(function (r) { return r.id; }));
-          });
-        }
+        self.trackBatch(entryId, promises);
       },
 
       wHas: !!W || !!(isAgBus && s.wAg),
@@ -1848,9 +1928,10 @@ class GateApp extends AppRuntime.View {
         var book = s.vBook.filter(function (b) { return !(b.name === vnm && b.company === vco); }).concat([{ name: vnm, company: vco, org: s.vOrg, host: s.vHost }]);
         self.commit({ visitors: s.visitors.concat([{ name: vnm, company: vco, org: s.vOrg, host: s.vHost, n: s.vN, at: now, out: null }]), expected: ex, vBook: book, vName: '', vCompany: '', vOrg: '', vHost: '', vN: 1, vShot: false, vKnown: false, vErr: '' },
           'زائر دخل · ' + vnm + (s.vN > 1 ? ' ومعاه ' + (s.vN - 1) : '') + ' (' + vco + ' · ' + s.vOrg + ') · اتبلّغ ' + s.vHost, false, { code: 'EVT-VIS-IN', payload: { name_ar: vnm, company: vco, kind: s.vOrg, host: s.vHost, count: s.vN, in_min: now, id_photo_taken: true } });
+        self.scrollTop();
         // Mirror the recognition book to Supabase so a reloaded gate remembers this visitor
         if (typeof Sink !== 'undefined') {
-          Sink.upsert('visitor_book', { name_ar: vnm, company: vco, kind: s.vOrg, last_host: s.vHost, last_seen: new Date().toISOString().slice(0, 10) }, 'name_ar,company')
+          Sink.upsert('visitor_book', { name_ar: vnm, company: vco, kind: s.vOrg, last_host: s.vHost, last_seen: dayKey() }, 'name_ar,company')
             .catch(function (e) { console.warn('visitor_book upsert failed:', e && e.message); });
         }
       },
@@ -1893,6 +1974,7 @@ class GateApp extends AppRuntime.View {
         self.commit({ vehicles: s.vehicles.concat([{ plate: pl, kind: s.vKind, mat: s.vMat, sup: co, gate: gi, driver: dr, at: now, out: null }]), vhBook: vbook,
           vKind: '', vMat: '', vSup: '', vPlate: '', vGate: -1, vDriver: '', vhShot: false, vhErr: '', vhCompany: '', vhKnown: false },
           'عربية نقل دخلت · ' + pl + ' · ' + co + ' · ' + s.vKind + (s.vMat ? ' ' + s.vMat : '') + ' · ' + GATES[gi].name + who, false, { code: 'EVT-VEH-IN', payload: { plate: pl, company: co, kind: s.vKind, material: s.vMat || null, gate_code: GATES[gi].code, gate_name_ar: GATES[gi].name, driver: dr, in_min: now } });
+        self.scrollTop();
         // Mirror the vehicle book to Supabase. Merge drivers list (old + new).
         if (typeof Sink !== 'undefined') {
           var mergedDrivers = uniq([dr].concat(old ? old.drivers : []));
@@ -1922,7 +2004,7 @@ class GateApp extends AppRuntime.View {
       insideTotal: (workersIn + visPeople) + ' شخص و' + vehIn.length + ' عربية نقل',
       inTabs: tabs([{ k: 'w', n: 'موظفين (' + workersIn + ')' }, { k: 'v', n: 'زوار (' + visPeople + ')' }, { k: 'c', n: 'عربيات (' + vehIn.length + ')' }], s.inTab, 'inTab'), inRows: inRows,
       logRows: s.log.map(function (l) { var can = self.canUndoEntry(l), left = can ? Math.max(1, Math.ceil((UNDO_MS - (nowMs() - l.at)) / 60000)) : 0;
-        return { t: hm(l.m), text: l.text, sentText: l.sent ? '✓ اتبعت' : l.sendErr ? '⚠ مش اتحفظ' : 'مستني النت', sentFg: l.sent ? '#1F6A34' : l.sendErr ? '#A11E14' : '#8A4500',
+        return { t: hm(l.m), text: l.text, sentText: SIM ? 'تجربة · مش محفوظ' : l.sent ? '✓ اتبعت' : l.sendErr ? '⚠ مش اتحفظ' : 'مستني النت', sentFg: l.sent ? '#1F6A34' : l.sendErr ? '#A11E14' : '#8A4500',
           canUndo: can, undoHint: 'تقدر تلغيها لمدة ' + (left === 1 ? 'دقيقة' : left === 2 ? 'دقيقتين' : left + ' دقايق') + ' كمان', undo: function () { self.undoEntry(l.id); },
           undone: !!l.undone, textDeco: l.undone ? 'line-through' : 'none', textFg: l.undone ? '#8A8880' : '#1B1B18' }; }),
       logHint: undoN ? 'أي عملية عدى عليها أقل من 3 دقايق تقدر تلغيها من هنا.' : 'الإلغاء متاح لأي عملية لحد 3 دقايق من تسجيلها.'

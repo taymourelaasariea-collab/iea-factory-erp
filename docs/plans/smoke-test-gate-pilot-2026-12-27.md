@@ -19,21 +19,21 @@ select code from event_codes where category = 'leave' order by code;
 -- expected: EVT-LV-DEC, EVT-LV-REQ
 
 -- 0-3: enum_options must have tout_reason rows (expect 6+)
-select value from enum_options where category = 'tout_reason' order by sort_order;
+select name_ar from enum_options where category = 'tout_reason' order by sort_order;
 
 -- 0-4: break_kind rows exist
-select value from enum_options where category = 'break_kind' order by sort_order;
+select name_ar from enum_options where category = 'break_kind' order by sort_order;
 
 -- 0-5: guards exist in people table
 select code, name_ar, kind, role_code from people where kind = 'guard' order by role_code;
--- expect: رجب حامد (SEC-5-GRD) and رجب أبو خليفة (SEC-5-GRD-SUB)
+-- expect: رجب حامد (SEC-5-GRD) and رجب خليفة (SEC-5-GRD-SUB)
 
 -- 0-6: guard PINs work
 select * from validate_pin('45678');
 -- expect: ok=true, name_ar='رجب حامد', app_role='guard', is_sub=false
 
 -- 0-7: buses exist
-select id, name_ar, shift_group from buses order by name_ar limit 5;
+select id, name_ar, shift from buses order by name_ar limit 5;
 
 -- 0-8: workers exist and bus_riders is seeded
 select count(*) from people where kind = 'employee';
@@ -72,8 +72,8 @@ order by created_at desc limit 1;
 
 ### 1-B: Substitute guard login
 1. Log out (if logged in)
-2. Enter PIN for رجب أبو خليفة
-3. Header should say **رجب أبو خليفة · بديل فرد الأمن**
+2. Enter PIN for رجب خليفة
+3. Header should say **رجب خليفة · بديل فرد الأمن**
 4. Home screen should show «بديل» indicator
 
 ```sql
@@ -97,9 +97,7 @@ select code, name_ar, role_code from people where role_code = 'SEC-5-GRD-SUB';
 ```sql
 update app_sessions
 set expires_at = now() - interval '1 second'
-where app_role = 'guard'
-order by created_at desc
-limit 1;
+where token = (select token from app_sessions where app_role = 'guard' order by created_at desc limit 1);
 ```
 3. Trigger any action on the app → should redirect to login with **الجلسة انتهت · اكتب رقمك تاني**
 
@@ -119,6 +117,7 @@ After logging in as رجب حامد:
 - Clock ticking correctly (or sim time)
 
 ### 2-B: Sim mode
+Sim mode runs on demo data and saves nothing, so the SQL checks below do not apply to it.
 - Open `?sim=07:30` → clock shows 7:30
 - Open `?sim=08:00` → clock shows 8:00
 - «قدّم الساعة 10 د» button appears and advances time
@@ -135,11 +134,11 @@ After logging in as رجب حامد:
 
 ```sql
 -- verify EVT-BUS-ARR and EVT-ATT-ARR events logged
-select code, payload->>'bus_name' as bus, created_at
+select code, payload->>'bus_name_ar' as bus, at_server
 from events
 where code in ('EVT-BUS-ARR', 'EVT-ATT-ARR', 'EVT-ATT-ABS')
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 10;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 10;
 ```
 
 5. Home screen: bus tile shows **حضر** state
@@ -152,11 +151,11 @@ order by created_at desc limit 10;
 4. Submit
 
 ```sql
-select code, payload->>'fm_reason' as reason
+select code, payload->>'reason' as reason
 from events
 where code = 'EVT-BUS-FM'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 -- expect fm_reason = selected reason text
 ```
 
@@ -166,10 +165,10 @@ order by created_at desc limit 1;
 3. The bus tile should still show **حضر** (not reset to pending)
 
 ```sql
-select code, payload->>'bus_name', payload->>'arrived_at'
+select code, payload->>'bus_name_ar', payload->>'arr_min'
 from events
 where code = 'EVT-BUS-ARR'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date;
 ```
 
 ### 3-D: Bus departure
@@ -179,8 +178,8 @@ where code = 'EVT-BUS-ARR'
 ```sql
 select code from events
 where code = 'EVT-BUS-DEP'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 ```
 
 ### 3-E: Bus no-checkout auto-penalty
@@ -208,8 +207,8 @@ Pre-condition: a worker is in `in` state (confirmed their bus arrived).
 select code, payload->>'person_name_ar' as worker
 from events
 where code = 'EVT-ATT-OUT-VISA'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 -- expect the worker's name in payload
 ```
 
@@ -226,8 +225,8 @@ order by created_at desc limit 1;
 select code, payload->>'person_name_ar'
 from events
 where code = 'EVT-ATT-OUT-NOVISA'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 ```
 
 ### 4-E: Refresh persistence — OUT-NOVISA
@@ -244,8 +243,8 @@ order by created_at desc limit 1;
 select code, payload->>'person_name_ar', payload->>'reason'
 from events
 where code = 'EVT-ATT-BRK'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 ```
 
 ### 4-G: Return from خروج بإذن (EVT-ATT-BRK-END)
@@ -255,8 +254,8 @@ order by created_at desc limit 1;
 ```sql
 select code from events
 where code = 'EVT-ATT-BRK-END'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 ```
 
 ### 4-H: Refresh persistence — BRK / BRK-END
@@ -271,8 +270,8 @@ order by created_at desc limit 1;
 ```sql
 select code, payload->>'person_name_ar'
 from events where code = 'EVT-ATT-YARD-OUT'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 ```
 
 ### 4-J: Return from yard (EVT-ATT-YARD-IN)
@@ -281,8 +280,8 @@ order by created_at desc limit 1;
 
 ```sql
 select code from events where code = 'EVT-ATT-YARD-IN'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 ```
 
 ### 4-K: Refresh persistence — YARD / YARD-IN
@@ -295,10 +294,9 @@ order by created_at desc limit 1;
 
 ```sql
 -- who is visa-exempt?
-select p.name_ar, ve.reason
+select p.name_ar
 from visa_exemptions ve
-join people p on p.id = ve.person_id
-where ve.active = true;
+join people p on p.code = ve.person_code;
 ```
 
 ---
@@ -368,10 +366,10 @@ Each group shows correct worker count in title.
 3. Worker appears in «حاضرين النهارده» list
 
 ```sql
-select code, payload->>'worker_name' as name
+select code, payload->>'name_ar' as name
 from events where code = 'EVT-AG-ARR'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 ```
 
 ### 7-B: Agency worker break
@@ -384,8 +382,8 @@ order by created_at desc limit 1;
 
 ```sql
 select code from events where code = 'EVT-AG-OUT'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 ```
 
 ### 7-D: Bulk agency departure
@@ -394,8 +392,8 @@ order by created_at desc limit 1;
 
 ```sql
 select code from events where code = 'EVT-AG-OUT-ALL'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 ```
 
 ### 7-E: Refresh persistence — agency
@@ -412,10 +410,10 @@ order by created_at desc limit 1;
 3. Submit
 
 ```sql
-select code, payload->>'visitor_name' as name, payload->>'org' as org
+select code, payload->>'name_ar' as name, payload->>'kind' as org
 from events where code = 'EVT-VIS-IN'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 ```
 
 ### 8-B: Visitor appears in محتاج تسجيل
@@ -425,10 +423,10 @@ order by created_at desc limit 1;
 1. Tap «خرج» next to visitor
 
 ```sql
-select code, payload->>'visitor_name'
+select code, payload->>'name_ar'
 from events where code = 'EVT-VIS-OUT'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 ```
 
 ### 8-D: Refresh persistence — visitors
@@ -447,8 +445,8 @@ order by created_at desc limit 1;
 ```sql
 select code, payload->>'plate' as plate, payload->>'kind' as kind
 from events where code = 'EVT-VEH-IN'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 ```
 
 ### 9-B: Vehicle exit
@@ -457,8 +455,8 @@ order by created_at desc limit 1;
 
 ```sql
 select code from events where code = 'EVT-VEH-OUT'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 ```
 
 ### 9-C: Refresh persistence
@@ -475,11 +473,11 @@ order by created_at desc limit 1;
 4. Tap «إلغاء» → entry reversed; worker back to `out`
 
 ```sql
-select code, payload->>'cancelled' as cancelled
+select code, cancels_event_id
 from events
 where code = 'EVT-CANCEL'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 ```
 
 ### 10-B: Undo window expires
@@ -514,9 +512,9 @@ order by created_at desc limit 1;
 4. Start and end cells are dark green
 
 ### 11-E: Days counted correctly (excluding Fridays for سنوية)
-1. Pick a start on Saturday, end on the following Friday (7 calendar days)
-2. The displayed days count should be 6 (Friday excluded)
-3. The balance line should show: **هيفضل من السنوي X يوم** (14 − 6 = 8)
+1. Pick a start on Saturday, end on the following Saturday (8 calendar days). A Friday cannot be picked as an end.
+2. The displayed days count should be 7 (Friday excluded)
+3. The balance line should show: **هيفضل من السنوي X يوم** (14 − 7 = 7)
 
 ### 11-F: Single-day selection
 1. Tap a date as start
@@ -557,7 +555,7 @@ order by created_at desc limit 1;
 3. Submit enabled
 
 ### 11-N: Substitute picker appears when has subs
-1. رجب حامد has substitute رجب أبو خليفة in LV_STAFF
+1. رجب حامد has substitute رجب خليفة in LV_STAFF
 2. After picking type + date range, «مين البديل وقت الإجازة؟» section should appear
 3. Must select a substitute before submitting
 
@@ -570,7 +568,7 @@ order by created_at desc limit 1;
 2. Tap «ابعت طلب الإجازة»
 3. Toast confirms
 4. Screen returns to home
-5. Home button subtitle: **آخر طلب: مستنية ياسمين أشرف**
+5. Home button subtitle: **الرصيد السنوي: X يوم · آخر طلب: مستنية ياسمين أشرف**
 
 ```sql
 select
@@ -580,11 +578,11 @@ select
   payload->>'days'      as days,
   payload->>'sub'       as substitute,
   payload->>'steps'     as steps,
-  created_at
+  at_server
 from events
 where code = 'EVT-LV-REQ'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 1;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 1;
 -- expect who=RH, type=سنوية, days=2 (or whatever was picked), steps=[HR,GM]
 ```
 
@@ -597,7 +595,7 @@ order by created_at desc limit 1;
 -- confirm no extra EVT-LV-REQ was inserted
 select count(*) from events
 where code = 'EVT-LV-REQ'
-  and (created_at at time zone 'Africa/Cairo')::date = current_date;
+  and (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date;
 -- should be same count as before
 ```
 
@@ -607,9 +605,9 @@ where code = 'EVT-LV-REQ'
 3. Card shows: type, dates, status, approval chain progress
 
 ### 11-S: Substitute guard sees their own leave
-1. Log out, log in as رجب أبو خليفة (substitute)
+1. Log out, log in as رجب خليفة (substitute)
 2. Home → «اطلب إجازة لنفسك»
-3. «لنفسي» section shows رجب أبو خليفة, not رجب حامد
+3. «لنفسي» section shows رجب خليفة, not رجب حامد
 4. رجب خليفة's annual balance = 12 (not 14)
 
 ---
@@ -632,7 +630,7 @@ select
   (payload->>'days')::int as days
 from events
 where code = 'EVT-LV-REQ'
-order by created_at;
+order by at_server;
 -- sum of days for who=RH, type in (سنوية,عارضة) = balance deducted from 14
 ```
 
@@ -656,10 +654,10 @@ order by created_at;
 
 ```sql
 -- recent events to match against log
-select code, payload->>'person_name_ar' as person, created_at
+select code, payload->>'person_name_ar' as person, at_server
 from events
-where (created_at at time zone 'Africa/Cairo')::date = current_date
-order by created_at desc limit 20;
+where (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+order by at_server desc limit 20;
 ```
 
 ---
@@ -685,7 +683,7 @@ Run after all tests:
 -- all events logged today, by type
 select code, count(*) as n
 from events
-where (created_at at time zone 'Africa/Cairo')::date = current_date
+where (at_server at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
 group by code
 order by n desc;
 
@@ -696,10 +694,10 @@ select
   payload->>'days'      as days,
   payload->>'start_day' as start_offset,
   payload->>'steps'     as approval_chain,
-  created_at
+  at_server
 from events
 where code = 'EVT-LV-REQ'
-order by created_at;
+order by at_server;
 
 -- no orphaned sessions (all have person_id)
 select count(*) from app_sessions where person_id is null;
@@ -716,26 +714,21 @@ limit 10;
 
 ---
 
-## 16 · Cleanup (run after testing to reset state)
+## 16 · Cleanup
+
+`npm run test:pilot` covers these flows on an in-memory database and leaves nothing behind. Use it first.
+
+If you did test on the live database, delete only the rows you created. Never delete by
+date: that also removes the real visitors, leave requests and attendance of the day.
 
 ```sql
--- remove test leave requests from today
-delete from events
-where code in ('EVT-LV-REQ', 'EVT-LV-DEC')
-  and (created_at at time zone 'Africa/Cairo')::date = current_date;
+-- list what was logged while you tested, and note the ids that are yours
+select id, code, narrative_ar, at_server
+from events
+where at_server between '<start>' and '<end>'
+order by id;
 
--- remove test visitor events if needed
-delete from events
-where code in ('EVT-VIS-IN', 'EVT-VIS-OUT')
-  and (created_at at time zone 'Africa/Cairo')::date = current_date;
-
--- expire all test sessions (guard will need to re-login)
-update app_sessions
-set expires_at = now() - interval '1 second'
-where app_role = 'guard';
-
--- verify clean
-select code, count(*) from events
-where (created_at at time zone 'Africa/Cairo')::date = current_date
-group by code order by count desc;
+-- cancel rows first, then the events they point to
+delete from events where cancels_event_id in (<your ids>);
+delete from events where id in (<your ids>);
 ```

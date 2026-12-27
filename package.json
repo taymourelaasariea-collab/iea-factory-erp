@@ -6,10 +6,15 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/smoke.test.mjs",
+    "test:pilot": "node --test tests/pilot.test.mjs",
     "env:gen": "node scripts/make-env-js.mjs",
     "data:check": "python3 scripts/embed_master_data.py --check",
     "data:embed": "python3 scripts/embed_master_data.py"
   },
-  "engines": { "node": ">=20" },
-  "devDependencies": { "puppeteer-core": "^24.0.0" }
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.43.1"
+  }
 }

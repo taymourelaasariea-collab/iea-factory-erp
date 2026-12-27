@@ -4,45 +4,52 @@
  */
 (function () {
 
-// ISO → "YYYY-MM-DDTHH:MM" for <input type="datetime-local">, using Cairo offset
+// Minutes Cairo is ahead of UTC at a given moment. Egypt has had summer time
+// (UTC+3, late April to late October) again since 2023, so this is not fixed.
+var CAIRO_FMT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+function cairoOffsetMs(ms) {
+  var p = {};
+  CAIRO_FMT.formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = +x.value; });
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000;
+}
+// The moment as "YYYY-MM-DDTHH:MM:SS…" on a Cairo clock.
+function cairoIso(when) {
+  var ms = new Date(when).getTime();
+  return new Date(ms + cairoOffsetMs(ms)).toISOString();
+}
+
+// ISO → "YYYY-MM-DDTHH:MM" for <input type="datetime-local">, on a Cairo clock
 function toLocalInput(iso) {
   if (!iso) return '';
-  try {
-    var d = new Date(iso);
-    // Cairo is UTC+2 year-round (Egypt stopped DST)
-    var t = new Date(d.getTime() + 2 * 3600 * 1000);
-    return t.toISOString().slice(0, 16);
-  } catch (e) { return ''; }
+  try { return cairoIso(iso).slice(0, 16); } catch (e) { return ''; }
 }
 
 // Pretty Cairo date for day grouping
-function cairoDay(iso) {
-  var d = new Date(iso);
-  var t = new Date(d.getTime() + 2 * 3600 * 1000);
-  return t.toISOString().slice(0, 10);
-}
-function cairoTime(iso) {
-  var d = new Date(iso);
-  var t = new Date(d.getTime() + 2 * 3600 * 1000);
-  return t.toISOString().slice(11, 16);
-}
+function cairoDay(iso) { return cairoIso(iso).slice(0, 10); }
+function cairoTime(iso) { return cairoIso(iso).slice(11, 16); }
 
-// Cairo day boundaries as UTC ISO strings. Cairo = UTC+2 year-round.
-// Day X in Cairo spans [X-prevUTC 22:00, X-sameUTC 22:00).
+// Cairo day boundaries as UTC ISO strings. On the two clock-change days the day
+// is 23 or 25 hours long, so each end is worked out on its own.
 function cairoDayBoundsUTC(ymd) {
-  var parts = ymd.split('-').map(function (x) { return parseInt(x, 10); });
-  // Start = Y-M-D 00:00 Cairo = Y-M-(D-1) 22:00 UTC → easiest via Date arithmetic
-  var startCairo = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 0, 0, 0));
-  var startUTC   = new Date(startCairo.getTime() - 2 * 3600 * 1000);
-  var endUTC     = new Date(startUTC.getTime() + 24 * 3600 * 1000);
-  return { startISO: startUTC.toISOString(), endISO: endUTC.toISOString() };
+  var start = function (day) {
+    var utc = Date.parse(day + 'T00:00:00Z');
+    var ms = utc - cairoOffsetMs(utc - 3 * 3600 * 1000);
+    // Midnight itself is skipped on the spring change day; the day then starts at 01:00.
+    return cairoDay(ms) < day ? ms + 3600 * 1000 : ms;
+  };
+  return { startISO: new Date(start(ymd)).toISOString(), endISO: new Date(start(addDays(ymd, 1))).toISOString() };
 }
 
 // Today in Cairo as YYYY-MM-DD
-function cairoToday() {
-  var nowUTC = new Date();
-  var cairo = new Date(nowUTC.getTime() + 2 * 3600 * 1000);
-  return cairo.toISOString().slice(0, 10);
+function cairoToday() { return cairoDay(Date.now()); }
+
+// Search text: ignores hamza, ta marbuta, alef maqsura, tashkeel and digit script.
+function normSearch(t) {
+  return String(t || '').toLowerCase()
+    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+    .replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); })
+    .replace(/\s+/g, ' ').trim();
 }
 
 // Add/subtract days from a YYYY-MM-DD string
@@ -204,7 +211,7 @@ class AdminApp extends AppRuntime.View {
       visaLoading: false, visaError: null,
       visaPeople: [],
       visaExemptCodes: [],
-      visaTogglingCode: null,
+      visaTogglingCode: null, visaAskCode: null,
       visaSearch: '',
       // Status tab state
       statusLoading: false, statusError: null,
@@ -421,7 +428,7 @@ class AdminApp extends AppRuntime.View {
         return Sink.upsert('bus_riders', {
           bus_id: clean.bus_id,
           person_id: createdId,
-          since: new Date().toISOString().slice(0, 10),
+          since: cairoToday(),
           until: null,
         }, 'bus_id,person_id,since');
       }).then(done).catch(fail);
@@ -434,7 +441,7 @@ class AdminApp extends AppRuntime.View {
   syncBusRider(personId, newBusId) {
     // Step 1: close the current active row, whatever its bus.
     var closeOp = Sink.update('bus_riders', 'person_id=eq.' + personId + '&until=is.null', {
-      until: new Date().toISOString().slice(0, 10),
+      until: cairoToday(),
     }, { allowEmpty: true }); // no active row is fine: the person had no bus
     if (!newBusId) return closeOp;
     // Step 2: insert the new active row.
@@ -444,7 +451,7 @@ class AdminApp extends AppRuntime.View {
       return Sink.upsert('bus_riders', {
         bus_id: newBusId,
         person_id: personId,
-        since: new Date().toISOString().slice(0, 10),
+        since: cairoToday(),
         until: null,
       }, 'bus_id,person_id,since');
     });
@@ -453,7 +460,7 @@ class AdminApp extends AppRuntime.View {
   togglePersonStopped() {
     var pd = this.state.personDrawer, self = this;
     if (!pd || pd.mode !== 'edit') return;
-    var newVal = pd.row.stopped_at ? null : new Date().toISOString().slice(0, 10);
+    var newVal = pd.row.stopped_at ? null : cairoToday();
     this.patchPersonDrawer({ saving: true, formError: '' });
     Sink.update('people', 'id=eq.' + pd.row.id, { stopped_at: newVal }).then(function () {
       self.extendSession();
@@ -464,8 +471,16 @@ class AdminApp extends AppRuntime.View {
     });
   }
 
-  confirmPersonDelete() { this.patchPersonDrawer({ confirmingDelete: true }); }
+  confirmPersonDelete() { this.patchPersonDrawer({ confirmingDelete: true }); this.showDeleteConfirm(); }
   cancelPersonDelete()  { this.patchPersonDrawer({ confirmingDelete: false }); }
+
+  // The question opens at the bottom of a long form, so bring it into view.
+  showDeleteConfirm() {
+    setTimeout(function () {
+      var el = document.querySelector('[data-delete-confirm]');
+      if (el) el.scrollIntoView({ block: 'center' });
+    }, 0);
+  }
 
   // ===== BUSES TAB =====
 
@@ -568,7 +583,7 @@ class AdminApp extends AppRuntime.View {
     }
   }
 
-  confirmBusDelete() { this.patchBusDrawer({ confirmingDelete: true }); }
+  confirmBusDelete() { this.patchBusDrawer({ confirmingDelete: true }); this.showDeleteConfirm(); }
   cancelBusDelete()  { this.patchBusDrawer({ confirmingDelete: false }); }
   softDeleteBus() {
     var bd = this.state.busDrawer, self = this;
@@ -686,7 +701,7 @@ class AdminApp extends AppRuntime.View {
     });
   }
 
-  confirmSettingsDelete() { this.patchSettingsDrawer({ confirmingDelete: true }); }
+  confirmSettingsDelete() { this.patchSettingsDrawer({ confirmingDelete: true }); this.showDeleteConfirm(); }
   cancelSettingsDelete()  { this.patchSettingsDrawer({ confirmingDelete: false }); }
 
   softDeleteSettings() {
@@ -750,7 +765,7 @@ class AdminApp extends AppRuntime.View {
     var isExempt = idx >= 0;
     // Optimistic update
     if (isExempt) current.splice(idx, 1); else current.push(code);
-    this.setState({ visaExemptCodes: current, visaTogglingCode: code, visaError: null });
+    this.setState({ visaExemptCodes: current, visaTogglingCode: code, visaAskCode: null, visaError: null });
     var op = isExempt
       ? Sink.remove('visa_exemptions', 'person_code=eq.' + encodeURIComponent(code))
       : Sink.insert('visa_exemptions', { person_code: code });
@@ -789,7 +804,9 @@ class AdminApp extends AppRuntime.View {
 
   loadEvents() {
     var self = this;
-    var b = cairoDayBoundsUTC(this.state.eventsDate);
+    var day = this.state.eventsDate, b = cairoDayBoundsUTC(day);
+    // A slow answer for a day the manager has already left must not replace the list.
+    var stale = function () { return self.state.eventsDate !== day; };
     this.setState({ eventsLoading: true, eventsError: null });
     var url = '/rest/v1/events?select=id,code,at_server,at_device,by_person_id,payload,narrative_ar,cancels_event_id'
             + '&at_server=gte.' + encodeURIComponent(b.startISO)
@@ -809,18 +826,17 @@ class AdminApp extends AppRuntime.View {
         return rows.map(function (r) { return Object.assign({}, r, { is_cancelled: !!gone[r.id] }); });
       });
     }).then(function (rows) {
+      if (stale()) return;
       self.setState({ events: rows, eventsLoading: false });
     }).catch(function (e) {
+      if (stale()) return;
       self.setState({ eventsLoading: false, eventsError: (e && e.message) || 'فشل التحميل' });
     });
   }
 
   setEventsDate(ymd) {
-    if (!ymd) return;
-    this.setState({ eventsDate: ymd }, function () {});
-    // setState is async — load on next tick
-    var self = this;
-    setTimeout(function () { self.loadEvents(); }, 0);
+    if (!ymd || ymd === this.state.eventsDate) return;
+    this.setState({ eventsDate: ymd, events: [], eventsLoading: true }, this.loadEvents);
   }
 
   extendSession() {
@@ -880,6 +896,7 @@ class AdminApp extends AppRuntime.View {
   componentWillUnmount() {
     if (this.escHandler) document.removeEventListener('keydown', this.escHandler);
     if (this.sessTimer) clearInterval(this.sessTimer);
+    if (this.pollTimer) clearInterval(this.pollTimer);
     if (this.statusOff) this.statusOff();
   }
 
@@ -976,11 +993,11 @@ class AdminApp extends AppRuntime.View {
 
     var tabs = TABS.map(function (t) {
       return {
-        label: t.label + (t.phase === 2 ? ' ·' : ''),
+        label: t.label,
         on: s.tab === t.id,
         bg: s.tab === t.id ? '#0E6B63' : '#FFFFFF',
         fg: s.tab === t.id ? '#FFFFFF' : '#3D3C38',
-        pick: function () { self.setState({ tab: t.id }); },
+        pick: function () { self.setState({ tab: t.id, visaAskCode: null }); },
       };
     });
 
@@ -1002,15 +1019,15 @@ class AdminApp extends AppRuntime.View {
     var peopleFiltered = (s.people || []).filter(function (p) {
       if (s.peopleKind !== 'all' && p.kind !== s.peopleKind) return false;
       if (s.peopleSearch) {
-        var q = s.peopleSearch.trim().toLowerCase();
+        var q = normSearch(s.peopleSearch);
         if (!q) return true;
-        var name = (p.name_ar || '').toLowerCase();
-        var code = (p.code || '').toLowerCase();
-        var job  = (p.job_ar || '').toLowerCase();
+        var name = normSearch(p.name_ar), code = normSearch(p.code), job = normSearch(p.job_ar);
         if (name.indexOf(q) < 0 && code.indexOf(q) < 0 && job.indexOf(q) < 0) return false;
       }
       return true;
     });
+    var roleName = {};
+    (s.rolesList || []).forEach(function (x) { roleName[x.code] = x.name_ar; });
     var peopleRows = peopleFiltered.map(function (p) {
       var busName = p.bus_id && busById[p.bus_id] ? busById[p.bus_id].name_ar : '—';
       var status = [];
@@ -1023,7 +1040,7 @@ class AdminApp extends AppRuntime.View {
         kindLabel: KIND_LABEL[p.kind] || p.kind,
         kindBg: p.kind === 'manager' ? '#F0E9F7' : p.kind === 'guard' ? '#E6EEF8' : '#EFEDE7',
         kindFg: p.kind === 'manager' ? '#5B2D86' : p.kind === 'guard' ? '#1D4E89' : '#3D3C38',
-        role: p.role_code || '—',
+        role: p.job_ar || roleName[p.role_code] || p.role_code || '—',
         bus: busName,
         status: status.join(' · '),
         hasStatus: status.length > 0,
@@ -1175,6 +1192,7 @@ class AdminApp extends AppRuntime.View {
       peopleRows,
       peopleLoading: s.peopleLoading,
       peopleEmpty,
+      peopleHasRows: peopleRows.length > 0,
       peopleError: s.peopleError || '',
       peopleKindChips,
       peopleSearch: s.peopleSearch,
@@ -1214,13 +1232,13 @@ class AdminApp extends AppRuntime.View {
 
       // ===== Buses tab bindings =====
       busesRows: (function () {
-        var q = (s.busesSearch || '').trim().toLowerCase();
+        var q = normSearch(s.busesSearch);
         return (s.buses || []).filter(function (b) {
           if (!q) return true;
-          return (b.name_ar || '').toLowerCase().indexOf(q) >= 0
-              || (b.code || '').toLowerCase().indexOf(q) >= 0
-              || (b.origin || '').toLowerCase().indexOf(q) >= 0
-              || (b.driver_name || '').toLowerCase().indexOf(q) >= 0;
+          return normSearch(b.name_ar).indexOf(q) >= 0
+              || normSearch(b.code).indexOf(q) >= 0
+              || normSearch(b.origin).indexOf(q) >= 0
+              || normSearch(b.driver_name).indexOf(q) >= 0;
         }).map(function (b) {
           var tags = [];
           if (b.is_stay_at_factory) tags.push('بيات في المصنع');
@@ -1436,25 +1454,26 @@ class AdminApp extends AppRuntime.View {
       visaRows: (function () {
         var exemptObj = {};
         (s.visaExemptCodes || []).forEach(function (c) { exemptObj[c] = true; });
-        var search = (s.visaSearch || '').trim();
+        var search = normSearch(s.visaSearch);
         return (s.visaPeople || [])
           .filter(function (p) {
             if (!search) return true;
-            return p.name_ar.indexOf(search) >= 0 || (p.job_ar && p.job_ar.indexOf(search) >= 0);
+            return normSearch(p.name_ar).indexOf(search) >= 0 || normSearch(p.job_ar).indexOf(search) >= 0;
           })
           .map(function (p) {
             var exempt = !!exemptObj[p.code];
-            var toggling = s.visaTogglingCode === p.code;
+            var toggling = s.visaTogglingCode === p.code, asking = s.visaAskCode === p.code;
             return {
               code: p.code,
               name: p.name_ar,
               job: p.job_ar || '',
               kindLabel: KIND_LABEL[p.kind] || p.kind || '',
               exempt: exempt,
-              bg: exempt ? '#E8F3EC' : '#FFFFFF',
-              fgBadge: exempt ? '#1F6A34' : '#5F5E58',
-              icon: toggling ? '…' : (exempt ? '✓ معفي' : 'محتاج تأشيرة'),
-              toggle: function () { if (!s.visaTogglingCode) self.toggleVisaExempt(p.code); },
+              bg: asking ? '#FFF8E1' : exempt ? '#E8F3EC' : '#FFFFFF',
+              fgBadge: asking ? '#8A4500' : exempt ? '#1F6A34' : '#5F5E58',
+              icon: toggling ? '…' : asking ? (exempt ? 'دوس تاني لإلغاء الإعفاء' : 'دوس تاني للإعفاء') : (exempt ? '✓ معفي' : 'محتاج تأشيرة'),
+              // First tap asks, second tap changes it.
+              toggle: function () { if (s.visaTogglingCode) return; if (asking) self.toggleVisaExempt(p.code); else self.setState({ visaAskCode: p.code }); },
             };
           });
       })(),
