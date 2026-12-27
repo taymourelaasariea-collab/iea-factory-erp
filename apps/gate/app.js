@@ -641,6 +641,10 @@ class GateApp extends AppRuntime.View {
           case 'EVT-ATT-YARD-IN':
             if (k >= 0) P[k] = Object.assign({}, P[k], { st: 'in', yardAt: null });
             break;
+          case 'EVT-ATT-OUT-VISA':
+          case 'EVT-ATT-OUT-NOVISA':
+            if (k >= 0) P[k] = Object.assign({}, P[k], { st: 'out', outAt: p.out_min });
+            break;
           case 'EVT-ATT-OT':
             // overtime = worker stayed; keep st='in'; nothing to change beyond already-arrived state
             break;

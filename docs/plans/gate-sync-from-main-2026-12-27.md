@@ -231,12 +231,21 @@ Each batch committed separately. No batch depends on the previous except that K 
 
 **Setup SQL — run before testing:**
 ```sql
+-- confirm event_codes are seeded (must be > 0, ideally 30+)
+select count(*) from event_codes;
+
+-- confirm enum_options are seeded (must have tout_reason rows)
+select count(*) from enum_options where category = 'tout_reason';
+
 -- confirm current_worker_status view exists
 select count(*) from current_worker_status;
 
 -- check a few workers are present
 select code, name_ar, status from current_worker_status limit 5;
 ```
+
+If event_codes count = 0 → apply migration `20261227130000_seed_event_codes.sql` in SQL Editor.
+If tout_reason count = 0 → apply migration `20261227140000_seed_enum_options.sql` in SQL Editor.
 
 ---
 
@@ -297,6 +306,33 @@ select code, name_ar, status from current_worker_status limit 5;
 | K-10 | Try Friday as a start date | Date grayed out / validation error «الجمعة يوم الراحة» |
 | K-11 | Select «سنوية» for 0 days or over max | Validation error shown |
 | K-12 | Back button from leave screen | Returns to home without submitting |
+
+---
+
+### D — Departure screen wiring (انصراف / خروج مؤقت / ساحة)
+
+> Tests the 4 buttons visible in the screenshot: معاه تأشيرة، من غير تأشيرة، خروج مؤقت بإذن، نقل للساحة الخارجية — plus DB persistence on refresh.
+
+**Pre-condition:** A worker is in `in` state and it is before their shift end time (so early-departure buttons appear).
+
+| # | Action | Expected |
+|---|---|---|
+| D-1 | Open worker card for an `in` worker before shift end | Warn banner shows «لسه بدري»; buttons «معاه تأشيرة» and «من غير تأشيرة» visible for visa-required workers |
+| D-2 | Tap «معاه تأشيرة» | Worker goes to `out`; toast shows «انصراف بدري معاه تأشيرة»; log entry marked ✓ اتبعت (or ⚠ if DB miss) |
+| D-3 | Refresh page, re-login | That worker appears as `out` (not `in`) — DB event EVT-ATT-OUT-VISA restored correctly |
+| D-4 | Repeat with a different worker, tap «من غير تأشيرة» | Worker goes to `out`; toast sent; log entry marked ✓ اتبعت |
+| D-5 | Refresh page, re-login | That worker still `out` — EVT-ATT-OUT-NOVISA restored |
+| D-6 | For a visa-exempt worker (or manager), verify buttons read «انصراف بإذن من رئيسه» and «انصراف من غير إذن» instead | Correct buttons shown per visa-exempt status |
+| D-7 | Tap «خروج مؤقت بإذن» for an `in` worker | wMode sub-screen opens; reason grid shows ≥ 4 reasons (مشوار شغل، شراء أكل، علاج، ظرف شخصي، تعبان، أخرى) |
+| D-8 | Tap a reason (e.g. «ظرف شخصي») | Worker goes to `tout`; appears in محتاج تسجيل «برة بإذن» group; DB event EVT-ATT-BRK logged |
+| D-9 | Refresh page, re-login | Worker still in `tout` — EVT-ATT-BRK correctly hydrated |
+| D-10 | Tap «رجع من الإذن» from محتاج تسجيل | Worker returns to `in`; DB event EVT-ATT-BRK-END logged; group disappears |
+| D-11 | Refresh after return | Worker in `in` state — BRK-END hydration works |
+| D-12 | Tap «نقل للساحة الخارجية» for an `in` worker | Worker goes to `yard`; appears in محتاج تسجيل «في الساحة الخارجية» group; EVT-ATT-YARD-OUT logged |
+| D-13 | Refresh page, re-login | Worker still `yard` — EVT-ATT-YARD-OUT hydrated |
+| D-14 | Tap «رجع جوه» from محتاج تسجيل | Worker returns to `in`; EVT-ATT-YARD-IN logged; group clears |
+| D-15 | Refresh after yard return | Worker in `in` — YARD-IN hydrated |
+| D-16 | Check events in DB | `select code, payload->>'person_name_ar' from events where (at_server at time zone 'Africa/Cairo')::date = current_date order by at_server` — all 4 event codes present with correct worker names |
 
 ---
 
