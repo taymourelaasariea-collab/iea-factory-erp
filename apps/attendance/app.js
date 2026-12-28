@@ -19,12 +19,29 @@ const K = {
   out:     { kind: 'خروج بإذن',    bg: '#E6EEF8', fg: '#1D4E89', t: 'w' },
   early:   { kind: 'انصراف بدري',  bg: '#FBE9E7', fg: '#A11E14', t: 'w' },
   vis:     { kind: 'زائر',         bg: '#F0E9F7', fg: '#5B2D86', t: 'v' },
-  car:     { kind: 'نقل',          bg: '#EFEDE7', fg: '#3D3C38', t: 'c' }
+  car:     { kind: 'نقل',          bg: '#EFEDE7', fg: '#3D3C38', t: 'c' },
+  inn:     { kind: 'حضور',         bg: '#E8F3EC', fg: '#1F6A34', t: 'w' },
+  left:    { kind: 'انصراف',       bg: '#EFEDE7', fg: '#3D3C38', t: 'w' },
+  back:    { kind: 'رجع من الإذن', bg: '#E6EEF8', fg: '#1D4E89', t: 'w' },
+  yard:    { kind: 'الساحة',       bg: '#EFEDE7', fg: '#3D3C38', t: 'w' },
+  absent:  { kind: 'غياب',         bg: '#FBE9E7', fg: '#A11E14', t: 'w' },
+  person:  { kind: 'أفراد',        bg: '#EFEDE7', fg: '#3D3C38', t: 'w' },
+  other:   { kind: 'أخرى',         bg: '#EFEDE7', fg: '#3D3C38', t: 'other' }
 };
 
 // Map v_gate_timeline.ui_category → filter letter + chip style
 const uiToFilter = { bus: 'b', worker: 'w', visitor: 'v', vehicle: 'c', security: 'other', hr: 'other', other: 'other' };
-const uiToChip   = { bus: K.bus, worker: K.lateIn, visitor: K.vis, vehicle: K.car, security: K.temp, hr: K.temp, other: K.temp };
+const uiToChip   = { bus: K.bus, worker: K.person, visitor: K.vis, vehicle: K.car };
+const codeToChip = {
+  'EVT-ATT-OUT': K.left, 'EVT-ATT-OUT-VISA': K.early, 'EVT-ATT-OUT-NOVISA': K.early, 'EVT-ATT-ABS': K.absent,
+  'EVT-ATT-BRK': K.out, 'EVT-ATT-BRK-END': K.back, 'EVT-ATT-YARD-OUT': K.yard, 'EVT-ATT-YARD-IN': K.yard,
+};
+const chipOf = (e) => {
+  if (/^EVT-AG-/.test(e.code)) return K.temp;
+  if (e.code === 'EVT-ATT-ARR') return ((e.payload || {}).lateness_min || 0) > 0 ? K.lateIn : K.inn;
+  return codeToChip[e.code] || uiToChip[e.ui_category] || K.other;
+};
+const dur = (m) => { const h = Math.floor(m / 60), r = m % 60; return h ? h + ' س ' + r + ' د' : r + ' د'; };
 
 const hm = (min) => { if (min == null) return ''; const h = Math.floor(min / 60), m = min % 60; return h + ':' + (m < 10 ? '0' : '') + m; };
 const fmtTime = (iso) => { if (!iso) return ''; const d = new Date(iso); return d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', hour12: false, timeZone: 'Africa/Cairo' }); };
@@ -38,7 +55,7 @@ class AttendanceDashboard extends AppRuntime.View {
       tab: 'today', gf: 'all', shift: 'day', person: null, bus: null, hist: [],
       // Data from Supabase
       loading: true, error: null, lastUpdated: null,
-      insideNow: null, buses: [], areas: [], absent: [], late: [], gateEvents: [], monthly: [], onBreak: [], monthKpis: null,
+      insideNow: null, buses: [], areas: [], absent: [], late: [], gateEvents: [], monthly: [], onBreak: [], monthKpis: null, agency: null,
       busRidersIndex: {},   // bus_code → [{ person_id, code, name_ar, job_ar }]
       peopleByCode: {},     // code → { id, name_ar, job_ar }
       // Drill-ins (loaded on demand)
@@ -143,7 +160,7 @@ class AttendanceDashboard extends AppRuntime.View {
       this.setState({
         insideNow: c.insideNow, buses: c.buses || [], areas: c.areas || [],
         absent: c.absent || [], late: c.late || [], gateEvents: c.gateEvents || [],
-        monthly: c.monthly || [], onBreak: c.onBreak || [], monthKpis: c.monthKpis || null,
+        monthly: c.monthly || [], onBreak: c.onBreak || [], monthKpis: c.monthKpis || null, agency: c.agency || null,
         busRidersIndex: c.busRidersIndex || {}, peopleByCode: c.peopleByCode || {},
         lastUpdated: new Date(c.lastUpdated),
       });
@@ -167,7 +184,7 @@ class AttendanceDashboard extends AppRuntime.View {
       return;
     }
     try {
-      const [insideNow, buses, areas, absent, late, gateEvents, monthly, onBreak, monthKpis, ridersRaw] = await Promise.all([
+      const [insideNow, buses, areas, absent, late, gateEvents, monthly, onBreak, monthKpis, agency, ridersRaw] = await Promise.all([
         Sink.get('/rest/v1/v_inside_now').then(r => (r && r[0]) || null),
         Sink.get('/rest/v1/v_buses_today?order=due_min.asc.nullslast'),
         Sink.get('/rest/v1/v_areas_today?order=department_code.asc'),
@@ -177,6 +194,7 @@ class AttendanceDashboard extends AppRuntime.View {
         Sink.get('/rest/v1/v_monthly_attendance?order=day.asc'),
         Sink.get('/rest/v1/v_on_break_now'),
         Sink.get('/rest/v1/v_month_kpis').then(r => (r && r[0]) || null),
+        Sink.get('/rest/v1/v_agency_today'),
         Sink.get('/rest/v1/bus_riders?until=is.null&select=bus_id,person_id,people(id,code,name_ar,job_ar),buses(code,name_ar)'),
       ]);
       const busRidersIndex = {};
@@ -192,7 +210,7 @@ class AttendanceDashboard extends AppRuntime.View {
       }
       const next = {
         insideNow, buses: buses || [], areas: areas || [], absent: absent || [], late: late || [],
-        gateEvents: gateEvents || [], monthly: monthly || [], onBreak: onBreak || [], monthKpis,
+        gateEvents: gateEvents || [], monthly: monthly || [], onBreak: onBreak || [], monthKpis, agency: agency || [],
         busRidersIndex, peopleByCode,
       };
       this.saveCache(next);
@@ -325,7 +343,7 @@ class AttendanceDashboard extends AppRuntime.View {
       return f === want;
     };
     return rows.filter(match).map(e => {
-      const chip = uiToChip[e.ui_category] || K.temp;
+      const chip = chipOf(e);
       const parts = (e.narrative_ar || e.code).split(' · ');
       return {
         time: fmtTime(e.at_server),
@@ -335,6 +353,19 @@ class AttendanceDashboard extends AppRuntime.View {
         detail: parts.slice(1).join(' · '),
       };
     });
+  }
+
+  agencyAdapter(rows) {
+    const sum = (k) => (rows || []).reduce((t, r) => t + (r[k] || 0), 0);
+    if (!rows) return { arrived: '—', required: '', sub: 'بيتحمّل…', late: '' };
+    const arrived = sum('arrived_count'), fresh = sum('first_time_count'), late = sum('late_count');
+    const roles = rows.filter(r => r.arrived_count || r.required_count).map(r => r.role + ' ' + r.arrived_count + ' من ' + r.required_count);
+    return {
+      arrived: String(arrived), required: 'من ' + sum('required_count'),
+      sub: (roles.concat(fresh ? [fresh + ' أول مرة'] : []).join(' · ')) || 'مفيش حد مطلوب ولا حد جه النهارده',
+      late: late ? late + ' متأخرين · ' + dur(sum('late_minutes_total')) + ' · على المكتب' : '',
+      color: arrived < sum('required_count') ? '#8A4500' : '#1F6A34',
+    };
   }
 
   daysAdapter(rows) {
@@ -522,6 +553,7 @@ class AttendanceDashboard extends AppRuntime.View {
       backLabel: s.hist.length ? 'رجوع' : 'القايمة',
       backFg: s.hist.length ? '#0E6B63' : '#5F5E58',
       buses, areas, absent, late, gateRows, filters, days, daysLabel, watch,
+      agency: this.agencyAdapter(s.agency),
       // Today-tab KPI tiles (bound to the 4 big cards at the top of the tab)
       kpiPresent:     s.insideNow ? String(s.insideNow.workers_inside) : '—',
       kpiExpected:    s.insideNow ? String(s.insideNow.workers_expected) : '—',

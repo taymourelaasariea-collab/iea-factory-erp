@@ -300,7 +300,10 @@ BUSES.forEach(function (b, bi) {
 // AG_ROLES + AG_KNOWN populated from DB by loadRoster(). See buildRosterFromDb.
 var AG_ROLES = [];
 var AG_KNOWN = [];
-function agRoleOf(list, n) { var f = list.filter(function (x) { return x[0] === n; })[0]; return f ? f[1] : ''; }
+// Names are matched the way the search does it (hamza, taa marbuta, extra spaces), so
+// "احمد" and "أحمد" stay one person. Returns [name, role] as first saved, or null.
+function agFind(list, n) { var k = normA(n); return (k && list.filter(function (x) { return normA(x[0]) === k; })[0]) || null; }
+function agRoleOf(list, n) { var f = agFind(list, n); return f ? f[1] : ''; }
 // وظايف الموظف الجديد في «إدارة ومهندسين» (مش عمال)
 var NEW_STAFF_JOBS = [['مهندس', 'الإنتاج'], ['مدير', ''], ['إداري', ''], ['محاسب', 'الحسابات'], ['مشرف', 'الإنتاج'], ['فني', 'الصيانة'], ['وظيفة تانية', '']];
 var NEW_JOBS = [['عامل خط', 'سادة 1'], ['عامل تعبئة', 'صالة التعبئة'], ['عامل ويفر', 'الويفر'], ['مشغل ماكينة', 'الإنتاج'], ['عامل نظافة', 'الدور الأرضي'], ['عامل مخازن', 'المخازن'], ['فني صيانة', 'الصيانة'], ['مشرف', 'الإنتاج'], ['وظيفة تانية', '']];
@@ -634,8 +637,8 @@ class GateApp extends AppRuntime.View {
       screen: 'login', user: 0, pin: '', pinErr: '', devices: GUARDS.map(function (u) { return u.device; }), online: true,
       log: [], toast: '', lastId: null,
       P: P, B: B, busSel: 0, busMode: '', draftAbs: {}, stay: {},
-      wBus: -1, wK: -1, wMode: '',
-      agToday: [], agReq: { 'إنتاج': 8, 'نظافة': 3, 'مخازن': 0 }, agKnown: AG_KNOWN.slice(), agRole: 'إنتاج', agName: '', agShot: false, agErr: '', wAg: '',
+      wBus: -1, wK: -1, wMode: '', wFrom: '', wQ: '',
+      agToday: [], agReq: {}, agKnown: AG_KNOWN.slice(), agRole: '', agName: '', agShot: false, agErr: '', wAg: '',
       visitors: [], expected: [],
       vName: '', vOrg: '', vHost: '', vN: 1, vShot: false, vErr: '',
       vehicles: [], vhTab: 'in', vKind: '', vMat: '', vSup: '', vPlate: '', vGate: -1, vDriver: '', vhShot: false, vhErr: '',
@@ -670,6 +673,7 @@ class GateApp extends AppRuntime.View {
     log.push({ m: now - 9, text: 'مكتب البراء · حضور تامر إبراهيم موسى، محمد سعد صفتي، حليمة علي إدريس', sent: true });
     log.push({ m: now - 25, text: 'عربية نقل دخلت · ن ص ر 4821 · توريد دقيق · بوابة العربيات 1', sent: true });
     return {
+      agReq: { 'إنتاج': 8, 'نظافة': 3, 'مخازن': 0 },
       P: P, B: B, log: log.sort(function (a, b) { return b.m - a.m; }),
       agToday: [{ name: 'تامر إبراهيم موسى', role: 'إنتاج', arr: now - 9, out: null }, { name: 'محمد سعد صفتي', role: 'إنتاج', arr: now - 9, out: null }, { name: 'حليمة علي إدريس', role: 'نظافة', arr: now - 8, out: null }],
       vehicles: [{ plate: 'ن ص ر 4821', kind: 'توريد خامة', mat: 'دقيق', sup: 'مطاحن مصر الوسطى', gateName: 'بوابة العربيات 1', kindCode: 'RAW_IN', driver: 'سعيد', atMs: nowMs() - 25 * 60000, out: null }],
@@ -727,6 +731,7 @@ class GateApp extends AppRuntime.View {
     var t = dayKey(), n = dayDiff(this.today, t);
     if (!n) return;
     this.today = t;
+    this.loadAgencyTargets();
     this.setState(function (prev) { return { lvs: prev.lvs.map(function (r) { return Object.assign({}, r, { start: r.start - n }); }), lf: LF0 }; });
   }
 
@@ -742,7 +747,7 @@ class GateApp extends AppRuntime.View {
         Sink.get('/rest/v1/people?select=id,code,name_ar,job_ar,kind,role_code,shift,bus_id,stopped_at,deleted_at&deleted_at=is.null'),
         Sink.get('/rest/v1/bus_riders?select=bus_id,person_id,since,until&until=is.null'),
         Sink.get('/rest/v1/agency_roles?select=code,name_ar&deleted_at=is.null&order=sort_order.asc'),
-        Sink.get('/rest/v1/agency_workers?select=name_ar,role'),
+        Sink.get('/rest/v1/agency_workers?select=name_ar,role&deleted_at=is.null'),
         Sink.get('/rest/v1/visitor_book?select=name_ar,company,kind,last_host'),
         Sink.get('/rest/v1/vehicle_book?select=plate,company,kind,material,drivers&deleted_at=is.null'),
         Sink.get('/rest/v1/visit_orgs?select=code,name_ar&deleted_at=is.null&order=sort_order.asc'),
@@ -776,6 +781,7 @@ class GateApp extends AppRuntime.View {
       this.setState(Object.assign({
         P: P, B: B, devices: devices,
         agKnown: AG_KNOWN.slice(),
+        agRole: AG_ROLES[0] || '',
         vBook:   V_BOOK.slice(),
         vhBook:  VH_BOOK.slice(),
         rosterReady: true,
@@ -848,6 +854,7 @@ class GateApp extends AppRuntime.View {
     if (typeof Sink === 'undefined' || !Sink.get) { console.log('[hydrateState] Sink not ready'); return; }
     this.loadLeaves();
     this.loadVehicles(true);
+    this.loadAgencyTargets();
     try {
       var events = await Sink.get('/rest/v1/v_events_today?order=at_server.asc');
       if (!Array.isArray(events)) events = [];
@@ -923,7 +930,10 @@ class GateApp extends AppRuntime.View {
             // overtime = worker stayed; keep st='in'; nothing to change beyond already-arrived state
             break;
           case 'EVT-AG-ARR':
-            agToday.push({ name: p.name_ar, role: p.role, arr: p.arr_min, out: null, isNew: !!p.first_time });
+            // One row per person: a second arrival means he came back after leaving.
+            var agOld = agToday.filter(function (a) { return a.name === p.name_ar; })[0];
+            if (agOld) { agOld.out = null; agOld.tout = null; }
+            else agToday.push({ name: p.name_ar, role: p.role, arr: p.arr_min, late: p.late_min || 0, out: null, isNew: !!p.first_time });
             break;
           case 'EVT-AG-OUT':
             (function () {
@@ -933,7 +943,8 @@ class GateApp extends AppRuntime.View {
             })();
             break;
           case 'EVT-AG-OUT-ALL':
-            agToday.forEach(function (a) { if (!a.out) a.out = p.out_min; });
+            // Only a summary line. Each worker has his own EVT-AG-OUT, so one that failed to
+            // save still shows as inside, here and on the dashboards.
             break;
           case 'EVT-AG-BRK':
             (function () {
@@ -1005,6 +1016,46 @@ class GateApp extends AppRuntime.View {
       if (fresh) this.setState({ toast: 'فشل تحميل العربيات اللي جوه من السيرفر · حدّث الصفحة أو راجع النت' });
     }
   }
+  // How many workers the agency was asked for today. The view carries the last saved
+  // number forward when nobody has set one for today.
+  async loadAgencyTargets() {
+    if (SIM || typeof Sink === 'undefined' || !Sink.get) return;
+    try {
+      var rows = await Sink.get('/rest/v1/v_agency_today?select=role,required_count');
+      var req = {};
+      (rows || []).forEach(function (r) { req[r.role] = r.required_count; });
+      this.setState({ agReq: req });
+    } catch (err) {
+      console.warn('[loadAgencyTargets] failed:', err && err.message);
+      this.setState({ toast: 'فشل تحميل المطلوب من مكتب البراء · حدّث الصفحة أو راجع النت' });
+    }
+  }
+  // Save a changed target. Waits for the guard to stop tapping, then sends the last number.
+  setAgencyTarget(role, n) {
+    var self = this;
+    this.setState(function (prev) { var q = Object.assign({}, prev.agReq); q[role] = n; return { agReq: q }; });
+    if (SIM || typeof Sink === 'undefined') return;
+    this.agReqTimers = this.agReqTimers || {};
+    clearTimeout(this.agReqTimers[role]);
+    this.agReqTimers[role] = setTimeout(function () {
+      var sess = Sink.currentSession && Sink.currentSession();
+      Sink.upsert('agency_requirements', { date: dayKey(), role: role, required_count: n, source: 'manual', set_by: (sess && sess.personId) || null }, 'date,role').catch(function (e) {
+        console.warn('agency_requirements upsert failed:', e && e.message);
+        self.loadAgencyTargets();
+        self.setState({ toast: '⚠ المطلوب من المكتب ما اتحفظش على السيرفر · جرّب تاني' });
+      });
+    }, 700);
+  }
+  // Undoing a first-time worker also takes his name off the "worked here before" list,
+  // so a misspelt name does not stay there for good.
+  forgetAgent(meta) {
+    if (!meta || meta.code !== 'EVT-AG-ARR' || !meta.payload || !meta.payload.first_time || typeof Sink === 'undefined') return;
+    var n = meta.payload.name_ar;
+    this.setState(function (prev) { return { agKnown: prev.agKnown.filter(function (x) { return x[0] !== n; }) }; });
+    Promise.resolve(this.agBook).then(function () {
+      return Sink.update('agency_workers', 'name_ar=eq.' + encodeURIComponent(n), { deleted_at: new Date().toISOString() }, { allowEmpty: true });
+    }).catch(function (e) { console.warn('agency_workers undo failed:', e && e.message); });
+  }
   // Every leave request ever sent (the balance needs them all), minus the undone ones.
   // Separate from today's events: the first login of the day has none yet.
   async loadLeaves() {
@@ -1030,8 +1081,17 @@ class GateApp extends AppRuntime.View {
     }
   }
   go(screen) { this.setState({ screen: screen, toast: screen === 'home' ? this.state.toast : '' }); }
+  // One level up from a person's card: the bus page it was opened from, or the home page
+  // with the same search still on screen.
+  cardBack() {
+    var s = this.state, up = { wK: -1, wAg: '', wMode: '', wFrom: '', wQ: '' };
+    if (s.wFrom === 'bus') return Object.assign(up, { screen: 'bus' });
+    return Object.assign(up, { screen: 'home', wBus: -1, q: s.wQ || s.q });
+  }
+  // stay = keep the person's card open after saving; otherwise a save goes one level up.
   commit(patch, text, stay, meta) {
     var s = this.state, before = this.snap();
+    if (!stay && !patch.screen && s.screen === 'worker' && (s.wK >= 0 || s.wAg)) patch = Object.assign({}, patch, this.cardBack());
     var after = this.snap.call({ state: Object.assign({}, s, patch) });
     this.uid = (this.uid || 0) + 1;
     var gu = GUARDS[patch.user != null ? patch.user : s.user] || {}; if (gu.role && text.indexOf(gu.name) < 0) text = text + ' (' + gu.name + ')';
@@ -1109,7 +1169,7 @@ class GateApp extends AppRuntime.View {
       if (sent) {
         sent.catch(function () { return null; }).then(function (row) {
           return row && row.id ? Sink.cancel(row.id, l.meta.code, l.meta.payload || {}, l.text) : null;
-        }).catch(function (e) {
+        }).then(function () { self.forgetAgent(l.meta); }).catch(function (e) {
           console.warn('Sink.cancel failed:', e && e.message);
           self.setState({ toast: '⚠ الإلغاء ما اتحفظش على السيرفر · حدّث الصفحة وجرّب تاني' });
         });
@@ -1129,11 +1189,17 @@ class GateApp extends AppRuntime.View {
   // Undo an entry that was loaded from the server (after a refresh). Only the newest
   // one can go, because later entries may depend on it.
   undoFromDb(l) {
-    var self = this, newest = this.state.log.filter(function (x) { return !x.undone && !x.isUndo; })[0];
+    // "Everyone out" was saved as one line plus one event per worker: undo them together.
+    var bulk = l.meta.code !== 'EVT-AG-OUT-ALL' ? [] : this.state.log.filter(function (x) {
+      var q = x.meta && x.meta.payload;
+      return !x.undone && x.serverId && x.meta && x.meta.code === 'EVT-AG-OUT' && q && q.bulk && q.out_min === l.meta.payload.out_min;
+    });
+    var self = this, newest = this.state.log.filter(function (x) { return !x.undone && !x.isUndo && bulk.indexOf(x) < 0; })[0];
     if (newest && newest.id !== l.id) { this.setState({ toast: 'مينفعش تتلغي لوحدها · الغي الأحدث الأول' }); return; }
     if (this.undoing) return;
     this.undoing = true;
-    Sink.cancel(l.serverId, l.meta.code, l.meta.payload || {}, l.text).then(function () {
+    Promise.all([l].concat(bulk).map(function (x) { return Sink.cancel(x.serverId, x.meta.code, x.meta.payload || {}, x.text); })).then(function () {
+      self.forgetAgent(l.meta);
       return self.hydrateState();
     }).then(function () {
       self.undoing = false;
@@ -1327,7 +1393,7 @@ class GateApp extends AppRuntime.View {
       wSt = stOf(W.k);
       if (p.stopped) {
         wWarn = 'متعلّم إنه متوقف عن الحضور من ' + p.stopped + '. لو رجع يشتغل دوس «رجع للشغل» وبعدين سجّل حضوره.';
-        wActs.push(act('رجع للشغل', 'هيرجع لكشف عربيته وهيتبلّغ الـ HR', 'main', function () { self.commit({ P: one({ stopped: null }) }, 'رجع للشغل · ' + nm + bn + ' · اتبلّغ الـ HR', false, { code: 'EVT-ATT-RES', payload: payloadPerson(W.k) }); }));
+        wActs.push(act('رجع للشغل', 'هيرجع لكشف عربيته وهيتبلّغ الـ HR', 'main', function () { self.commit({ P: one({ stopped: null }) }, 'رجع للشغل · ' + nm + bn + ' · اتبلّغ الـ HR', true, { code: 'EVT-ATT-RES', payload: payloadPerson(W.k) }); }));
       } else if (p.st === 'in') {
         if (!s.wMode) {
           if (now < E - 5) {
@@ -1423,16 +1489,17 @@ class GateApp extends AppRuntime.View {
     if (isAgBus && s.wAg) {
       s.agToday.forEach(function (a, i) { if (a.name === s.wAg) agIdx = i; });
       AGW = agIdx >= 0 ? s.agToday[agIdx] : null;
-      agKnownRole = AGW ? AGW.role : (agRoleOf(s.agKnown, s.wAg) || 'إنتاج');
+      agKnownRole = AGW ? AGW.role : (agRoleOf(s.agKnown, s.wAg) || AG_ROLES[0] || '');
       var agBack = { wAg: '', wMode: '' };
       var agSet = function (patch) { var ag = s.agToday.slice(); ag[agIdx] = Object.assign({}, AGW, patch); return ag; };
       var an = s.wAg + ' (مكتب البراء · ' + agKnownRole + ')';
       wActs = []; wWarn = ''; toutReasons = [];
       if (!AGW) {
         wSt = { t: 'لسه ما جاش النهارده', bg: '#F4F3EF', fg: '#5F5E58' };
-        wActs.push(act('حضور', 'الساعة ' + hm(now), 'main', function () { self.commit(Object.assign({ agToday: s.agToday.concat([{ name: s.wAg, role: agKnownRole, arr: now, out: null }]) }, agBack), 'مكتب البراء · حضور ' + an + agLateTxt(now, now), false, { code: 'EVT-AG-ARR', payload: { name_ar: s.wAg, role: agKnownRole, arr_min: now, late_min: agLateMin(now, now) } }); }));
+        wActs.push(act('حضور', 'الساعة ' + hm(now), 'main', function () { self.commit(Object.assign({ agToday: s.agToday.concat([{ name: s.wAg, role: agKnownRole, arr: now, late: agLateMin(now, now), out: null }]) }, agBack), 'مكتب البراء · حضور ' + an + agLateTxt(now, now), false, { code: 'EVT-AG-ARR', payload: { name_ar: s.wAg, role: agKnownRole, arr_min: now, late_min: agLateMin(now, now) } }); }));
       } else if (AGW.out != null) {
         wSt = { t: 'انصرف ' + hm(AGW.out), bg: '#F4F3EF', fg: '#5F5E58' };
+        wActs.push(act('دخل تاني', 'الساعة ' + hm(now), 'main', function () { self.commit(Object.assign({ agToday: agSet({ out: null, tout: null }) }, agBack), 'مكتب البراء · دخل تاني ' + an, false, { code: 'EVT-AG-ARR', payload: { name_ar: s.wAg, role: agKnownRole, arr_min: now, late_min: 0, first_time: false, back: true } }); }));
       } else if (AGW.tout != null) {
         wSt = { t: 'برة بإذن من ' + hm(AGW.tout) + ' · بقاله ' + fmtDur(now - AGW.tout), bg: '#FDF0DC', fg: '#8A4500' };
         wActs.push(act('رجع من الإذن', 'الساعة ' + hm(now), 'main', function () { self.commit(Object.assign({ agToday: agSet({ tout: null }) }, agBack), 'رجوع من الإذن · ' + an + ' · كان برة ' + fmtDur(now - AGW.tout), false, { code: 'EVT-AG-BRK-END', payload: { name_ar: s.wAg, role: agKnownRole, duration_min: now - AGW.tout, back_min: now } }); }));
@@ -1454,19 +1521,19 @@ class GateApp extends AppRuntime.View {
       var qHit = function (n) { var x = normA(n); return x.indexOf(qN) === 0 || x.indexOf(' ' + qN) >= 0 || (qN.length >= 3 && x.indexOf(qN) >= 0); };
       WORKERS.forEach(function (w) {
         if (qHit(w.name)) qAll.push({ name: w.name, sub: (BUSES[w.bus].self ? BUSES[w.bus].name : 'عربية ' + BUSES[w.bus].name) + ' · ' + w.job + ' · ' + stOf(w.k).t,
-          open: (function (_w) { return function () { self.setState({ q: '', screen: 'worker', wBus: _w.bus, wK: _w.k, wAg: '', wMode: '', wFrom: 'home', toast: '' }); }; })(w) });
+          open: (function (_w) { return function () { self.setState({ q: '', wQ: s.q, screen: 'worker', wBus: _w.bus, wK: _w.k, wAg: '', wMode: '', wFrom: 'home', toast: '' }); }; })(w) });
       });
       var agSeen = {};
       s.agToday.forEach(function (a) {
         agSeen[a.name] = 1;
         if (qHit(a.name)) qAll.push({ name: a.name, sub: 'مكتب البراء · ' + a.role + (a.out != null ? ' · انصرف ' + hm(a.out) : a.tout != null ? ' · برة بإذن' : a.yard != null ? ' · في الساحة' : ' · جوه من ' + hm(a.arr)),
-          open: (function (_a) { return function () { self.setState({ q: '', screen: 'worker', wBus: -2, wAg: _a.name, wK: -1, wMode: '', wFrom: 'home', toast: '' }); }; })(a) });
+          open: (function (_a) { return function () { self.setState({ q: '', wQ: s.q, screen: 'worker', wBus: -2, wAg: _a.name, wK: -1, wMode: '', wFrom: 'home', toast: '' }); }; })(a) });
       });
       (s.agKnown || []).forEach(function (n) {
         var nm = typeof n === 'string' ? n : Array.isArray(n) ? n[0] : n.name;
         if (!nm || agSeen[nm] || !qHit(nm)) return;
         qAll.push({ name: nm, sub: 'مكتب البراء · لسه ما جاش النهارده',
-          open: (function (_nm) { return function () { self.setState({ q: '', screen: 'worker', wBus: -2, wAg: _nm, wK: -1, wMode: '', wFrom: 'home', toast: '' }); }; })(nm) });
+          open: (function (_nm) { return function () { self.setState({ q: '', wQ: s.q, screen: 'worker', wBus: -2, wAg: _nm, wK: -1, wMode: '', wFrom: 'home', toast: '' }); }; })(nm) });
       });
       s.visitors.forEach(function (v) {
         if (v.out == null && qHit(v.name)) qAll.push({ name: v.name, sub: 'زائر · ' + v.org + ' · جوه من ' + hm(v.at),
@@ -1533,11 +1600,11 @@ class GateApp extends AppRuntime.View {
     var agNames = s.agToday.map(function (a) { return a.name; });
     var agRecent = s.agKnown.filter(function (x) { return agNames.indexOf(x[0]) < 0; }).map(function (x) {
       var n = x[0];
-    return { name: n + ' · ' + x[1], pick: function () { self.commit({ agToday: s.agToday.concat([{ name: n, role: x[1], arr: now, out: null }]), agErr: '' }, 'مكتب البراء · حضور ' + n + ' (' + x[1] + ')' + agLateTxt(now, now), true, { code: 'EVT-AG-ARR', payload: { name_ar: n, role: x[1], arr_min: now, late_min: agLateMin(now, now), first_time: false } }); } };
+    return { name: n + ' · ' + x[1], pick: function () { self.commit({ agToday: s.agToday.concat([{ name: n, role: x[1], arr: now, late: agLateMin(now, now), out: null }]), agErr: '' }, 'مكتب البراء · حضور ' + n + ' (' + x[1] + ')' + agLateTxt(now, now), true, { code: 'EVT-AG-ARR', payload: { name_ar: n, role: x[1], arr_min: now, late_min: agLateMin(now, now), first_time: false } }); } };
     });
-    var agLateList = s.agToday.filter(function (a) { return agLateMin(a.arr, now) > 0; }), agLateSum = agLateList.reduce(function (t, a) { return t + agLateMin(a.arr, now); }, 0);
+    var agLateOf = function (a) { return a.late != null ? a.late : agLateMin(a.arr, now); }, agLateList = s.agToday.filter(function (a) { return agLateOf(a) > 0; }), agLateSum = agLateList.reduce(function (t, a) { return t + agLateOf(a); }, 0);
     var agRows = s.agToday.map(function (a, i) {
-      return { name: a.name, sub: a.role + ' · حضور ' + hm(a.arr) + (agLateMin(a.arr, now) > 0 ? ' · متأخر ' + fmtDur(agLateMin(a.arr, now)) : '') + (a.tout != null && a.out == null ? ' · برة بإذن من ' + hm(a.tout) : '') + (a.out != null ? ' · انصرف ' + hm(a.out) : '') + (a.isNew ? ' · أول مرة' : ''), canOut: a.out == null,
+      return { name: a.name, sub: a.role + ' · حضور ' + hm(a.arr) + (agLateOf(a) > 0 ? ' · متأخر ' + fmtDur(agLateOf(a)) : '') + (a.tout != null && a.out == null ? ' · برة بإذن من ' + hm(a.tout) : '') + (a.out != null ? ' · انصرف ' + hm(a.out) : '') + (a.isNew ? ' · أول مرة' : ''), canOut: a.out == null,
         out: function () { var ag = s.agToday.slice(); ag[i] = Object.assign({}, a, { out: now }); self.commit({ agToday: ag }, 'مكتب البراء · انصراف ' + a.name, true, { code: 'EVT-AG-OUT', payload: { name_ar: a.name, role: a.role, out_min: now } }); } };
     });
 
@@ -1686,7 +1753,7 @@ class GateApp extends AppRuntime.View {
     }
 
     // ===== رجوع خطوة واحدة (في كل الشاشات وكل مراحلها) =====
-    var homeP = { screen: 'home', wK: -1, wBus: -1, wAg: '', wMode: '', busMode: '', exitIdx: -1, vErr: '', vhErr: '', agErr: '' };
+    var homeP = { screen: 'home', wK: -1, wBus: -1, wAg: '', wMode: '', wFrom: '', wQ: '', busMode: '', exitIdx: -1, vErr: '', vhErr: '', agErr: '' };
     var undoN = s.log.filter(function (x) { return self.canUndoEntry(x); }).length;
     var undoOther = s.log.filter(function (x) { return x.id !== s.lastId && self.canUndoEntry(x); }).length;
     var backStep = null;
@@ -1695,8 +1762,7 @@ class GateApp extends AppRuntime.View {
       if (s.wMode === 'chg') backStep = { to: 'السبب', patch: { wMode: 'why' } };
       else if (s.wMode === 'rest') backStep = { to: 'بريك ولا صلاة', patch: { wMode: 'brk' } };
       else if (s.wMode) backStep = { to: 'بيانات الموظف', patch: { wMode: '' } };
-      else if (s.wFrom === 'home') backStep = { to: 'الرئيسية', patch: Object.assign({ wFrom: '' }, homeP) };
-      else if (s.wK >= 0 || s.wAg) backStep = s.wFrom === 'bus' ? { to: 'صفحة العربية', patch: { screen: 'bus', wK: -1, wAg: '', wFrom: '' } } : { to: 'قايمة الأسامي', patch: { wK: -1, wAg: '' } };
+      else if (s.wK >= 0 || s.wAg) backStep = { to: s.wFrom === 'bus' ? 'صفحة العربية' : s.wQ ? 'نتيجة البحث' : 'الرئيسية', patch: self.cardBack() };
       else if (s.wBus !== -1) backStep = { to: 'العربيات', patch: { wBus: -1 } };
       else backStep = { to: 'الرئيسية', patch: homeP };
     } else if (s.screen === 'bus') backStep = s.busMode ? { to: 'صفحة العربية', patch: { busMode: '', stay: {} } } : { to: 'الرئيسية', patch: homeP };
@@ -1786,7 +1852,7 @@ class GateApp extends AppRuntime.View {
       navHome: function () { if (s.screen !== 'home' && s.screen !== 'register') self.setState(Object.assign({ toast: '', askOut: '', stay: {}, wFrom: '', exitErr: '' }, homeP)); },
       exitAsk: s.askOut === s.screen, askExit: function () { self.setState({ askOut: s.screen }); }, exitNo: function () { self.setState({ askOut: '' }); },
       hasBack: !!backStep,
-      goHome: function () { self.setState({ screen: 'home', wK: -1, wBus: -1, wMode: '', busMode: '', exitIdx: -1, vErr: '', vhErr: '', agErr: '', toast: '' }); },
+      goHome: function () { self.setState({ screen: 'home', wK: -1, wBus: -1, wAg: '', wMode: '', wFrom: '', wQ: '', busMode: '', exitIdx: -1, vErr: '', vhErr: '', agErr: '', toast: '' }); },
       goVisitor: go('visitor'), goVehicle: go('vehicle'), goLate: go('late'), goInside: go('inside'), goLog: go('log'),
       goLeave: function () { self.setState({ screen: 'leave', lf: LF0, toast: '' }); },
       lf: (function () {
@@ -1902,33 +1968,39 @@ class GateApp extends AppRuntime.View {
         self.trackBatch(entryId, promises);
       },
 
-      agLateShow: agLateList.length > 0, agLateText: 'تأخير المكتب النهارده: ' + agLateList.length + (agLateList.length === 1 ? ' عامل' : ' عمال') + ' · ' + fmtDur(agLateSum) + ' · على المكتب', agLateRule: 'التأخير على المكتب مش على العمال، والحساب عند الـ HR. اتبلّغ الـ HR.',
+      agLateShow: agLateList.length > 0, agLateText: 'تأخير المكتب النهارده: ' + agLateList.length + (agLateList.length === 1 ? ' عامل' : ' عمال') + ' · ' + fmtDur(agLateSum) + ' · على المكتب', agLateRule: 'التأخير على المكتب مش على العمال، والحساب عند الـ HR.',
       agCount: 'جه ' + s.agToday.length + ' من ' + AG_ROLES.reduce(function (t, r) { return t + (s.agReq[r] || 0); }, 0) + ' مطلوبين',
       agReqRows: AG_ROLES.map(function (r) {
         var got = s.agToday.filter(function (a) { return a.role === r; }).length, req = s.agReq[r] || 0;
-        var setR = function (v) { return function () { var q = Object.assign({}, s.agReq); q[r] = Math.max(0, v); self.setState({ agReq: q }); }; };
-        return { name: r, got: 'جه ' + got + ' من', req: req, fg: got < req ? '#8A4500' : '#1F6A34', dn: setR(req - 1), up: setR(req + 1) };
+        var setR = function (d) { return function () { self.setAgencyTarget(r, Math.max(0, (self.state.agReq[r] || 0) + d)); }; };
+        return { name: r, got: 'جه ' + got + ' من', req: req, fg: got < req ? '#8A4500' : '#1F6A34', dn: setR(-1), up: setR(1) };
       }),
       agRoleOpts: AG_ROLES.map(function (r) { return Object.assign({ name: r, pick: function () { self.setState({ agRole: r }); } }, sel(s.agRole === r)); }), agRows: agRows, hasAgRecent: agRecent.length > 0, agRecent: agRecent,
-      agName: s.agName, setAgName: function (e) { self.setState({ agName: toDig(e.target.value), agErr: '' }); }, agNameBd: s.agErr && !s.agName.trim() ? '#B42318' : '#D9D7D0',
+      agName: s.agName, setAgName: function (e) { var v = toDig(e.target.value), r = agRoleOf(s.agKnown, v); self.setState(Object.assign({ agName: v, agErr: '' }, r ? { agRole: r } : {})); }, agNameBd: s.agErr && !s.agName.trim() ? '#B42318' : '#D9D7D0',
       toggleAgShot: function () { self.setState({ agShot: !s.agShot, agErr: '' }); },
-      agShotText: s.agShot ? '✓ البطاقة اتصورت' : '📷 صوّر بطاقته (أول مرة بس)', agShotAria: s.agShot ? 'البطاقة اتصورت · صوّر تاني' : 'صوّر بطاقة العامل',
+      agShotText: s.agShot ? '✓ اتأكدت من بطاقته' : 'اتأكد من بطاقته (أول مرة بس)', agShotAria: s.agShot ? 'اتأكدت من بطاقته' : 'اتأكد من بطاقته',
       agShotBd: s.agShot ? '#1F6A34' : (s.agErr ? '#B42318' : '#0E6B63'), agShotBg: s.agShot ? '#E8F3EC' : '#F1F8F7', agShotFg: s.agShot ? '#1F6A34' : '#0E6B63',
       agErr: s.agErr, agAnyIn: agIn.length > 0,
       saveAgent: function () {
         var n = s.agName.trim(), need = [];
         if (!n) need.push('الاسم');
-        var known = agRoleOf(s.agKnown, n);
-        if (n && !known && !s.agShot) need.push('صورة البطاقة');
-        if (n && agNames.indexOf(n) >= 0) { self.setState({ agErr: n + ' متسجل النهارده خلاص' }); return; }
+        var known = agFind(s.agKnown, n);
+        if (known) n = known[0];  // same person, spelt a little differently
+        if (n && !known && !s.agShot) need.push('التأكد من البطاقة');
+        var here = s.agToday.filter(function (a) { return normA(a.name) === normA(n); })[0];
+        if (n && here) { self.setState({ agErr: here.name + (here.out != null ? ' اتسجل النهارده وانصرف · لو رجع افتحه من البحث في الرئيسية ودوس «دخل تاني»' : ' متسجل النهارده خلاص') }); return; }
+        if (AG_ROLES.indexOf(s.agRole) < 0) need.push('نوع الشغل');
         if (need.length) { self.setState({ agErr: 'ناقص: ' + need.join('، ') }); return; }
-        var isNew = !known, role = known || s.agRole;
-        self.commit({ agToday: s.agToday.concat([{ name: n, role: role, arr: now, out: null, isNew: isNew }]), agKnown: isNew ? [[n, role]].concat(s.agKnown) : s.agKnown, agName: '', agShot: false, agErr: '' },
+        var isNew = !known, role = s.agRole;
+        self.commit({ agToday: s.agToday.concat([{ name: n, role: role, arr: now, late: agLateMin(now, now), out: null, isNew: isNew }]), agKnown: isNew ? [[n, role]].concat(s.agKnown) : s.agKnown, agName: '', agShot: false, agErr: '' },
           'مكتب البراء · حضور ' + n + ' (' + role + (isNew ? ' · أول مرة' : '') + ')' + agLateTxt(now, now), true, { code: 'EVT-AG-ARR', payload: { name_ar: n, role: role, arr_min: now, late_min: agLateMin(now, now), first_time: isNew } });
         // If first-time, mirror to Supabase agency_workers so HR sees the new name
         if (isNew && typeof Sink !== 'undefined') {
-          Sink.upsert('agency_workers', { name_ar: n, role: role, first_seen: dayKey() }, 'name_ar')
-            .catch(function (e) { console.warn('agency_workers upsert failed:', e && e.message); });
+          self.agBook = Sink.upsert('agency_workers', { name_ar: n, role: role, first_seen: dayKey(), deleted_at: null }, 'name_ar')
+            .catch(function (e) {
+              console.warn('agency_workers upsert failed:', e && e.message);
+              self.setState({ toast: '⚠ حضور ' + n + ' اتسجل، بس اسمه ما اتحفظش للمرة الجاية' });
+            });
         }
       },
       agAllOut: function () {

@@ -175,11 +175,12 @@ test('worker: permission out and back, yard out and back, each kept after a refr
 test('worker: a visa-exempt manager gets the other two buttons', async () => {
   at('2027-01-10T08:00+02:00'); await gate();
   const name = f.db.people.find((p) => p.code === f.db.visa_exemptions[0].person_code).name_ar.replace(/^(م|أ)\. /, '');
-  await search(name); await tap(new RegExp(name)); await tap(/^حضور/); await pause(300);
+  await search(name); await tap(new RegExp(name)); await tap(/^حضور/); await pause(300); await tap(new RegExp(name + '.*جوه من'));  // saving went back to the results
   const s = await until(/انصراف بإذن من رئيسه/); assert.match(s, /انصراف من غير إذن/); assert.doesNotMatch(s, /معاه تأشيرة\n/);
 });
-test('worker: back from a search result or the notes box goes home', async () => {
-  at('2027-01-10T08:00+02:00'); await gate(); await card('شهد هاني'); await tap(/^رجوع لـ الرئيسية$/); await until(/عربيات الموظفين/);
+test('worker: back from a search result goes to the same results', async () => {
+  at('2027-01-10T08:00+02:00'); await gate(); await card('شهد هاني'); await tap(/^رجوع لـ نتيجة البحث$/); await until(/عربيات الموظفين/);
+  assert.equal(await page.evaluate(() => document.querySelector('input[type=search]').value), 'شهد هاني');
 });
 
 // ---------- agency, visitors, vehicles ----------
@@ -196,6 +197,72 @@ test('agency: arrive, break, back, leave, everyone out, refresh', async () => {
   await tap(/^مكتب البراء/); await tap(/^انصرف$/); await pause(300); assert.equal(events("EVT-AG-OUT").length, 1);
   await tap(/^انصراف كل عمالة المكتب/); await pause(400); assert.equal(events('EVT-AG-OUT').length, 3); assert.equal(events('EVT-AG-OUT-ALL').length, 1);
   await reload(); await tap(/^مين جوه/); await until(/الإجمالي: 0 شخص/);
+});
+const agent = async (name, role) => { await type('#agname', name); if (role) await tap(new RegExp('^' + role + '$')); await tap(/بطاقته/); await tap(/^سجّل حضوره/); await pause(300); };
+test('card: a saved change goes one level up, not to the home page', async () => {
+  const on = (sel) => page.evaluate((x) => document.querySelector(x)?.value ?? null, sel);
+  at('2027-01-10T07:20+02:00'); await gate(); await busIn('الروبي');
+  const openCard = async () => { await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /^أحمد أيمن عويس/.test((x.innerText || x.getAttribute('aria-label') || '').trim())); if (!b) throw Error('no card button'); b.click(); }); await pause(150); };
+  if (!/انصراف العربية|جوه|الروبي/.test(await text()) || /عربيات الموظفين/.test(await text())) await tap(/^الروبي/);
+  await openCard(); await tap(/^نقل للساحة/); await pause(200);
+  let s = await text(); assert.match(s, /عربية الروبي|الروبي/); assert.doesNotMatch(s, /عربيات الموظفين/, 'went to the home page');
+  await openCard(); await tap(/^رجوع لصفحة العربية$/); assert.doesNotMatch(await text(), /عربيات الموظفين/);
+  // from search: back to the same results, for staff and for agency workers
+  await goHome(); await search('تامر'); await tap(/^تامر/); await tap(/^حضور/); await pause(300);
+  assert.equal(await on('input[type=search]'), 'تامر'); assert.match(await text(), /مكتب البراء · إنتاج · جوه/);
+  // a card opened from a bus still goes back to the bus after an earlier search
+  await search(''); await tap(/^الروبي/); await openCard(); await tap(/^رجوع لصفحة العربية$/); assert.doesNotMatch(await text(), /عربيات الموظفين/);
+});
+test('agency: the target is saved, survives a refresh and carries over to the next day', async () => {
+  f.db.agency_requirements.push({ date: '2027-01-08', role: 'إنتاج', required_count: 8 }, { date: '2027-01-08', role: 'نظافة', required_count: 3 });
+  at('2027-01-10T07:20+02:00'); await gate(); await until(/جه 0 من 11 مطلوبين/); await tap(/^مكتب البراء/);
+  await tap(/^أكتر$/, 0); await tap(/^أكتر$/, 0); await tap(/^أقل$/, 1); await until(/جه 0 من 12 مطلوبين/); await pause(1000);
+  const rows = f.db.agency_requirements.filter((r) => r.date === '2027-01-10');
+  assert.deepEqual(rows.map((r) => [r.role, r.required_count]).sort(), [['إنتاج', 10], ['نظافة', 2]]); assert.ok(rows[0].set_by);
+  at('2027-01-11T07:20+02:00'); await reload(); await pin(PINS.guard); await until(/جه 0 من 12 مطلوبين/);  // yesterday's login has expired
+});
+test('agency: a target that does not save goes back and says so', async () => {
+  at('2027-01-10T07:20+02:00'); await gate(); await tap(/^مكتب البراء/); f.ctl.fail = (c) => c.name === 'agency_requirements' && c.method === 'POST';
+  await tap(/^أكتر$/, 0); await pause(1100); await until(/المطلوب من المكتب ما اتحفظش/); await until(/جه 0 من 0 مطلوبين/);
+});
+test('agency: one person spelt two ways is not counted twice', async () => {
+  at('2027-01-10T07:20+02:00'); await gate(); await tap(/^مكتب البراء/);
+  await agent('احمد عبدالمنعم'); await agent('أحمد  عبدالمنعم'); await until(/متسجل النهارده خلاص/); assert.equal(events('EVT-AG-ARR').length, 1);
+});
+test('agency: the chosen kind of work is what gets saved for a known worker', async () => {
+  at('2027-01-10T07:20+02:00'); await gate(); await tap(/^مكتب البراء/);
+  await type('#agname', 'تامر ابراهيم موسي'); await tap(/^نظافة$/); await tap(/^سجّل حضوره/); await pause(300);
+  const p = events('EVT-AG-ARR')[0].payload; assert.deepEqual([p.name_ar, p.role, p.first_time], ['تامر إبراهيم موسى', 'نظافة', false]);
+});
+test('agency: a worker who left can come back the same day', async () => {
+  at('2027-01-10T07:20+02:00'); await gate(); await tap(/^مكتب البراء/); await tap(/^\+ تامر/); await tap(/^انصرف$/); await pause(200);
+  await goHome(); await search('تامر'); await tap(/^تامر/); await tap(/^دخل تاني/); await pause(300);
+  await reload(); await tap(/^مين جوه/); await until(/الإجمالي: 1 شخص/); await home(); await tap(/^مكتب البراء/); await until(/جه 1 من/);
+});
+test('agency: undoing "everyone out" after a refresh brings everyone back', async () => {
+  at('2027-01-10T07:20+02:00'); await gate(); await tap(/^مكتب البراء/); await tap(/^\+ تامر/); await tap(/^\+ محمد سعد/);
+  await tap(/^انصراف كل عمالة المكتب/); await pause(400); await reload(); await tap(/سجل الوردية|^سجل/);
+  const i = await page.evaluate(() => { const row = [...document.querySelectorAll('button')].filter((b) => /إلغاء|الغي/.test(b.innerText)); return row.findIndex((b) => { let e = b; for (let n = 0; n < 5 && e; n++, e = e.parentElement) if (/انصراف الكل/.test(e.innerText) && !/انصراف مع الكل/.test(e.innerText)) return true; return false; }); });
+  await tap(/إلغاء|الغي/, i); await pause(600); await goHome(); await tap(/^مين جوه/); await until(/الإجمالي: 2 شخص/);
+});
+test('agency: a failed exit inside "everyone out" still shows that person as inside', async () => {
+  at('2027-01-10T07:20+02:00'); await gate(); await tap(/^مكتب البراء/); await tap(/^\+ تامر/); await tap(/^\+ محمد سعد/);
+  f.ctl.fail = (c) => c.name === 'events' && c.body?.code === 'EVT-AG-OUT' && /تامر/.test(c.body.payload.name_ar);
+  await tap(/^انصراف كل عمالة المكتب/); await until(/ما اتحفظوش/); f.ctl.fail = null; await reload(); await tap(/^مين جوه/); await until(/الإجمالي: 1 شخص/);
+});
+test('agency: undoing a first-time worker takes the name off the list', async () => {
+  at('2027-01-10T07:20+02:00'); await gate(); await tap(/^مكتب البراء/); await agent('اسم غلط'); await goHome();
+  await tap(/سجل الوردية|^سجل/); await tap(/إلغاء|الغي/); await pause(400); await reload(); await tap(/^مكتب البراء/); assert.doesNotMatch(await text(), /اسم غلط/);
+});
+test('agency: attendance and admin show the real numbers', async () => {
+  f.db.agency_requirements.push({ date: '2027-01-10', role: 'إنتاج', required_count: 5 });
+  for (const v of ['v_buses_today', 'v_areas_today', 'v_absent_today', 'v_late_today', 'v_monthly_attendance', 'v_on_break_now', 'v_month_kpis', 'v_inside_now']) f.db[v] = [];
+  at('2027-01-10T08:00+02:00'); await gate(); await tap(/^مكتب البراء/); await tap(/^\+ تامر/); await agent('وش جديد', 'نظافة'); await tap(/^انصرف$/); await pause(300);
+  f.db.v_gate_timeline = [...f.db.events].reverse().map((e) => ({ ...e, ui_category: 'worker' }));
+  await open('/admin/'); await pin(PINS.manager); const a = await until(/مكتب البراء · جوه \(1\)/); assert.match(a, /وش جديد/);
+  await open('/attendance/'); await pause(400); const s = await until(/إنتاج 1 من 5/);
+  assert.match(s, /نظافة 1 من 0/); assert.match(s, /1 أول مرة/); assert.match(s, /2 متأخرين · 1 س 0 د/); assert.doesNotMatch(s, /6 وشوش/);
+  await tap(/^البوابة$/); const g = await text(); assert.match(g, /البراء/); assert.doesNotMatch(g, /حضور متأخر/);
 });
 async function visitor(name) {
   await tap(/^زائر/); await type('input', name);

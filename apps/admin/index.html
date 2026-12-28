@@ -84,6 +84,22 @@
         </sc-if>
 
         <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 0">
+          <h2 style="margin: 0 0 6px; font-size: 15px; font-weight: 700">مكتب البراء · جوه ({{ agInCount }})</h2>
+          <sc-if value="{{ agNone }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size: 13px; color: #9A9890">محدش جه من المكتب النهارده.</div>
+          </sc-if>
+          <sc-for list="{{ agRows }}" as="a" hint-placeholder-count="3">
+            <div style="border-top: 1px solid #EFEDE7; padding: 8px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+              <div style="display: flex; flex-direction: column; gap: 2px">
+                <strong style="font-size: 14px">{{ a.name }}</strong>
+                <div style="font-size: 12px; color: #5F5E58">{{ a.role }} · من الساعة {{ a.since }}</div>
+              </div>
+              <span style="border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; white-space: nowrap; background: {{ a.statusBg }}; color: {{ a.statusFg }}">{{ a.status }}</span>
+            </div>
+          </sc-for>
+        </section>
+
+        <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 0">
           <h2 style="margin: 0 0 6px; font-size: 15px; font-weight: 700">عربيات نقل جوه ({{ vehCount }})</h2>
           <sc-if value="{{ vehNone }}" hint-placeholder-val="{{ false }}">
             <div style="font-size: 13px; color: #9A9890">مفيش عربيات نقل جوه دلوقتي.</div>

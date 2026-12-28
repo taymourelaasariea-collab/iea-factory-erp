@@ -114,9 +114,12 @@
         <div class="card" style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
           <div style="display: flex; flex-direction: column; gap: 2px">
             <div style="font-size: 13px; color: #5F5E58">عمالة مكتب البراء (مش ثابتة)</div>
-            <div style="font-size: 13px; color: #5F5E58">3 نظافة · 8 إنتاج · 6 وشوش جديدة متسجلين بالبطاقة</div>
+            <div style="font-size: 13px; color: #5F5E58">{{ agency.sub }}</div>
+            <sc-if value="{{ agency.late }}" hint-placeholder-val="{{ false }}">
+              <div style="font-size: 13px; color: #8A4500; font-weight: 600">{{ agency.late }}</div>
+            </sc-if>
           </div>
-          <div style="font-size: 28px; font-weight: 700; white-space: nowrap">11 <span style="font-size: 14px; color: #8A4500; font-weight: 600">من 12</span></div>
+          <div style="font-size: 28px; font-weight: 700; white-space: nowrap">{{ agency.arrived }} <span style="font-size: 14px; color: {{ agency.color }}; font-weight: 600">{{ agency.required }}</span></div>
         </div>
 
         <section class="card" aria-labelledby="bus-h" style="display: flex; flex-direction: column; gap: 4px">

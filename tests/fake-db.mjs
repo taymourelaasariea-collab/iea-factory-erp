@@ -30,14 +30,29 @@ export async function startFakeDb() {
     roles: ref('roles'), event_codes: ref('event_codes'), agency_roles: ref('agency_roles'), agency_workers: ref('agency_workers'),
     visitor_book: ref('visitor_book'), vehicle_book: ref('vehicle_book'), visit_orgs: ref('visit_orgs'), vehicle_kinds: ref('vehicle_kinds'),
     material_kinds: ref('material_kinds'), gates: ref('gates'), enum_options: ref('enum_options'),
-    app_settings: seed('app_settings'), visa_exemptions: seed('visa_exemptions'),
+    agency_requirements: [], app_settings: seed('app_settings'), visa_exemptions: seed('visa_exemptions'),
   };
   // Test controls: clock moves the server's time, fail(req) can refuse a request, delay(req) can slow it.
   const ctl = { clock: 0, fail: null, delay: null, log: [] };
   const now = () => Date.now() + ctl.clock;
   const isCancelled = (e) => db.events.some((c) => c.cancels_event_id === e.id);
   const today = () => db.events.filter((e) => cairoDay(Date.parse(e.at_server)) === cairoDay(now()));
+  const agencyNow = () => {
+    const evs = today().filter((e) => ['EVT-AG-ARR', 'EVT-AG-OUT', 'EVT-AG-BRK', 'EVT-AG-BRK-END'].includes(e.code) && !isCancelled(e));
+    return [...new Set(evs.filter((e) => e.code === 'EVT-AG-ARR').map((e) => e.payload.name_ar))].map((name_ar) => {
+      const own = evs.filter((e) => e.payload.name_ar === name_ar), first = own.find((e) => e.code === 'EVT-AG-ARR'), last = own.at(-1);
+      return { name_ar, role: first.payload.role, status: { 'EVT-AG-OUT': 'out', 'EVT-AG-BRK': 'tout' }[last.code] ?? 'in', since: last.at_server, reason: last.payload.reason ?? null, late_min: first.payload.late_min ?? 0, first_time: !!first.payload.first_time };
+    });
+  };
   const views = {
+    v_agency_now: agencyNow,
+    v_agency_today: () => {
+      const now_ = agencyNow(), day = cairoDay(now());
+      return [...new Set([...db.agency_roles.filter((r) => !r.deleted_at).map((r) => r.name_ar), ...now_.map((a) => a.role)])].map((role) => {
+        const mine = now_.filter((a) => a.role === role), t = db.agency_requirements.filter((r) => r.role === role && r.date <= day).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+        return { date: day, role, required_count: t?.required_count ?? 0, arrived_count: mine.length, missing_count: (t?.required_count ?? 0) - mine.length, first_time_count: mine.filter((a) => a.first_time).length, late_count: mine.filter((a) => a.late_min > 0).length, late_minutes_total: mine.reduce((n, a) => n + a.late_min, 0) };
+      });
+    },
     v_vehicles_inside: () => {
       const last = {};
       db.events.filter((e) => ['EVT-VEH-IN', 'EVT-VEH-OUT'].includes(e.code) && !isCancelled(e))

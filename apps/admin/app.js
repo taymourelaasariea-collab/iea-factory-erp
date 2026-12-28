@@ -217,6 +217,7 @@ class AdminApp extends AppRuntime.View {
       statusLoading: false, statusError: null,
       statusRows: [],
       statusVehicles: [],
+      statusAgency: [],
       statusFilter: 'all',
       statusPeopleById: {},
       statusDrawer: null,
@@ -734,10 +735,11 @@ class AdminApp extends AppRuntime.View {
       Sink.get('/rest/v1/current_worker_status?select=id,code,name_ar,job_ar,kind,bus_name_ar,bus_code,status,since&order=name_ar.asc'),
       Sink.get('/rest/v1/people?select=id,code,name_ar,job_ar,kind,role_code,shift,bus_id,phone,stopped_at,is_pending_hr,pin_hash,deleted_at&deleted_at=is.null&order=name_ar.asc'),
       Sink.get('/rest/v1/v_vehicles_inside?order=at_server.asc'),
+      Sink.get('/rest/v1/v_agency_now?order=name_ar.asc'),
     ]).then(function (results) {
       var byId = {};
       (results[1] || []).forEach(function (p) { byId[p.id] = p; });
-      self.setState({ statusRows: results[0] || [], statusPeopleById: byId, statusVehicles: results[2] || [], statusLoading: false });
+      self.setState({ statusRows: results[0] || [], statusPeopleById: byId, statusVehicles: results[2] || [], statusAgency: results[3] || [], statusLoading: false });
     }).catch(function (e) {
       self.setState({ statusLoading: false, statusError: (e && e.message) || 'فشل التحميل' });
     });
@@ -1386,6 +1388,15 @@ class AdminApp extends AppRuntime.View {
 
       // ===== Status tab bindings =====
       statusLoading: s.statusLoading,
+      agInCount: (s.statusAgency || []).filter(function (a) { return a.status === 'in'; }).length,
+      agNone: !s.statusLoading && !(s.statusAgency || []).length,
+      agRows: (s.statusAgency || []).map(function (a) {
+        return {
+          name: a.name_ar, role: a.role + (a.status === 'tout' && a.reason ? ' · ' + a.reason : ''),
+          status: STATUS_LABEL[a.status] || a.status, statusBg: STATUS_BG[a.status] || '#EFEDE7', statusFg: STATUS_FG[a.status] || '#5F5E58',
+          since: cairoTime(a.since),
+        };
+      }),
       vehCount: (s.statusVehicles || []).length,
       vehNone: !s.statusLoading && !(s.statusVehicles || []).length,
       vehRows: (s.statusVehicles || []).map(function (v) {
