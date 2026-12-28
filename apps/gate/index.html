@@ -230,10 +230,12 @@
         <span style="font-size: 20px; font-weight: 700; line-height: 1.2">{{cntSec}}</span>
         <span style="font-size: 11px; color: #5F5E58">أمن</span>
       </span>
-      <span style="display: flex; flex-direction: column; align-items: center; gap: 1px">
-        <span style="font-size: 20px; font-weight: 700; line-height: 1.2">{{cntAg}}</span>
-        <span style="font-size: 11px; color: #5F5E58">مكتب البراء</span>
-      </span>
+      <sc-for list="{{cntExtra}}" as="x" hint-placeholder-count="0">
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+          <span style="font-size: 20px; font-weight: 700; line-height: 1.2">{{x.n}}</span>
+          <span style="font-size: 11px; color: #5F5E58; text-align: center">{{x.name}}</span>
+        </span>
+      </sc-for>
     </span>
     <span style="font-size: 13px; color: {{toutFg}}; font-weight: 600">{{toutLine}}</span>
   </button>

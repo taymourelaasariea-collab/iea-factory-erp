@@ -400,6 +400,9 @@ function hm(m) { m = ((Math.round(m) % 1440) + 1440) % 1440; var h = Math.floor(
 function fmtDur(m) { m = Math.max(0, Math.round(m)); var h = Math.floor(m / 60), mm = m % 60; return h ? h + ' س ' + mm + ' د' : mm + ' د'; }
 // تطبيع النص العربي للبحث: توحيد الألف، ة↔ه، ى↔ي، شيل التشكيل والمد، شيل م./أ. من أول الاسم
 function normA(t) { return String(t || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْـ]/g, '').replace(/^(م|أ)\.\s*/, '').replace(/\s+/g, ' ').trim(); }
+// The headcount group for an agency worker's job. '' = none fits, so the job gets its own number.
+var AG_CATS = [['sup', /مشرف/], ['eng', /مهندس/], ['mnt', /صيانه/], ['opr', /مشغل|عجان|معجن/], ['cln', /نظاف/], ['whs', /مخزن|مخازن/], ['sec', /امن(?!اء)/], ['adm', /اداري|مدير|محاسب/], ['prd', /انتاج|تعبئه|تغليف/]];
+function agCat(role) { var r = normA(role), c = AG_CATS.filter(function (x) { return x[1].test(r); })[0]; return c ? c[0] : ''; }
 function shiftStart(g, now) { if (!NIGHT) return BASE[g]; var since = ((now - BASE[g]) % 1440 + 1440) % 1440; return now - (since % SHIFT_LEN); }
 function isNightNow(now) { return NIGHT && shiftStart('w', now) !== BASE.w && ((shiftStart('w', now) % 1440) + 1440) % 1440 === (BASE.w + SHIFT_LEN) % 1440; }
 function busDue(bi, now) { if (BUSES[bi].self) return shiftStart('w', now); return Math.min.apply(null, BUSES[bi].riders.map(function (k) { return shiftStart(WORKERS[k].g, now); })) - BUS_EARLY; }
@@ -1689,7 +1692,7 @@ class GateApp extends AppRuntime.View {
       inRows = vehIn.map(function (o) { return { name: o.v.plate, sub: o.v.kind + ' · السواق ' + o.v.driver, tag: 'من ' + vehSince(o.v), tagFg: '#5F5E58' }; });
     }
     var workersIn = insideW.length + agIn.length - agOut.length, outNow = toutW.length + agOut.length;
-    var catCounts = { prd: 0, opr: 0, mnt: 0, cln: 0, whs: 0, adm: 0, eng: 0, sup: 0, sec: 0, ag: agIn.length - agOut.length };
+    var catCounts = { prd: 0, opr: 0, mnt: 0, cln: 0, whs: 0, adm: 0, eng: 0, sup: 0, sec: 0 }, catExtra = {};
     insideW.forEach(function (w) {
       var rc = w.rc || '', kind = w.kind || 'employee', dept = rc.split('-')[0], cat;
       if (kind === 'guard') cat = 'sec';
@@ -1702,6 +1705,12 @@ class GateApp extends AppRuntime.View {
       else if (dept === 'WHS') cat = 'whs';
       else cat = 'prd';
       catCounts[cat]++;
+    });
+    // Agency workers count under the job they came to do, next to our own staff.
+    agIn.forEach(function (a) {
+      if (a.tout != null) return;
+      var cat = agCat(a.role), name = a.role || 'من غير وظيفة';
+      if (cat) catCounts[cat]++; else catExtra[name] = (catExtra[name] || 0) + 1;
     });
     var tabs = function (list, cur, key) { return list.map(function (t) { return Object.assign({ name: t.n, pick: function () { var o = {}; o[key] = t.k; self.setState(o); } }, sel(cur === t.k)); }); };
     var arrivedBuses = B.filter(function (b, i) { return b.arr != null && !BUSES[i].self; }).length;
@@ -1905,7 +1914,8 @@ class GateApp extends AppRuntime.View {
       cntWorkers: workersIn, cntVisitors: visPeople, cntVehicles: vehIn.length,
       cntPrd: catCounts.prd, cntOpr: catCounts.opr, cntMnt: catCounts.mnt,
       cntCln: catCounts.cln, cntWhs: catCounts.whs, cntAdm: catCounts.adm,
-      cntEng: catCounts.eng, cntSup: catCounts.sup, cntSec: catCounts.sec, cntAg: catCounts.ag,
+      cntEng: catCounts.eng, cntSup: catCounts.sup, cntSec: catCounts.sec,
+      cntExtra: Object.keys(catExtra).map(function (n) { return { name: n, n: catExtra[n] }; }),
       toutLine: [outNow ? outNow + ' برة بإذن' : '', yardW.length ? yardW.length + ' في الساحة' : ''].filter(Boolean).join(' · ') || 'مفيش حد برة بإذن', toutFg: (outNow || yardW.length) ? '#8A4500' : '#5F5E58',
       busesLine: 'وصل ' + arrivedBuses + ' من ' + BUSES.filter(function (b) { return !b.self; }).length, busTiles: busTiles,
       q: s.q || '', setQ: function (e) { self.setState({ q: e.target.value }); }, hasQ: qN.length >= 2, qRows: qAll.slice(0, 8), qNone: qN.length >= 2 && !qAll.length, qMore: qAll.length > 8,
