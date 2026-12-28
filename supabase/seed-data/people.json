@@ -575,8 +575,8 @@
     "code": "E-0046",
     "name_ar": "أحمد حسين عبد العال",
     "job_ar": "نظافة ساحة",
-    "kind": "employee",
-    "role_code": "PRD-6-WRK",
+    "kind": "cleaner",
+    "role_code": "CLN-6-WRK",
     "shift": "wafer",
     "bus_code": "BUS-RUBI",
     "admin_note": "pre-review snapshot 2026-12-24"

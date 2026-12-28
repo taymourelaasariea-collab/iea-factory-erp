@@ -75,13 +75,13 @@ test('login: an expired session asks for the PIN again', async () => {
 });
 
 // ---------- leave ----------
-async function askLeave(from, to, sub) {
-  await tap(/^اطلب إجازة/); await tap(/^سنوية$/); await tap(from); await tap(to); await tap(sub); await tap(/^ابعت طلب الإجازة$/); await pause(400);
+async function askLeave(from, days, sub) {
+  await tap(/^اطلب إجازة/); await tap(/^سنوية$/); await tap(from); for (let i = 1; i < days; i++) await tap(/^\+$/); await tap(sub); await tap(/^ابعت طلب الإجازة$/); await pause(400);
 }
 test('leave: send, balance and history survive a refresh and the next morning', async () => {
   at('2027-01-10T09:00+02:00'); await gate();
   await until(/الرصيد السنوي: 14 يوم/);
-  await askLeave(DAY('^الاثنين 25 يناير'), DAY('^الأربعاء 27 يناير'), /رجب خليفة/);
+  await askLeave(DAY('^الاثنين 25 يناير'), 3, /رجب خليفة/);
   await until(/الرصيد السنوي: 11 يوم · آخر طلب: مستنية ياسمين أشرف/);
   const [r] = events('EVT-LV-REQ');
   assert.equal(r.payload.start_date, '2027-01-25'); assert.equal(r.payload.days, 3); assert.deepEqual(r.payload.steps, ['HR', 'GM']);
@@ -91,12 +91,12 @@ test('leave: send, balance and history survive a refresh and the next morning', 
   at('2027-01-12T06:30+02:00'); f.db.app_sessions.length = 0; await page.evaluate(() => localStorage.clear()); await gate();
   await until(/الرصيد السنوي: 11 يوم/);
   await tap(/^اطلب إجازة/); await until(/من الاثنين 25 يناير/);
-  await tap(/^سنوية$/); await tap(DAY('^الثلاثاء 26 يناير')); await tap(DAY('^الخميس 28 يناير')); await until(/فيه إجازة تانية في نفس الأيام/);
+  await tap(/^سنوية$/); await tap(DAY('^الثلاثاء 26 يناير')); await until(/فيه إجازة تانية في نفس الأيام/);
 });
 test('leave: two requests add up, an undone one gives the days back', async () => {
   at('2027-01-10T09:00+02:00'); await gate();
-  await askLeave(DAY('^الاثنين 25 يناير'), DAY('^الثلاثاء 26 يناير'), /رجب خليفة/);
-  await askLeave(DAY('^الاثنين 1 فبراير'), DAY('^الثلاثاء 2 فبراير'), /رجب خليفة/);
+  await askLeave(DAY('^الاثنين 25 يناير'), 2, /رجب خليفة/);
+  await askLeave(DAY('^الاثنين 1 فبراير'), 2, /رجب خليفة/);
   await until(/الرصيد السنوي: 10 أيام/);
   await tap(/^إلغاء$/); await pause(300); await until(/الرصيد السنوي: 12 يوم/);
   assert.equal(events('EVT-CANCEL').length, 1);
@@ -181,6 +181,27 @@ test('worker: a visa-exempt manager gets the other two buttons', async () => {
 test('worker: back from a search result goes to the same results', async () => {
   at('2027-01-10T08:00+02:00'); await gate(); await card('شهد هاني'); await tap(/^رجوع لـ نتيجة البحث$/); await until(/عربيات الموظفين/);
   assert.equal(await page.evaluate(() => document.querySelector('input[type=search]').value), 'شهد هاني');
+});
+
+// ---------- headcount panel and loading ----------
+const panel = () => page.evaluate(() => { const L = [...document.querySelectorAll('button')].find((b) => /جوه المصنع دلوقتي/.test(b.innerText)).innerText.split('\n').map((x) => x.trim()).filter(Boolean), o = {}; L.forEach((x, i) => { if (/^\d+$/.test(x)) o[L[i + 1]] = +x; }); return o; });
+test('panel: guards, cleaners and agency have their own numbers, and it all adds up', async () => {
+  at('2027-01-10T07:10+02:00'); await gate();
+  const guard = f.db.people.find((p) => p.role_code === 'SEC-5-GRD'), rides = new Set(f.db.bus_riders.map((r) => r.person_id));
+  const ev = (code, payload) => f.db.events.push({ id: 1e6 + f.db.events.length, code, at_server: new Date(f.now()).toISOString(), cancels_event_id: null, by_person_id: guard.id, payload, narrative_ar: 'x' });
+  for (const p of f.db.people) if (rides.has(p.id)) ev('EVT-ATT-ARR', { person_id: p.id, person_name_ar: p.name_ar, arr_min: 430, via: 'bus' });
+  for (const a of f.db.agency_workers.slice(0, 3)) ev('EVT-AG-ARR', { name_ar: a.name_ar, role: a.role, arr_min: 430 });
+  await reload(); const n = await panel(), { 'موظف وعامل': total, 'زائر': _v, 'عربية نقل': _t, ...parts } = n;
+  assert.equal(Object.values(parts).reduce((a, b) => a + b, 0), total, JSON.stringify(n));
+  assert.equal(n['أمن'], f.db.people.filter((p) => rides.has(p.id) && p.kind === 'guard').length); assert.ok(n['أمن'] > 0);
+  assert.equal(n['نظافة'], 1); assert.equal(n['مكتب البراء'], 3);
+});
+test('loading: home waits for today, and a failed load offers a retry', async () => {
+  at('2027-01-10T07:10+02:00'); await gate(); await busIn('ابشواي بنات');
+  f.ctl.delay = (c) => (c.name === 'v_events_today' ? 1200 : 0); await reload();
+  assert.match(await text(), /جاري تحميل حركات النهارده/); assert.doesNotMatch(await text(), /عربيات الموظفين/); await until(/وصلت 7:10 ص · 15 من 15/);
+  f.ctl.delay = null; f.ctl.fail = (c) => c.name === 'v_events_today'; await reload(); await until(/فشل تحميل بيانات اليوم/);
+  f.ctl.fail = null; await tap(/^حاول تاني$/); await until(/وصلت 7:10 ص · 15 من 15/);
 });
 
 // ---------- agency, visitors, vehicles ----------
@@ -409,7 +430,11 @@ test('no <sc-for> or <sc-if> inside a <select>', () => {
 test('admin: the person drawer lists every option and shows the saved one', async () => {
   at('2027-01-10T10:00+02:00'); await admin(); await tap(/^الناس$/); await until(/أحمد أيمن عويس/); await tap(/أحمد أيمن عويس/); await until(/تعديل/);
   const got = await page.evaluate(() => [...document.querySelectorAll('select')].map((s) => [s.options.length, s.selectedOptions[0]?.text]));
-  assert.deepEqual(got, [[8, 'عامل (employee)'], [26, 'PRD-6-PK · عامل تعبئة'], [3, 'ويفر'], [10, 'الروبي (BUS-RUBI)']]);
+  assert.deepEqual(got, [[9, 'عامل (employee)'], [27, 'PRD-6-PK · عامل تعبئة'], [3, 'ويفر'], [10, 'الروبي (BUS-RUBI)']]);
 });
 
+test('admin: a cleaner can be filtered and chosen', async () => {
+  at('2027-01-10T10:00+02:00'); await admin(); await tap(/^الناس$/); await until(/أحمد/); await tap(/^نظافة$/); await until(/أحمد حسين عبد العال/); assert.doesNotMatch(await text(), /أحمد أيمن عويس/);
+  await tap(/^أحمد حسين عبد العال/); assert.ok(await page.evaluate(() => [...document.querySelectorAll('option')].some((o) => o.value === 'cleaner')));
+});
 test('no page ever threw', async () => { for (const p of ['/gate/', '/gate/?sim=1', '/admin/']) { await open(p); await pause(300); } });
