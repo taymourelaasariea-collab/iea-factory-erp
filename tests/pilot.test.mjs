@@ -2,7 +2,7 @@
 // Nothing here reaches Supabase. Needs Chrome: set CHROME_PATH if it is not found.
 import { after, before, beforeEach, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
 import { startFakeDb, PINS } from './fake-db.mjs';
 
@@ -284,4 +284,18 @@ test('admin: bus and setting edits are saved', async () => {
   await set('اسم السواق', 'سواق تجربة'); await tap(/^حفظ$/); await pause(400); assert.equal(f.db.buses.find((b) => b.name_ar === 'الروبي').driver_name, 'سواق تجربة');
   await tap(/^إعدادات$/); await tap(/^break_total_min/); await set('القيمة', '٤٥'); await tap(/^حفظ$/); await pause(400); assert.equal(f.db.app_settings.find((x) => x.key === 'break_total_min').value, '45');
 });
+// Older browsers (Chrome 130 and before, for one) drop unknown tags inside <select>, so a
+// loop there leaves one blank option. Current Chrome hides the bug, hence a check on the source.
+test('no <sc-for> or <sc-if> inside a <select>', () => {
+  const apps = new URL('../apps/', import.meta.url).pathname;
+  for (const file of readdirSync(apps, { recursive: true }).filter((f) => f.endsWith('.html'))) {
+    for (const [select] of readFileSync(apps + file, 'utf8').matchAll(/<select\b[\s\S]*?<\/select>/g)) assert.doesNotMatch(select, /<sc-/, `${file}: use <option sc-each>`);
+  }
+});
+test('admin: the person drawer lists every option and shows the saved one', async () => {
+  at('2027-01-10T10:00+02:00'); await admin(); await tap(/^الناس$/); await until(/أحمد أيمن عويس/); await tap(/أحمد أيمن عويس/); await until(/تعديل/);
+  const got = await page.evaluate(() => [...document.querySelectorAll('select')].map((s) => [s.options.length, s.selectedOptions[0]?.text]));
+  assert.deepEqual(got, [[8, 'عامل (employee)'], [26, 'PRD-6-PK · عامل تعبئة'], [3, 'ويفر'], [10, 'الروبي (BUS-RUBI)']]);
+});
+
 test('no page ever threw', async () => { for (const p of ['/gate/', '/gate/?sim=1', '/admin/']) { await open(p); await pause(300); } });

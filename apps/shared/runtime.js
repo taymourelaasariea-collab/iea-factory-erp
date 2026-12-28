@@ -7,6 +7,8 @@
  *
  * Template syntax: {{ path }} holes in text and attributes, <sc-if value>,
  * <sc-for list as>, on* event handlers and ref.
+ * Inside <select>, repeat with <option sc-each="{{ list }}" sc-as="item"> instead: older
+ * browsers drop unknown tags such as <sc-for> there, which leaves one blank option.
  * Holes are dotted lookups and literals only, never expressions.
  */
 (function () {
@@ -89,6 +91,20 @@
     return React.createElement.apply(null, [React.Fragment, key == null ? null : { key: key }].concat(children));
   }
 
+  // Render once per list item, with the item in scope under the name `as`.
+  function repeat(listSrc, as, render) {
+    var list = compileText(listSrc || '');
+    as = as || 'item';
+    return function (s) {
+      return fragment((list(s) || []).map(function (item, i) {
+        var inner = Object.create(s);
+        inner[as] = item;
+        inner.$index = i;
+        return fragment(render(inner), i);
+      }));
+    };
+  }
+
   function compileNode(node) {
     if (node.nodeType === 3) {
       var raw = node.nodeValue;
@@ -107,24 +123,14 @@
       var cond = compileText(node.getAttribute('value') || '');
       return function (s) { return cond(s) ? fragment(kids(s)) : null; };
     }
-    if (tag === 'sc-for') {
-      var list = compileText(node.getAttribute('list') || ''), as = node.getAttribute('as') || 'item';
-      return function (s) {
-        return fragment((list(s) || []).map(function (item, i) {
-          var inner = Object.create(s);
-          inner[as] = item;
-          inner.$index = i;
-          return fragment(kids(inner), i);
-        }));
-      };
-    }
+    if (tag === 'sc-for') return repeat(node.getAttribute('list'), node.getAttribute('as'), kids);
 
     var isSvg = node.namespaceURI === 'http://www.w3.org/2000/svg';
     var attrs = Array.prototype.map.call(node.attributes, function (a) {
       return { name: attrName(a.name, isSvg), value: a.value === '' ? function () { return ''; } : compileText(a.value) };
-    }).filter(function (a) { return a.name.indexOf('hint-') !== 0; });
+    }).filter(function (a) { return !/^(hint|sc)-/.test(a.name); });
     var BOOL = { disabled: 1, checked: 1, readOnly: 1, autoFocus: 1, hidden: 1, required: 1, selected: 1, multiple: 1 };
-    return function (s) {
+    var element = function (s) {
       var props = {};
       attrs.forEach(function (a) {
         var v = a.value(s);
@@ -135,6 +141,8 @@
       if ('value' in props && !props.onChange && /^(input|textarea|select)$/.test(tag)) props.readOnly = true;
       return React.createElement.apply(null, [tag, props].concat(kids(s)));
     };
+    if (!node.hasAttribute('sc-each')) return element;
+    return repeat(node.getAttribute('sc-each'), node.getAttribute('sc-as'), function (s) { return [element(s)]; });
   }
 
   var template = null;

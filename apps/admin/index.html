@@ -418,36 +418,28 @@
             <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
               <span>النوع</span>
               <select value="{{ personKind }}" onChange="{{ personKindChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
-                <sc-for list="{{ kindOpts }}" as="o" hint-placeholder-count="8">
-                  <option value="{{ o.value }}">{{ o.label }}</option>
-                </sc-for>
+                <option sc-each="{{ kindOpts }}" sc-as="o" value="{{ o.value }}">{{ o.label }}</option>
               </select>
             </label>
 
             <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
               <span>الدور</span>
               <select value="{{ personRole }}" onChange="{{ personRoleChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
-                <sc-for list="{{ roleOpts }}" as="o" hint-placeholder-count="10">
-                  <option value="{{ o.value }}">{{ o.label }}</option>
-                </sc-for>
+                <option sc-each="{{ roleOpts }}" sc-as="o" value="{{ o.value }}">{{ o.label }}</option>
               </select>
             </label>
 
             <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
               <span>الوردية</span>
               <select value="{{ personShift }}" onChange="{{ personShiftChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
-                <sc-for list="{{ shiftOpts }}" as="o" hint-placeholder-count="3">
-                  <option value="{{ o.value }}">{{ o.label }}</option>
-                </sc-for>
+                <option sc-each="{{ shiftOpts }}" sc-as="o" value="{{ o.value }}">{{ o.label }}</option>
               </select>
             </label>
 
             <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
               <span>العربية</span>
               <select value="{{ personBus }}" onChange="{{ personBusChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
-                <sc-for list="{{ busOpts }}" as="o" hint-placeholder-count="8">
-                  <option value="{{ o.value }}">{{ o.label }}</option>
-                </sc-for>
+                <option sc-each="{{ busOpts }}" sc-as="o" value="{{ o.value }}">{{ o.label }}</option>
               </select>
             </label>
 
@@ -545,9 +537,7 @@
             <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
               <span>الوردية</span>
               <select value="{{ busShift }}" onChange="{{ busShiftChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
-                <sc-for list="{{ shiftOpts }}" as="o" hint-placeholder-count="3">
-                  <option value="{{ o.value }}">{{ o.label }}</option>
-                </sc-for>
+                <option sc-each="{{ shiftOpts }}" sc-as="o" value="{{ o.value }}">{{ o.label }}</option>
               </select>
             </label>
 
@@ -569,9 +559,7 @@
             <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F5E58">
               <span>حالة الكشف</span>
               <select value="{{ busRoster }}" onChange="{{ busRosterChange }}" style="min-height: 44px; padding: 0 10px; border: 1px solid #D9D7D0; border-radius: 10px; background: #FFFFFF; font-size: 14px">
-                <sc-for list="{{ rosterOpts }}" as="o" hint-placeholder-count="2">
-                  <option value="{{ o.value }}">{{ o.label }}</option>
-                </sc-for>
+                <option sc-each="{{ rosterOpts }}" sc-as="o" value="{{ o.value }}">{{ o.label }}</option>
               </select>
             </label>
 
