@@ -212,9 +212,56 @@ test('vehicle: known truck in, refresh, out needs its load', async () => {
   at('2027-01-10T10:00+02:00'); await gate(); await tap(/^عربية نقل/);
   await tap(/^مطاحن مصر الوسطى/); await tap(/ن ص ر 4821/); await tap(/^سجّل دخول|^سجل دخول/); await pause(300);
   assert.equal(events('EVT-VEH-IN')[0].payload.plate, 'ن ص ر 4821');
-  await reload(); await until(/عربية نقل أو تريلا\s+جوه: 1/); await tap(/^عربية نقل/); await tap(/^جوه دلوقتي/); await tap(/خرج|خروج/, 0); await pause(100);
+  await reload(); await until(/عربية نقل أو تريلا\s+جوه: 1/); await tap(/^عربية نقل/); await tap(/^جوه دلوقتي/); await tap(/^خروج$/, 1); await pause(100);
   await tap(/^فاضية$/); await tap(/تأكيد|سجّل خروج|خرجت/); await pause(300);
   assert.equal(events('EVT-VEH-OUT')[0].payload.load, 'فاضية'); await reload(); await until(/عربية نقل أو تريلا\s+جوه: 0/);
+});
+
+const truckIn = async ({ co = 'المصنع', kind = 'عربية الشركة', plate = 'س 1', gateName } = {}) => {
+  await tap(/^عربية نقل/); await type('#vhco', co); await tap(new RegExp('^' + kind + '$')); await type('#vplate', plate);
+  if (gateName) await tap(new RegExp('^' + gateName + '$'));
+  await type('#vdrv', 'علي'); await tap(/اتأكد من رقم اللوحة/); await tap(/^سجّل دخول العربية/); await pause(300);
+};
+const goHome = async () => { await tap(/^الرئيسية$/); await pause(100); };
+
+test('vehicle: a truck that stays overnight can still be checked out', async () => {
+  at('2027-01-10T22:00+02:00'); await gate(); await truckIn();
+  at('2027-01-11T05:00+02:00'); await reload(); await until(/عربية نقل أو تريلا\s+جوه: 1/);
+  await tap(/^عربية نقل/); await tap(/^جوه دلوقتي/); await until(/جوه من 7 س/); await tap(/^خروج$/, 1); await pause(300);
+  assert.equal(events('EVT-VEH-OUT')[0].payload.duration_min, 420);
+  await reload(); await until(/عربية نقل أو تريلا\s+جوه: 0/);
+});
+test('vehicle: the same plate cannot be entered twice, whatever the spaces', async () => {
+  at('2027-01-10T10:00+02:00'); await gate(); await truckIn({ plate: 'س ص 12' }); await goHome(); await truckIn({ plate: 'سص12' });
+  await until(/متسجلة جوه من/); assert.equal(events('EVT-VEH-IN').length, 1);
+});
+test('vehicle: renaming a type in admin keeps the permit check', async () => {
+  f.db.vehicle_kinds.find((k) => k.code === 'FG_OUT').name_ar = 'تحميل بضاعة';
+  at('2027-01-10T10:00+02:00'); await gate(); await truckIn({ kind: 'تحميل بضاعة' });
+  await tap(/^جوه دلوقتي/); await tap(/^خروج$/, 1); await tap(/^تأكيد الخروج$/); await until(/اكتب رقم إذن الخروج/);
+  assert.equal(events('EVT-VEH-OUT').length, 0);
+});
+test('vehicle: a gate removed or added in admin keeps its name on the truck', async () => {
+  f.db.gates.push({ code: 'GATE-T3', name_ar: 'بوابة العربيات 3', sort_order: 3, deleted_at: null });
+  at('2027-01-10T10:00+02:00'); await gate(); await truckIn({ gateName: 'بوابة العربيات 3' });
+  f.db.gates.find((g) => g.code === 'GATE-T3').deleted_at = 'x';
+  await reload(); await tap(/^عربية نقل/); await tap(/^جوه دلوقتي/); await until(/بوابة العربيات 3/);
+});
+test('vehicle: another phone\'s truck appears, and an entry can still be undone after that', async () => {
+  at('2027-01-10T10:00+02:00'); await gate(); await truckIn();
+  f.db.events.push({ id: 9001, code: 'EVT-VEH-IN', at_server: new Date(f.now()).toISOString(), cancels_event_id: null, payload: { plate: 'ب 2', kind: 'أخرى', company: 'x', driver: 'y', gate_name_ar: 'بوابة العربيات 1' }, narrative_ar: 'x' });
+  await pause(15500); await goHome(); await until(/عربية نقل أو تريلا\s+جوه: 2/);
+  await tap(/سجل الوردية|^سجل/); await tap(/إلغاء|الغي/); await pause(300);
+  assert.equal(events('EVT-CANCEL').length, 1); await goHome(); await until(/عربية نقل أو تريلا\s+جوه: 1/);
+});
+test('vehicle: a failed truck-book save is reported', async () => {
+  at('2027-01-10T10:00+02:00'); await gate(); f.ctl.fail = (c) => c.name === 'vehicle_book' && c.method === 'POST';
+  await truckIn(); await until(/ما اتحفظتش للمرة الجاية/); assert.equal(events('EVT-VEH-IN').length, 1);
+});
+test('admin: the status tab lists the trucks inside', async () => {
+  at('2027-01-10T10:00+02:00');
+  f.db.events.push({ id: 9001, code: 'EVT-VEH-IN', at_server: '2027-01-09T20:00:00Z', cancels_event_id: null, payload: { plate: 'ب 2', kind: 'أخرى', company: 'شركة', driver: 'سمير', gate_name_ar: 'بوابة العربيات 1' }, narrative_ar: 'x' });
+  await admin(); await until(/عربيات نقل جوه \(1\)/); await until(/ب 2/); await until(/22:00 يوم 9 يناير 2027/);
 });
 
 // ---------- log and undo ----------

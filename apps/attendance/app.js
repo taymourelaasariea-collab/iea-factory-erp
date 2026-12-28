@@ -173,7 +173,7 @@ class AttendanceDashboard extends AppRuntime.View {
         Sink.get('/rest/v1/v_areas_today?order=department_code.asc'),
         Sink.get('/rest/v1/v_absent_today?order=marked_at.desc'),
         Sink.get('/rest/v1/v_late_today?order=lateness_min.desc'),
-        Sink.get('/rest/v1/v_gate_timeline?order=at_server.desc&limit=100'),
+        Sink.get('/rest/v1/v_gate_timeline?order=at_server.desc&limit=1000'),
         Sink.get('/rest/v1/v_monthly_attendance?order=day.asc'),
         Sink.get('/rest/v1/v_on_break_now'),
         Sink.get('/rest/v1/v_month_kpis').then(r => (r && r[0]) || null),

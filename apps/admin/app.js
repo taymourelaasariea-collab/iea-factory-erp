@@ -216,6 +216,7 @@ class AdminApp extends AppRuntime.View {
       // Status tab state
       statusLoading: false, statusError: null,
       statusRows: [],
+      statusVehicles: [],
       statusFilter: 'all',
       statusPeopleById: {},
       statusDrawer: null,
@@ -732,10 +733,11 @@ class AdminApp extends AppRuntime.View {
     Promise.all([
       Sink.get('/rest/v1/current_worker_status?select=id,code,name_ar,job_ar,kind,bus_name_ar,bus_code,status,since&order=name_ar.asc'),
       Sink.get('/rest/v1/people?select=id,code,name_ar,job_ar,kind,role_code,shift,bus_id,phone,stopped_at,is_pending_hr,pin_hash,deleted_at&deleted_at=is.null&order=name_ar.asc'),
+      Sink.get('/rest/v1/v_vehicles_inside?order=at_server.asc'),
     ]).then(function (results) {
       var byId = {};
       (results[1] || []).forEach(function (p) { byId[p.id] = p; });
-      self.setState({ statusRows: results[0] || [], statusPeopleById: byId, statusLoading: false });
+      self.setState({ statusRows: results[0] || [], statusPeopleById: byId, statusVehicles: results[2] || [], statusLoading: false });
     }).catch(function (e) {
       self.setState({ statusLoading: false, statusError: (e && e.message) || 'فشل التحميل' });
     });
@@ -1384,6 +1386,16 @@ class AdminApp extends AppRuntime.View {
 
       // ===== Status tab bindings =====
       statusLoading: s.statusLoading,
+      vehCount: (s.statusVehicles || []).length,
+      vehNone: !s.statusLoading && !(s.statusVehicles || []).length,
+      vehRows: (s.statusVehicles || []).map(function (v) {
+        return {
+          plate: v.plate,
+          kind: v.kind + (v.material ? ' · ' + v.material : ''),
+          sub: [v.company, v.gate_name_ar, v.driver ? 'السواق ' + v.driver : ''].filter(Boolean).join(' · '),
+          since: cairoTime(v.at_server) + (cairoDay(v.at_server) === cairoToday() ? '' : ' يوم ' + formatCairoDayHeader(cairoDay(v.at_server))),
+        };
+      }),
       statusError: s.statusError || '',
       refreshStatus: function () { self.loadStatus(); },
       statusChips: (function () {

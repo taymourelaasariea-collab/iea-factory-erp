@@ -84,6 +84,21 @@
         </sc-if>
 
         <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 0">
+          <h2 style="margin: 0 0 6px; font-size: 15px; font-weight: 700">عربيات نقل جوه ({{ vehCount }})</h2>
+          <sc-if value="{{ vehNone }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size: 13px; color: #9A9890">مفيش عربيات نقل جوه دلوقتي.</div>
+          </sc-if>
+          <sc-for list="{{ vehRows }}" as="v" hint-placeholder-count="2">
+            <div style="border-top: 1px solid #EFEDE7; padding: 10px 0; display: flex; flex-direction: column; gap: 2px">
+              <strong style="font-size: 14px">{{ v.plate }}</strong>
+              <div style="font-size: 12px; color: #5F5E58">{{ v.kind }}</div>
+              <div style="font-size: 12px; color: #5F5E58">{{ v.sub }}</div>
+              <div style="font-size: 11px; color: #9A9890">من الساعة {{ v.since }}</div>
+            </div>
+          </sc-for>
+        </section>
+
+        <section class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 0">
           <sc-if value="{{ statusLoading }}" hint-placeholder-val="{{ false }}">
             <div style="text-align: center; padding: 20px; color: #9A9890; font-size: 13px">بيتحمّل…</div>
           </sc-if>

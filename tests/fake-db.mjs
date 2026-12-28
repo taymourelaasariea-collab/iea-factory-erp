@@ -38,6 +38,13 @@ export async function startFakeDb() {
   const isCancelled = (e) => db.events.some((c) => c.cancels_event_id === e.id);
   const today = () => db.events.filter((e) => cairoDay(Date.parse(e.at_server)) === cairoDay(now()));
   const views = {
+    v_vehicles_inside: () => {
+      const last = {};
+      db.events.filter((e) => ['EVT-VEH-IN', 'EVT-VEH-OUT'].includes(e.code) && !isCancelled(e))
+        .sort((a, b) => Date.parse(a.at_server) - Date.parse(b.at_server) || a.id - b.id)
+        .forEach((e) => { last[e.payload.plate.replace(/\s+/g, '')] = e; });
+      return Object.values(last).filter((e) => e.code === 'EVT-VEH-IN').map((e) => ({ event_id: e.id, at_server: e.at_server, ...e.payload }));
+    },
     v_events_today: () => today().filter((e) => e.code !== 'EVT-CANCEL' && !isCancelled(e))
       .map((e) => ({ ...e, by_person_name: people.find((p) => p.id === e.by_person_id)?.name_ar })),
     current_worker_status: () => db.people.filter((p) => !['guard', 'agency'].includes(p.kind) && !p.deleted_at).map((p) => {

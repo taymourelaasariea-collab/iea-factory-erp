@@ -171,6 +171,7 @@ function buildRefDataFromDb(data) {
   });
   V_ORGS   = (data.visit_orgs     || []).map(function (r) { return r.name_ar; });
   VH_KINDS = (data.vehicle_kinds  || []).map(function (r) { return r.name_ar; });
+  (data.vehicle_kinds || []).forEach(function (r) { VH_KIND_CODE[r.name_ar] = r.code; VH_KIND_NAME[r.code] = r.name_ar; });
   VH_MATS  = (data.material_kinds || []).map(function (r) { return r.name_ar; });
   GATES    = (data.gates          || []).map(function (r) { return { name: r.name_ar, code: r.code }; });
   var enumBy = function (cat) {
@@ -359,6 +360,34 @@ var V_HOSTS = ['المدير العام', 'م. أحمد قطب (الإنتاج)'
 var VH_KINDS = [];
 var VH_MATS = [];
 var GATES = [];
+// Truck types are matched by code, so a manager can rename them in the admin app without
+// switching off the permit and material checks. The names here are the original ones, for
+// rows saved before the code was stored.
+var VH_KIND_CODE = { 'توريد خامة': 'RAW_IN', 'تحميل منتج تام': 'FG_OUT' }, VH_KIND_NAME = {};
+function kindCode(name) { return VH_KIND_CODE[name] || ''; }
+function kindNow(name) { return VH_KIND_NAME[kindCode(name)] || (VH_KINDS.indexOf(name) >= 0 ? name : ''); }
+function plateKey(p) { return String(p || '').replace(/\s+/g, ''); }
+// A truck keeps its real entry time (atMs), so its stay is right even past midnight.
+function vehMins(v) { return Math.max(0, Math.round((nowMs() - v.atMs) / 60000)); }
+function vehSince(v) {
+  var d = new Date(v.atMs), today = dayKey(new Date(nowMs())) === dayKey(d);
+  return hm(nowMin() - vehMins(v)) + (today ? '' : ' يوم ' + d.getDate() + '/' + (d.getMonth() + 1));
+}
+function vehFromRow(r) {
+  return { plate: r.plate, kind: r.kind, kindCode: r.kind_code || kindCode(r.kind), mat: r.material, sup: r.company, gateName: r.gate_name_ar || '', driver: r.driver, atMs: Date.parse(r.at_server), out: null };
+}
+// Bring this phone's truck list in line with the server's. Trucks this phone already has are
+// left untouched, because undo compares them with the copy it saved.
+function mergeVehicles(local, rows, log) {
+  var recent = function (ms) { return nowMs() - ms < 60000; }, onServer = {};
+  rows.forEach(function (r) { onServer[plateKey(r.plate)] = true; });
+  var unsaved = function (v) { return log.some(function (l) { return l.sendErr && !l.undone && l.meta && l.meta.code === 'EVT-VEH-IN' && plateKey(l.meta.payload.plate) === plateKey(v.plate); }); };
+  var kept = local.filter(function (v) { return v.out != null || onServer[plateKey(v.plate)] || recent(v.atMs) || unsaved(v); });
+  var added = rows.filter(function (r) {
+    return !kept.some(function (v) { return plateKey(v.plate) === plateKey(r.plate) && (v.out == null || recent(v.outMs)); });
+  }).map(vehFromRow);
+  return added.length || kept.length !== local.length ? kept.concat(added) : local;
+}
 // أي عربية بتدخل من أي بوابة من الاتنين (الافتراضي بوابة 1 وفرد الأمن يغيرها)
 function defGate(kind) { return 0; }
 
@@ -643,7 +672,7 @@ class GateApp extends AppRuntime.View {
     return {
       P: P, B: B, log: log.sort(function (a, b) { return b.m - a.m; }),
       agToday: [{ name: 'تامر إبراهيم موسى', role: 'إنتاج', arr: now - 9, out: null }, { name: 'محمد سعد صفتي', role: 'إنتاج', arr: now - 9, out: null }, { name: 'حليمة علي إدريس', role: 'نظافة', arr: now - 8, out: null }],
-      vehicles: [{ plate: 'ن ص ر 4821', kind: 'توريد خامة', mat: 'دقيق', sup: 'مطاحن مصر الوسطى', gate: 0, driver: 'سعيد', at: now - 25, out: null }],
+      vehicles: [{ plate: 'ن ص ر 4821', kind: 'توريد خامة', mat: 'دقيق', sup: 'مطاحن مصر الوسطى', gateName: 'بوابة العربيات 1', kindCode: 'RAW_IN', driver: 'سعيد', atMs: nowMs() - 25 * 60000, out: null }],
       expected: [{ name: 'مندوب مورد السكر', company: 'شركة السكر والتقطير', org: 'مورد', host: 'أحمد فاروق (المشتريات)', at: now + 80, done: false }]
     };
   }
@@ -653,6 +682,8 @@ class GateApp extends AppRuntime.View {
     var self = this;
     this.today = dayKey();
     this.timer = setInterval(function () { self.checkSessionExpiry(); self.checkNewDay(); self.forceUpdate(); }, 10000);
+    // Another phone may record a truck too, so keep this list in step with the server.
+    this.vehTimer = setInterval(function () { if (self.state.screen !== 'login' && self.state.rosterReady) self.loadVehicles(); }, 15000);
     // In-memory Supabase lookup tables, populated after login by loadMaps().
     // Keys are name_ar; values are rows from people / buses with { id, code, name_ar }.
     this.peopleByName = {};
@@ -713,7 +744,7 @@ class GateApp extends AppRuntime.View {
         Sink.get('/rest/v1/agency_roles?select=code,name_ar&deleted_at=is.null&order=sort_order.asc'),
         Sink.get('/rest/v1/agency_workers?select=name_ar,role'),
         Sink.get('/rest/v1/visitor_book?select=name_ar,company,kind,last_host'),
-        Sink.get('/rest/v1/vehicle_book?select=plate,company,kind,material,drivers'),
+        Sink.get('/rest/v1/vehicle_book?select=plate,company,kind,material,drivers&deleted_at=is.null'),
         Sink.get('/rest/v1/visit_orgs?select=code,name_ar&deleted_at=is.null&order=sort_order.asc'),
         Sink.get('/rest/v1/vehicle_kinds?select=code,name_ar&deleted_at=is.null&order=sort_order.asc'),
         Sink.get('/rest/v1/material_kinds?select=code,name_ar&deleted_at=is.null&order=sort_order.asc'),
@@ -771,6 +802,7 @@ class GateApp extends AppRuntime.View {
   }
   componentWillUnmount() {
     clearInterval(this.timer);
+    clearInterval(this.vehTimer);
     if (this.sinkOff) this.sinkOff();
   }
   setNetStatus(st) {
@@ -815,6 +847,7 @@ class GateApp extends AppRuntime.View {
     if (SIM) return;  // simulation keeps its own demo data
     if (typeof Sink === 'undefined' || !Sink.get) { console.log('[hydrateState] Sink not ready'); return; }
     this.loadLeaves();
+    this.loadVehicles(true);
     try {
       var events = await Sink.get('/rest/v1/v_events_today?order=at_server.asc');
       if (!Array.isArray(events)) events = [];
@@ -825,7 +858,7 @@ class GateApp extends AppRuntime.View {
       var P = WORKERS.map(function (w) { return { st: 'out', arr: null, absent: false, stopped: w.stopped }; });
       var agToday = [];
       var visitors = [];
-      var vehicles = [], rollCall = {};
+      var rollCall = {};
 
       // Build name → index lookups (match by name_ar from payloads)
       var busIdxByName = {};
@@ -926,16 +959,7 @@ class GateApp extends AppRuntime.View {
               if (idx >= 0) visitors[idx].out = p.out_min;
             })();
             break;
-          case 'EVT-VEH-IN':
-            vehicles.push({ plate: p.plate, kind: p.kind, mat: p.material, sup: p.company, gate: p.gate_code === 'GATE-T2' ? 1 : 0, driver: p.driver, at: p.in_min, out: null });
-            break;
-          case 'EVT-VEH-OUT':
-            (function () {
-              var idx = -1;
-              for (var j = vehicles.length - 1; j >= 0; j--) { if (vehicles[j].plate === p.plate && vehicles[j].out == null) { idx = j; break; } }
-              if (idx >= 0) vehicles[idx].out = p.out_min;
-            })();
-            break;
+          // Trucks are not replayed here: they can stay overnight, see loadVehicles().
         }
       }
 
@@ -955,14 +979,30 @@ class GateApp extends AppRuntime.View {
           serverId: ev.id, fromDb: ms > cancelMs && ev.code !== 'EVT-HR-HIRE' && ev.code !== 'EVT-SEC-SUB' };
       }).reverse().slice(0, LOG_MAX);
 
-      this.setState({ B: B, P: P, agToday: agToday, visitors: visitors, vehicles: vehicles, log: fromDb, lastId: null });
+      this.setState({ B: B, P: P, agToday: agToday, visitors: visitors, log: fromDb, lastId: null });
       console.log('[hydrateState] done · buses_arrived:', B.filter(function (b) { return b.arr != null; }).length,
                   '· workers_in:', P.filter(function (pp) { return pp.st === 'in'; }).length,
-                  '· visitors_in:', visitors.filter(function (v) { return v.out == null; }).length,
-                  '· vehicles_in:', vehicles.filter(function (v) { return v.out == null; }).length);
+                  '· visitors_in:', visitors.filter(function (v) { return v.out == null; }).length);
     } catch (err) {
       console.warn('[hydrateState] failed:', err && err.message);
       this.setState({ toast: 'فشل تحميل بيانات اليوم من السيرفر · حدّث الصفحة أو راجع النت' });
+    }
+  }
+  // Trucks still inside, whatever day they came in. fresh = drop what this phone has and
+  // take the server's list (login, or after an undo); otherwise merge the two.
+  async loadVehicles(fresh) {
+    if (SIM || typeof Sink === 'undefined' || !Sink.get) return;
+    try {
+      var rows = await Sink.get('/rest/v1/v_vehicles_inside?order=at_server.asc');
+      if (!Array.isArray(rows)) rows = [];
+      this.setState(function (prev) {
+        if (fresh) return { vehicles: rows.map(vehFromRow), exitIdx: -1 };
+        if (prev.exitIdx >= 0) return null;  // an exit form is open and points into the list
+        return { vehicles: mergeVehicles(prev.vehicles, rows, prev.log) };
+      });
+    } catch (err) {
+      console.warn('[loadVehicles] failed:', err && err.message);
+      if (fresh) this.setState({ toast: 'فشل تحميل العربيات اللي جوه من السيرفر · حدّث الصفحة أو راجع النت' });
     }
   }
   // Every leave request ever sent (the balance needs them all), minus the undone ones.
@@ -1522,12 +1562,12 @@ class GateApp extends AppRuntime.View {
     var vehIn = s.vehicles.map(function (v, i) { return { v: v, i: i }; }).filter(function (o) { return o.v.out == null; });
     var vehInside = vehIn.map(function (o) {
       var v = o.v;
-      return { plate: v.plate, kind: v.kind + (v.mat ? ' · ' + v.mat : '') + (v.sup ? ' · ' + v.sup : ''), sub: GATES[v.gate].name + ' · السواق ' + v.driver + ' · جوه من ' + fmtDur(now - v.at),
+      return { plate: v.plate, kind: v.kind + (v.mat ? ' · ' + v.mat : '') + (v.sup ? ' · ' + v.sup : ''), sub: (v.gateName ? v.gateName + ' · ' : '') + 'السواق ' + v.driver + ' · جوه من ' + fmtDur(vehMins(v)),
         bd: s.exitIdx === o.i ? '#0E6B63' : '#E3E1DA',
         out: function () {
-          if (v.kind === 'تحميل منتج تام' || v.kind === 'توريد خامة') { self.setState({ exitIdx: o.i, exitDoc: '', exitLoad: '', exitErr: '' }); return; }
-          var vs = s.vehicles.slice(); vs[o.i] = Object.assign({}, v, { out: now });
-          self.commit({ vehicles: vs, exitIdx: -1 }, 'عربية نقل خرجت · ' + v.plate + ' · ' + v.kind, false, { code: 'EVT-VEH-OUT', payload: { plate: v.plate, kind: v.kind, duration_min: now - v.at, out_min: now } });
+          if (v.kindCode === 'FG_OUT' || v.kindCode === 'RAW_IN') { self.setState({ exitIdx: o.i, exitDoc: '', exitLoad: '', exitErr: '' }); return; }
+          var vs = s.vehicles.slice(); vs[o.i] = Object.assign({}, v, { out: now, outMs: nowMs() });
+          self.commit({ vehicles: vs, exitIdx: -1 }, 'عربية نقل خرجت · ' + v.plate + ' · ' + v.kind, false, { code: 'EVT-VEH-OUT', payload: { plate: v.plate, kind: v.kind, kind_code: v.kindCode || null, duration_min: vehMins(v), out_min: now } });
         } };
     });
     var EX = s.exitIdx >= 0 ? s.vehicles[s.exitIdx] : null;
@@ -1567,7 +1607,7 @@ class GateApp extends AppRuntime.View {
     } else if (s.inTab === 'v') {
       inRows = visIn.map(function (v) { return { name: v.name + (v.n > 1 ? ' + ' + (v.n - 1) : ''), sub: v.org + ' · عند ' + v.host, tag: 'من ' + hm(v.at), tagFg: '#5F5E58' }; });
     } else {
-      inRows = vehIn.map(function (o) { return { name: o.v.plate, sub: o.v.kind + ' · السواق ' + o.v.driver, tag: 'من ' + hm(o.v.at), tagFg: '#5F5E58' }; });
+      inRows = vehIn.map(function (o) { return { name: o.v.plate, sub: o.v.kind + ' · السواق ' + o.v.driver, tag: 'من ' + vehSince(o.v), tagFg: '#5F5E58' }; });
     }
     var workersIn = insideW.length + agIn.length - agOut.length, outNow = toutW.length + agOut.length;
     var tabs = function (list, cur, key) { return list.map(function (t) { return Object.assign({ name: t.n, pick: function () { var o = {}; o[key] = t.k; self.setState(o); } }, sel(cur === t.k)); }); };
@@ -1949,50 +1989,56 @@ class GateApp extends AppRuntime.View {
       vhTabIn: s.vhTab === 'in', vhTabOut: s.vhTab === 'out',
       vhCoOpts: uniq(s.vhBook.map(function (b) { return b.company; })).map(function (c) { return Object.assign({ name: c, pick: function () { self.setState({ vhCo: s.vhCo === c ? '' : c }); } }, sel(s.vhCo === c)); }),
       hasVhBookRows: !!s.vhCo, vhBookRows: s.vhBook.filter(function (b) { return b.company === s.vhCo; }).map(function (b) {
-        var inside = vehIn.some(function (o) { return o.v.plate === b.plate; }), picked = s.vPlate === b.plate && s.vhKnown;
+        var inside = vehIn.some(function (o) { return plateKey(o.v.plate) === plateKey(b.plate); }), picked = s.vPlate === b.plate && s.vhKnown;
         return { plate: b.plate, sub: b.kind + (b.mat ? ' · ' + b.mat : '') + ' · السواق: ' + b.drivers.join(' أو '), act: inside ? 'جوه دلوقتي' : picked ? '✓ اتختارت' : 'اختار', fg: inside ? '#5F5E58' : '#0E6B63', bd: picked ? '#0E6B63' : '#D9D7D0',
-          pick: function () { if (inside) return; self.setState({ vPlate: b.plate, vhCompany: b.company, vKind: b.kind, vMat: b.mat, vDriver: b.drivers[0], vGate: -1, vhShot: true, vhKnown: true, vhErr: '' }); } };
+          pick: function () { if (inside) return; self.setState({ vPlate: b.plate, vhCompany: b.company, vKind: kindNow(b.kind), vMat: b.mat, vDriver: b.drivers[0] || '', vGate: -1, vhShot: true, vhKnown: true, vhErr: '' }); } };
       }),
       vhCompany: s.vhCompany, setVhCompany: function (e) { self.setState({ vhCompany: toDig(e.target.value), vhKnown: false, vhErr: '' }); }, vhCompanyBd: vhMiss(!!s.vhCompany.trim()),
       hasDrvOpts: drvOpts.length > 0, vDrvOpts: drvOpts.map(function (d) { return Object.assign({ name: d, pick: function () { self.setState({ vDriver: d, vhErr: '' }); } }, sel(s.vDriver === d)); }),
       vKindOpts: VH_KINDS.map(function (k) { return Object.assign({ name: k, pick: function () { self.setState({ vKind: k, vGate: -1, vMat: '', vhErr: '' }); } }, sel(s.vKind === k)); }),
-      isSupply: s.vKind === 'توريد خامة',
+      isSupply: kindCode(s.vKind) === 'RAW_IN',
       vMatOpts: VH_MATS.map(function (k) { return Object.assign({ name: k, pick: function () { self.setState({ vMat: k, vhErr: '' }); } }, sel(s.vMat === k)); }),
       vSup: s.vSup, setVSup: function (e) { self.setState({ vSup: toDig(e.target.value) }); },
       vPlate: s.vPlate, setVPlate: function (e) { self.setState({ vPlate: toDig(e.target.value), vhKnown: false, vhErr: '' }); }, vPlateBd: vhMiss(!!s.vPlate.trim()),
       vGateOpts: GATES.map(function (gt, i) { return Object.assign({ name: gt.name, pick: function () { self.setState({ vGate: i }); } }, sel(vGateEff === i)); }),
       vDriver: s.vDriver, setVDriver: function (e) { self.setState({ vDriver: toDig(e.target.value), vhErr: '' }); }, vDriverBd: vhMiss(!!s.vDriver.trim()),
       toggleVhShot: function () { self.setState({ vhShot: !s.vhShot, vhErr: '' }); },
-      vhShotText: s.vhKnown ? '✓ صورة العربية محفوظة من المرة اللي فاتت' : s.vhShot ? '✓ العربية واللوحة اتصوروا' : '📷 صوّر العربية واللوحة', vhShotAria: s.vhShot ? 'العربية اتصورت · صوّر تاني' : 'صوّر العربية واللوحة',
+      vhShotText: s.vhKnown ? '✓ عربية متسجلة قبل كده' : s.vhShot ? '✓ اتأكدت من رقم اللوحة' : 'اتأكد من رقم اللوحة على العربية', vhShotAria: s.vhShot ? 'اتأكدت من رقم اللوحة' : 'اتأكد من رقم اللوحة على العربية',
       vhShotBd: s.vhShot ? '#1F6A34' : (s.vhErr ? '#B42318' : '#0E6B63'), vhShotBg: s.vhShot ? '#E8F3EC' : '#F1F8F7', vhShotFg: s.vhShot ? '#1F6A34' : '#0E6B63',
       vhErr: s.vhErr,
       saveVehicle: function () {
         var need = [];
         if (!s.vhCompany.trim()) need.push('الشركة');
         if (!s.vKind) need.push('نوع العربية');
-        if (s.vKind === 'توريد خامة' && !s.vMat) need.push('جايبة إيه');
+        if (kindCode(s.vKind) === 'RAW_IN' && !s.vMat) need.push('جايبة إيه');
         if (!s.vPlate.trim()) need.push('رقم اللوحة');
         if (!s.vDriver.trim()) need.push('اسم السواق');
-        if (!s.vhShot) need.push('صورة العربية');
-        if (need.length) { self.setState({ vhErr: 'ناقص: ' + need.join('، ') }); return; }
+        if (!s.vhShot) need.push('التأكد من رقم اللوحة');
         var gi = vGateEff < 0 ? 0 : vGateEff;
-        var who = s.vKind === 'توريد خامة' ? ' · اتبلّغ أمين مخزن الخامات' : s.vKind === 'تحميل منتج تام' ? ' · اتبلّغ مخزن المنتج التام' : '';
-        var pl = s.vPlate.trim(), co = s.vhCompany.trim(), dr = s.vDriver.trim();
-        var old = s.vhBook.filter(function (b) { return b.plate === pl; })[0];
+        if (!GATES[gi]) need.push('البوابة');
+        if (need.length) { self.setState({ vhErr: 'ناقص: ' + need.join('، ') }); return; }
+        var pl = s.vPlate.trim(), co = s.vhCompany.trim(), dr = s.vDriver.trim(), kc = kindCode(s.vKind);
+        var twin = vehIn.filter(function (o) { return plateKey(o.v.plate) === plateKey(pl); })[0];
+        if (twin) { self.setState({ vhErr: 'العربية دي متسجلة جوه من ' + vehSince(twin.v) + ' · سجّل خروجها الأول من «جوه دلوقتي»' }); return; }
+        var old = s.vhBook.filter(function (b) { return plateKey(b.plate) === plateKey(pl); })[0];
+        if (old) pl = old.plate;  // same truck typed with different spaces
         var vbook = s.vhBook.filter(function (b) { return b.plate !== pl; }).concat([{ plate: pl, company: co, kind: s.vKind, mat: s.vMat, drivers: uniq([dr].concat(old ? old.drivers : [])) }]);
-        self.commit({ vehicles: s.vehicles.concat([{ plate: pl, kind: s.vKind, mat: s.vMat, sup: co, gate: gi, driver: dr, at: now, out: null }]), vhBook: vbook,
+        self.commit({ vehicles: s.vehicles.concat([{ plate: pl, kind: s.vKind, kindCode: kc, mat: s.vMat, sup: co, gateName: GATES[gi].name, driver: dr, atMs: nowMs(), out: null }]), vhBook: vbook,
           vKind: '', vMat: '', vSup: '', vPlate: '', vGate: -1, vDriver: '', vhShot: false, vhErr: '', vhCompany: '', vhKnown: false },
-          'عربية نقل دخلت · ' + pl + ' · ' + co + ' · ' + s.vKind + (s.vMat ? ' ' + s.vMat : '') + ' · ' + GATES[gi].name + who, false, { code: 'EVT-VEH-IN', payload: { plate: pl, company: co, kind: s.vKind, material: s.vMat || null, gate_code: GATES[gi].code, gate_name_ar: GATES[gi].name, driver: dr, in_min: now } });
+          'عربية نقل دخلت · ' + pl + ' · ' + co + ' · ' + s.vKind + (s.vMat ? ' ' + s.vMat : '') + ' · ' + GATES[gi].name, false, { code: 'EVT-VEH-IN', payload: { plate: pl, company: co, kind: s.vKind, kind_code: kc || null, material: s.vMat || null, gate_code: GATES[gi].code, gate_name_ar: GATES[gi].name, driver: dr, in_min: now } });
         self.scrollTop();
         // Mirror the vehicle book to Supabase. Merge drivers list (old + new).
         if (typeof Sink !== 'undefined') {
           var mergedDrivers = uniq([dr].concat(old ? old.drivers : []));
-          Sink.upsert('vehicle_book', { plate: pl, company: co, kind: s.vKind, material: s.vMat || null, drivers: mergedDrivers }, 'plate')
-            .catch(function (e) { console.warn('vehicle_book upsert failed:', e && e.message); });
+          Sink.upsert('vehicle_book', { plate: pl, company: co, kind: s.vKind, material: s.vMat || null, drivers: mergedDrivers, deleted_at: null }, 'plate')
+            .catch(function (e) {
+              console.warn('vehicle_book upsert failed:', e && e.message);
+              self.setState({ toast: '⚠ بيانات العربية ما اتحفظتش للمرة الجاية · هتتكتب تاني لما تيجي' });
+            });
         }
       },
       noVehInside: vehInside.length === 0, vehInside: vehInside,
-      exitOpen: !!EX, exitPlate: EX ? EX.plate : '', exitNeedDoc: !!EX && EX.kind === 'تحميل منتج تام', exitNeedLoad: !!EX && EX.kind === 'توريد خامة',
+      exitOpen: !!EX, exitPlate: EX ? EX.plate : '', exitNeedDoc: !!EX && EX.kindCode === 'FG_OUT', exitNeedLoad: !!EX && EX.kindCode === 'RAW_IN',
       exitDoc: s.exitDoc, setExitDoc: function (e) { self.setState({ exitDoc: toDig(e.target.value).replace(/[^0-9]/g, ''), exitErr: '' }); },
       exitDocBd: s.exitErr && !s.exitDoc ? '#B42318' : '#D9D7D0',
       exitLoadOpts: ['فاضية', 'راجعة بحمولة (مرتجع)'].map(function (k) { return Object.assign({ name: k, pick: function () { self.setState({ exitLoad: k, exitErr: '' }); } }, sel(s.exitLoad === k)); }),
@@ -2000,11 +2046,11 @@ class GateApp extends AppRuntime.View {
       cancelExit: function () { self.setState({ exitIdx: -1, exitErr: '' }); },
       confirmExit: function () {
         if (!EX) return;
-        if (EX.kind === 'تحميل منتج تام' && !s.exitDoc) { self.setState({ exitErr: 'اكتب رقم إذن الخروج الأول' }); return; }
-        if (EX.kind === 'توريد خامة' && !s.exitLoad) { self.setState({ exitErr: 'اختار العربية خارجة فاضية ولا بحمولة' }); return; }
-        var vs = s.vehicles.slice(); vs[s.exitIdx] = Object.assign({}, EX, { out: now });
-        var extra = EX.kind === 'تحميل منتج تام' ? ' · إذن خروج رقم ' + s.exitDoc : ' · ' + s.exitLoad + (s.exitLoad.indexOf('مرتجع') >= 0 ? ' · اتبلّغ مدير المخازن' : '');
-        self.commit({ vehicles: vs, exitIdx: -1, exitDoc: '', exitLoad: '', exitErr: '' }, 'عربية نقل خرجت · ' + EX.plate + ' · ' + EX.kind + extra + ' · فضلت جوه ' + fmtDur(now - EX.at), false, { code: 'EVT-VEH-OUT', payload: { plate: EX.plate, kind: EX.kind, permit_no: EX.kind === 'تحميل منتج تام' ? s.exitDoc : null, load: EX.kind === 'توريد خامة' ? s.exitLoad : null, duration_min: now - EX.at, out_min: now } });
+        if (EX.kindCode === 'FG_OUT' && !s.exitDoc) { self.setState({ exitErr: 'اكتب رقم إذن الخروج الأول' }); return; }
+        if (EX.kindCode === 'RAW_IN' && !s.exitLoad) { self.setState({ exitErr: 'اختار العربية خارجة فاضية ولا بحمولة' }); return; }
+        var vs = s.vehicles.slice(); vs[s.exitIdx] = Object.assign({}, EX, { out: now, outMs: nowMs() });
+        var extra = EX.kindCode === 'FG_OUT' ? ' · إذن خروج رقم ' + s.exitDoc : ' · ' + s.exitLoad;
+        self.commit({ vehicles: vs, exitIdx: -1, exitDoc: '', exitLoad: '', exitErr: '' }, 'عربية نقل خرجت · ' + EX.plate + ' · ' + EX.kind + extra + ' · فضلت جوه ' + fmtDur(vehMins(EX)), false, { code: 'EVT-VEH-OUT', payload: { plate: EX.plate, kind: EX.kind, kind_code: EX.kindCode || null, permit_no: EX.kindCode === 'FG_OUT' ? s.exitDoc : null, load: EX.kindCode === 'RAW_IN' ? s.exitLoad : null, duration_min: vehMins(EX), out_min: now } });
       },
 
       lateTabs: tabs([{ k: 'b', n: 'عربيات (' + lateBuses.length + ')' }, { k: 'a', n: 'غياب (' + absRows.length + ')' }, { k: 'l', n: 'تأخير (' + lateRows.length + ')' }], s.lateTab, 'lateTab'),
