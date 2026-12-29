@@ -94,7 +94,7 @@
 </div>
 </sc-if>
 <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
-  <div role="status" style="margin: 10px 16px 0; background: #1B1B18; color: #FFFFFF; border-radius: 14px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 15px">
+  <div role="status" style="margin: 10px 16px 0; background: {{toastBg}}; color: #FFFFFF; border-radius: 14px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 15px">
     <span>{{toast}}</span>
     <sc-if value="{{canUndo}}" hint-placeholder-val="{{ false }}">
       <button type="button" onClick="{{undo}}" style="height: 40px; padding: 0 14px; border-radius: 10px; border: none; background: #FFFFFF; color: #1B1B18; font-size: 15px; font-weight: 700">إلغاء</button>

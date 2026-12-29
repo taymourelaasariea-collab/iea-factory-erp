@@ -85,6 +85,7 @@ export async function startFakeDb() {
     },
     app_logout: (_, token) => { db.app_sessions = db.app_sessions.filter((s) => s.token !== token); return { ok: true }; },
     app_extend: () => ({ ok: true }),
+    app_current_role: (_, token) => db.app_sessions.find((s) => s.token === token && Date.parse(s.expires_at) > now())?.app_role ?? null,
     guard_add_worker: ({ p_payload }) => { const p = { id: uid(), code: 'NEW-' + n, deleted_at: null, is_pending_hr: true, ...p_payload }; people.push(p); db.bus_riders.push({ bus_id: p.bus_id, person_id: p.id, since: cairoDay(now()), until: null }); return { ok: true, id: p.id, code: p.code }; },
   };
 

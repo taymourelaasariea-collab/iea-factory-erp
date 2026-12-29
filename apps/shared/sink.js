@@ -202,6 +202,23 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Public: does the server still accept this device's session? It can end early (signed
+  // out elsewhere, or the test-data reset), and every save is refused from then on.
+  // Resolves true / false. Rejects when the server could not be asked.
+  // ---------------------------------------------------------------------------
+  function sessionAlive() {
+    var token = SESSION && SESSION.token;
+    if (!token) return Promise.resolve(false);
+    return tryOnce('/rest/v1/rpc/app_current_role', {}, 'POST', token).then(function (role) { return !!role; });
+  }
+
+  // Resolves once every write already on its way has been saved or refused.
+  function idle() {
+    if (!pendingWrites.length) return Promise.resolve();
+    return Promise.all(pendingWrites.map(function (p) { return p.catch(function () {}); })).then(idle);
+  }
+
+  // ---------------------------------------------------------------------------
   // Public: validate_pin RPC
   // Returns the sink-shaped session: { ok, sessionId, personId, nameAr, isSubstitute }
   // On success, caller should call setSession(result) to persist it.
@@ -464,6 +481,8 @@
     clearSession: clearSession,
     signOut: signOut,
     currentSession: currentSession,
+    sessionAlive: sessionAlive,
+    idle: idle,
     log: log,
     upsert: upsert,
     insert: insert,

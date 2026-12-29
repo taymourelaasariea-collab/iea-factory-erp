@@ -692,7 +692,10 @@ class GateApp extends AppRuntime.View {
     this.today = dayKey();
     this.timer = setInterval(function () { self.checkSessionExpiry(); self.checkNewDay(); self.forceUpdate(); }, 10000);
     // Another phone may record a truck too, so keep this list in step with the server.
-    this.vehTimer = setInterval(function () { if (self.state.screen !== 'login' && self.state.rosterReady) self.loadVehicles(); }, 15000);
+    this.vehTimer = setInterval(function () { if (self.state.screen !== 'login' && self.state.rosterReady) { self.loadVehicles(); self.checkSession(); } }, 15000);
+    // Timers sleep while the phone is locked, so also check when the screen comes back.
+    this.onVisible = function () { if (!document.hidden) self.checkSession(); };
+    document.addEventListener('visibilitychange', this.onVisible);
     // In-memory Supabase lookup tables, populated after login by loadMaps().
     // Keys are name_ar; values are rows from people / buses with { id, code, name_ar }.
     this.peopleByName = {};
@@ -711,7 +714,8 @@ class GateApp extends AppRuntime.View {
       var ui = guardIndexFor(sess);
       if (ui >= 0) {
         self.loadDay();
-        self.setState({ user: ui, screen: 'home' });
+        // The saved login may have been ended on the server, so check it once the screen is up.
+        self.setState({ user: ui, screen: 'home' }, function () { self.checkSession(); });
       }
     }).catch(function (e) {
       // loadRoster already set rosterError; nothing else to do here.
@@ -724,9 +728,65 @@ class GateApp extends AppRuntime.View {
   checkSessionExpiry() {
     if (this.state.screen === 'login' || typeof Sink === 'undefined' || !Sink.currentSession) return;
     var sess = Sink.currentSession();
-    if (!sess || !sessionExpired(sess)) return;
+    if (sess && sessionExpired(sess)) this.endSession();
+    else if (this.lost && this.lost.length) this.recover();  // an earlier try had no network
+  }
+  // Ask the server whether it still accepts this login. false = it does not, and the PIN
+  // screen is up; null = could not ask, or someone else signed in meanwhile.
+  async checkSession() {
+    if (SIM || this.state.screen === 'login' || typeof Sink === 'undefined' || !Sink.sessionAlive) return null;
+    var sess = Sink.currentSession(), alive;
+    try { alive = await Sink.sessionAlive(); } catch (e) { return null; }
+    if (Sink.currentSession() !== sess || this.state.screen === 'login') return null;
+    if (!alive) this.endSession();
+    return alive;
+  }
+  endSession() {
     Sink.signOut();
-    this.setState({ screen: 'login', pin: '', pinErr: 'الجلسة انتهت · اكتب رقمك تاني', toast: '' });
+    this.setState({ screen: 'login', pin: '', pinErr: this.lostText() || 'الجلسة انتهت · اكتب رقمك تاني', toast: '', askOut: '' });
+  }
+  lostText() {
+    var L = this.lost || [];
+    if (!L.length) return '';
+    return L.length === 1 ? '⚠ آخر تسجيل ماتحفظش، سجّله تاني: ' + L[0].text
+      : '⚠ ' + L.length + ' حركات ماتحفظتش، سجّلهم تاني: ' + L.slice(0, 5).map(function (x) { return x.text; }).join(' / ') + (L.length > 5 ? ' وغيرهم (كلهم في سجل الوردية)' : '');
+  }
+  // A save was refused or never arrived. Take it off the screen, so the guard sees only
+  // what is really in the database, and tell him what to record again.
+  notSaved(entryId, text, msg) {
+    if (SIM) return;
+    this.lost = this.lost || [];
+    if (this.lost.some(function (x) { return x.id === entryId; })) return;
+    var l = this.state.log.filter(function (x) { return x.id === entryId; })[0], m = l && l.meta;
+    this.lost.push({ id: entryId, m: l ? l.m : nowMin(), text: text, msg: msg, newK: m ? m.newK : null, bus: m ? m.bus : null });
+    if (this.state.screen === 'login') this.setState({ pinErr: this.lostText() });
+    else this.recover();
+  }
+  async recover() {
+    if (this.recovering) return;
+    this.recovering = true;
+    try {
+      var n, ok;
+      if (await this.checkSession() !== true) return;
+      do { n = this.commits; await Sink.idle(); ok = await this.hydrateState(); } while (ok !== false && n !== this.commits);
+      if (ok !== false) this.showLost();
+    } finally { this.recovering = false; }
+  }
+  // After the day was reloaded: keep the lost lines in the shift log, marked as not saved.
+  showLost() {
+    var L = this.lost || [];
+    if (!L.length) return;
+    var text = L.length === 1 && L[0].msg || this.lostText();
+    this.lost = [];
+    L.forEach(function (x) {
+      if (x.newK == null || !WORKERS[x.newK]) return;
+      var r = BUSES[x.bus] ? BUSES[x.bus].riders : [], j = r.indexOf(x.newK);
+      if (j >= 0) r.splice(j, 1);
+      WORKERS[x.newK].removed = true;
+    });
+    this.setState(function (prev) {
+      return { toast: text, log: L.map(function (x) { return { m: x.m, text: x.text, sent: false, sendErr: true, id: x.id, at: 0, before: null, after: null, meta: null }; }).reverse().concat(prev.log).slice(0, LOG_MAX) };
+    });
   }
 
   // Leave days are kept as an offset from today, so move them when the date changes
@@ -813,6 +873,7 @@ class GateApp extends AppRuntime.View {
   componentWillUnmount() {
     clearInterval(this.timer);
     clearInterval(this.vehTimer);
+    document.removeEventListener('visibilitychange', this.onVisible);
     if (this.sinkOff) this.sinkOff();
   }
   setNetStatus(st) {
@@ -858,6 +919,7 @@ class GateApp extends AppRuntime.View {
     this.setState({ dayState: 'load' });
     var done = await Promise.all([this.hydrateState(), this.loadMaps()]);
     this.setState({ dayState: done[0] === false ? 'err' : 'ok' });
+    if (done[0] !== false) this.showLost();
   }
 
   async hydrateState() {
@@ -1105,6 +1167,7 @@ class GateApp extends AppRuntime.View {
   // stay = keep the person's card open after saving; otherwise a save goes one level up.
   commit(patch, text, stay, meta) {
     var s = this.state, before = this.snap();
+    this.commits = (this.commits || 0) + 1;
     if (!stay && !patch.screen && s.screen === 'worker' && (s.wK >= 0 || s.wAg)) patch = Object.assign({}, patch, this.cardBack());
     var after = this.snap.call({ state: Object.assign({}, s, patch) });
     this.uid = (this.uid || 0) + 1;
@@ -1132,6 +1195,7 @@ class GateApp extends AppRuntime.View {
             log: prev.log.map(function (l) { return l.id === entryId ? Object.assign({}, l, { sendErr: true }) : l; })
           };
         });
+        self.notSaved(entryId, text);
       });
     }
     return entry.id;  // so batch sites can attach per-item server ids later
@@ -1150,7 +1214,11 @@ class GateApp extends AppRuntime.View {
     this.batches = this.batches || {};
     this.batches[entryId] = Promise.all(promises).then(function (rows) {
       var ids = rows.filter(function (r) { return r && r.id; }).map(function (r) { return r.id; }), lost = rows.length - ids.length;
-      if (lost) mark({ sent: false, sendErr: true }, '⚠ ' + lost + ' من ' + rows.length + ' ما اتحفظوش على السيرفر · حدّث الصفحة وراجع الأسامي');
+      if (lost) {
+        var l = self.state.log.filter(function (x) { return x.id === entryId; })[0], msg = '⚠ ' + lost + ' من ' + rows.length + ' ما اتحفظوش على السيرفر · راجع الأسامي وسجّلهم تاني';
+        mark({ sent: false, sendErr: true }, msg);
+        self.notSaved(entryId, l ? l.text : msg, msg);
+      }
       else mark({ sent: true });
       return ids;
     });
@@ -1904,7 +1972,7 @@ class GateApp extends AppRuntime.View {
       myLvFg: (function () { var lvMe = g.sub ? 'RK' : 'RH', myLvs = s.lvs.filter(function (r) { return r.who === lvMe; }), myReq = myLvs.slice(-1)[0]; return myReq && lvWaits(myReq) ? '#8A4500' : '#5F5E58'; })(),
       canSkipTime: !!SIM,
       skipTime: function () { if (!SIM) return; SIM.skip += 10; self.setState({ toast: 'الساعة بقت ' + hm(nowMin()) + ' (للتجربة بس)', lastId: null }); },
-      toast: s.toast, canUndo: self.canUndoEntry(s.log.filter(function (x) { return x.id === s.lastId; })[0]),
+      toast: s.toast, toastBg: s.toast && s.toast.indexOf('⚠') >= 0 ? '#A11E14' : '#1B1B18', canUndo: self.canUndoEntry(s.log.filter(function (x) { return x.id === s.lastId; })[0]),
       undo: function () { self.undoEntry(s.lastId); },
       undoMore: s.screen !== 'log' && undoOther > 0, undoMoreText: (undoOther === 1 ? 'عملية تانية' : 'عمليات تانية') + ' تقدر تلغيها (' + undoOther + ')', goUndoLog: function () { self.setState({ screen: 'log', toast: '' }); },
 

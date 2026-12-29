@@ -183,6 +183,37 @@ test('worker: back from a search result goes to the same results', async () => {
   assert.equal(await page.evaluate(() => document.querySelector('input[type=search]').value), 'شهد هاني');
 });
 
+// ---------- login ended on the server (the 29 December data loss) ----------
+test('session ended on the server: the first refused save asks for the PIN and names what was lost', async () => {
+  at('2027-01-10T07:10+02:00'); await gate(); await busIn('ابشواي بنات'); const saved = events().length;
+  await home(); f.db.app_sessions.length = 0;
+  await tap(/^الروبي/); await tap(/وصلت|العربية وصلت/);
+  const s = await until(/اكتب رقمك السري/); assert.match(s, /آخر تسجيل ماتحفظش، سجّله تاني: .*الروبي/); assert.equal(events().length, saved);
+  await pin(PINS.guard); await until(/ماتحفظش، سجّله تاني: .*الروبي/); await until(/وصل 1 من 7/);  // only the saved bus is shown
+  await tap(/^سجل الوردية/); await until(/⚠ مش اتحفظ/); await home();
+  await tap(/^الروبي/); await tap(/وصلت|العربية وصلت/); await pause(300); assert.equal(events('EVT-BUS-ARR').length, 2);
+  await reload(); await until(/وصل 2 من 7/);
+});
+test('session ended on the server: noticed without saving anything, on refresh and when the phone wakes', async () => {
+  at('2027-01-10T07:10+02:00'); await gate(); f.db.app_sessions.length = 0;
+  await reload(); await until(/اكتب رقمك السري/); await pin(PINS.guard); await until(/عربيات الموظفين/);
+  f.db.app_sessions.length = 0; await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await until(/اكتب رقمك السري/);
+});
+test('a roll call after the session ended: nothing stays on screen as saved', async () => {
+  at('2027-01-10T07:10+02:00'); await gate(); await tap(/^ابشواي بنات/); await tap(/وصلت|العربية وصلت/); await pause(300);
+  f.db.app_sessions.length = 0; await tap(/^تأكيد الحضور/); await until(/اكتب رقمك السري/); await pin(PINS.guard); await until(/عربيات الموظفين/);
+  assert.equal((await panel())['موظف وعامل'], 0); assert.equal(events('EVT-ATT-ARR').length, 0);
+});
+test('one refused save with a live login: removed from the screen, still signed in', async () => {
+  at('2027-01-10T07:10+02:00'); await gate(); f.ctl.fail = (c) => c.name === 'events' && c.method === 'POST';
+  await tap(/^الروبي/); await tap(/وصلت|العربية وصلت/); await until(/ماتحفظش، سجّله تاني/); f.ctl.fail = null;
+  await tap(/^رجوع للرئيسية/); await until(/وصل 0 من 7/);
+});
+test('server unreachable while checking the login: the guard is not thrown out', async () => {
+  at('2027-01-10T07:10+02:00'); await gate(); f.ctl.fail = (c) => c.name === 'rpc/app_current_role';
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await pause(400); assert.match(await text(), /عربيات الموظفين/);
+});
+
 // ---------- headcount panel and loading ----------
 const panel = () => page.evaluate(() => { const L = [...document.querySelectorAll('button')].find((b) => /جوه المصنع دلوقتي/.test(b.innerText)).innerText.split('\n').map((x) => x.trim()).filter(Boolean), o = {}; L.forEach((x, i) => { if (/^\d+$/.test(x)) o[L[i + 1]] = +x; }); return o; });
 test('panel: agency workers count under their own job, and it all adds up', async () => {
